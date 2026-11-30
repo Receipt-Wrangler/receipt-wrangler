@@ -22,6 +22,7 @@ import { SideDrawerFrameDirective } from "../../directives/side-drawer-frame.dir
 import { FileData, FileDataView, Permission, ReceiptService } from "../../open-api";
 import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
+import { StatusPipe } from "../../pipes/status.pipe";
 import { UserPipe } from "../../pipes/user.pipe";
 import { StatusChipComponent } from "../../shared-ui/status-chip/status-chip.component";
 import { AuthState, GroupState, UserState } from "../../store";
@@ -86,6 +87,7 @@ let nextPanelId = 0;
     MatProgressSpinner,
     RouterLink,
     StatusChipComponent,
+    StatusPipe,
     UserPipe,
   ],
   templateUrl: "./receipt-preview-panel.component.html",

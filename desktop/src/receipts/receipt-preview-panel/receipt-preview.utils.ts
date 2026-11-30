@@ -26,9 +26,11 @@ export interface PreviewShareGroup {
   percentage: number;
   /** The receipt's payer; their share is what they covered themselves. */
   isPayer: boolean;
-  /** Every one of their items is RESOLVED. */
-  resolved: boolean;
-  /** What is still open of their total, in cents. */
+  /** The status every one of their items has, or null when their items differ. */
+  status: ItemStatus | null;
+  /** How many of their items are RESOLVED, for when the statuses differ. */
+  resolvedCount: number;
+  /** What is still OPEN of their total, in cents. */
   openCents: number;
 }
 
@@ -72,7 +74,10 @@ export function fromCents(cents: number): string {
  * see) has no one to group under, so it shows only in the items list.
  */
 export function buildShareGroups(receipt: Receipt): PreviewShareGroup[] {
-  const groups = new Map<number, { items: PreviewShareItem[]; cents: number; openCents: number; resolved: boolean }>();
+  const groups = new Map<
+    number,
+    { items: PreviewShareItem[]; cents: number; openCents: number; statuses: Set<ItemStatus>; resolvedCount: number }
+  >();
 
   const add = (userId: number | undefined, item: Item, splitFrom?: PreviewShareItem["splitFrom"]) => {
     if (userId === undefined || userId === null) {
@@ -80,12 +85,12 @@ export function buildShareGroups(receipt: Receipt): PreviewShareGroup[] {
     }
 
     const cents = toCents(item.amount);
-    const resolved = item.status === ItemStatus.Resolved;
-    const group = groups.get(userId) ?? { items: [], cents: 0, openCents: 0, resolved: true };
+    const group = groups.get(userId) ?? { items: [], cents: 0, openCents: 0, statuses: new Set(), resolvedCount: 0 };
     group.items.push({ name: item.name, amount: item.amount, splitFrom });
     group.cents += cents;
-    group.openCents += resolved ? 0 : cents;
-    group.resolved = group.resolved && resolved;
+    group.openCents += item.status === ItemStatus.Open ? cents : 0;
+    group.resolvedCount += item.status === ItemStatus.Resolved ? 1 : 0;
+    group.statuses.add(item.status);
     groups.set(userId, group);
   };
 
@@ -107,15 +112,18 @@ export function buildShareGroups(receipt: Receipt): PreviewShareGroup[] {
       total: fromCents(group.cents),
       percentage: receiptCents > 0 ? Math.round((group.cents / receiptCents) * 10000) / 100 : 0,
       isPayer: userId === receipt.paidByUserId,
-      resolved: group.resolved,
+      status: group.statuses.size === 1 ? [...group.statuses][0] : null,
+      resolvedCount: group.resolvedCount,
       openCents: group.openCents,
     }))
     .sort((a, b) => Number(b.isPayer) - Number(a.isPayer));
 }
 
 /**
- * What is still owed to the payer: everyone else's items that are not resolved.
- * The payer's own share is what they covered, so it is never owed.
+ * What is still owed to the payer: everyone else's OPEN items. The same rule as
+ * the app's who-owes-whom summary (`api/internal/handlers/users.go`), which
+ * counts OPEN items charged to someone other than the payer — so a DRAFT item is
+ * not owed yet, and the payer's own share never is.
  */
 export function outstandingCents(groups: PreviewShareGroup[]): number {
   return groups

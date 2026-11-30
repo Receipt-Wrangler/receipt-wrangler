@@ -150,7 +150,8 @@ test.describe('Receipt preview', () => {
     // Two members share the receipt; the payer's own part is never owed.
     await expect(panel.getByTestId('receipt-preview-share')).toHaveCount(2);
     await expect(panel.getByTestId('receipt-preview-share-summary')).toContainText('still owed');
-    await expect(panel.getByTestId('receipt-preview-share-state')).toHaveText(['Paid', 'Open']);
+    // Each member's items' own status; nothing is resolved yet.
+    await expect(panel.getByTestId('receipt-preview-share-state')).toHaveText(['Open', 'Open']);
 
     await expect(panel.getByTestId('receipt-preview-item')).toHaveText([
       /Ground coffee\s+Split 2 ways/,

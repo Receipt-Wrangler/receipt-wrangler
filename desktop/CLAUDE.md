@@ -2424,8 +2424,11 @@ docked to the right of the list, so a receipt can be checked without leaving the
   `getReceiptById` (`rxResource` keyed on `receiptId`; the same call and access rules as the receipt
   page). The pure helpers in `receipt-preview.utils.ts` turn the receipt into:
   - shares grouped per person the way `share-list` groups them (an item's `chargedToUserId`, or each
-    of a split item's `linkedItems`), summed in integer cents, payer first, each **Paid** / **Resolved**
-    (every item `RESOLVED`) / **Open**, with "$X still owed" from the other people's open items;
+    of a split item's `linkedItems`), summed in integer cents, payer first. Each shows its items' own
+    **`ItemStatus`** (Open / Resolved / Draft, through the `status` pipe), or "N of M resolved" when
+    they differ — never a status the app does not have. "$X still owed" uses the app's own
+    who-owes-whom rule (`api/internal/handlers/users.go`): other people's **OPEN** items only, so a
+    Draft item is not owed yet and the payer's own share never is;
   - every top-level item, labelled "Split N ways" / "Charged to …" / "Not charged to anyone";
   - comments oldest first, flat (the API cannot create replies, and nothing renders threads);
   - each attached custom field once, through **`app-custom-field-cell`**, or "—" when empty. The

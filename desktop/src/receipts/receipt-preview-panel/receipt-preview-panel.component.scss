@@ -374,11 +374,7 @@ $hairline: rgba(0, 0, 0, 0.06);
   font-weight: 600;
   color: $muted;
 
-  // Text colours chosen for 4.5:1 on white and on the expanded row's tint.
-  &--paid {
-    color: map.get(variables.$primary-palette, 900);
-  }
-
+  // Chosen for 4.5:1 on white and on the expanded row's tint.
   &--resolved {
     color: #047857;
   }

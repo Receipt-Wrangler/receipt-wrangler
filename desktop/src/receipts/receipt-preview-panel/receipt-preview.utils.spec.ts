@@ -93,19 +93,49 @@ describe("receipt preview utils", () => {
       expect(riley.total).toBe("35.02");
     });
 
-    it("marks the payer, and a person whose every item is resolved", () => {
+    it("marks the payer, and gives each person the status their items share", () => {
       const groups = buildShareGroups(full);
 
-      expect(groups.map((group) => [group.isPayer, group.resolved])).toEqual([
-        [true, false],
-        [false, false],
-        [false, true],
+      expect(groups.map((group) => [group.isPayer, group.status])).toEqual([
+        [true, ItemStatus.Open],
+        [false, ItemStatus.Open],
+        [false, ItemStatus.Resolved],
       ]);
     });
 
-    it("counts only other people's open items as still owed", () => {
+    it("has no single status for a person whose items differ, and counts the resolved ones", () => {
+      const [group] = buildShareGroups(
+        receipt({
+          amount: "30.00",
+          receiptItems: [
+            item({ amount: "10.00", chargedToUserId: ALEX }),
+            item({ amount: "10.00", chargedToUserId: ALEX, status: ItemStatus.Resolved }),
+            item({ amount: "10.00", chargedToUserId: ALEX, status: ItemStatus.Draft }),
+          ],
+        })
+      );
+
+      expect(group.status).toBeNull();
+      expect(group.resolvedCount).toBe(1);
+    });
+
+    it("counts only other people's OPEN items as still owed", () => {
       // Alex's 14.99 is open; Riley resolved; the payer's own share is never owed.
       expect(outstandingCents(buildShareGroups(full))).toBe(1499);
+    });
+
+    it("does not count a draft item as owed, as the app's own summary does not", () => {
+      const groups = buildShareGroups(
+        receipt({
+          amount: "20.00",
+          receiptItems: [
+            item({ amount: "10.00", chargedToUserId: ALEX, status: ItemStatus.Draft }),
+            item({ amount: "10.00", chargedToUserId: ALEX }),
+          ],
+        })
+      );
+
+      expect(outstandingCents(groups)).toBe(1000);
     });
 
     it("leaves an item the server masked out of every group", () => {

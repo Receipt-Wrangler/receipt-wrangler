@@ -303,8 +303,9 @@ describe("ReceiptPreviewPanelComponent", () => {
         expect.stringContaining("Alex Chen"),
         expect.stringContaining("Riley Brooks"),
       ]);
+      // The items' own status; the payer's share is just as Open as anyone's.
       expect(queryAll("receipt-preview-share-state").map((state) => state.textContent?.trim())).toEqual([
-        "Paid",
+        "Open",
         "Open",
         "Resolved",
       ]);
