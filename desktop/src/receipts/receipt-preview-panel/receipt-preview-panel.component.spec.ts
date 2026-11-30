@@ -210,6 +210,25 @@ describe("ReceiptPreviewPanelComponent", () => {
       expect(text("receipt-preview-name")).toBe("Green Valley Market 101");
     });
 
+    it("reloads in place, keeping the receipt on screen until the new copy arrives", async () => {
+      await create();
+      const next = new Subject<Receipt>();
+      getReceiptById.mockReturnValue(next as any);
+
+      component.reload();
+      fixture.detectChanges();
+
+      expect(query("receipt-preview-loading")).toBeNull();
+      expect(text("receipt-preview-name")).toBe("Green Valley Market 101");
+
+      next.next({ ...heavyReceipt(), name: "Green Valley Market (resolved)", status: "RESOLVED" } as Receipt);
+      next.complete();
+      await fixture.whenStable();
+
+      expect(getReceiptById).toHaveBeenCalledTimes(2);
+      expect(text("receipt-preview-name")).toBe("Green Valley Market (resolved)");
+    });
+
     it("fetches the receipt again when it is stepped to another one", async () => {
       await create();
       fixture.componentRef.setInput("receiptId", 102);
@@ -381,6 +400,34 @@ describe("ReceiptPreviewPanelComponent", () => {
       expect(queryAll("receipt-preview-comment")).toHaveLength(3);
     });
 
+    describe("the shares summary when nothing is owed", () => {
+      async function summaryFor(receiptItems: Item[]): Promise<string> {
+        getReceiptById.mockReturnValue(of({ ...heavyReceipt(), receiptItems }) as any);
+        await create();
+        return text("receipt-preview-share-summary");
+      }
+
+      // The payer's own share is never owed, but it is not resolved either.
+      it("does not call the payer's own open share resolved", async () => {
+        expect(await summaryFor([item("Coffee", "10.00", { chargedToUserId: SAM })])).toBe("Nothing owed to Sam Rivera");
+      });
+
+      it("does not call a draft share resolved", async () => {
+        expect(
+          await summaryFor([item("Coffee", "10.00", { chargedToUserId: ALEX, status: ItemStatus.Draft })])
+        ).toBe("Nothing owed to Sam Rivera");
+      });
+
+      it("says all resolved once every share is", async () => {
+        expect(
+          await summaryFor([
+            item("Coffee", "10.00", { chargedToUserId: SAM, status: ItemStatus.Resolved }),
+            item("Tea", "5.00", { chargedToUserId: ALEX, status: ItemStatus.Resolved }),
+          ])
+        ).toBe("All resolved");
+      });
+    });
+
     it("says so when nothing is split", async () => {
       getReceiptById.mockReturnValue(
         of({ ...heavyReceipt(), receiptItems: [], comments: [], imageFiles: [] }) as any
@@ -521,6 +568,16 @@ describe("ReceiptPreviewPanelComponent", () => {
 
       expect(host().querySelectorAll("[data-testid='receipt-preview-image'] img")).toHaveLength(3);
       expect(getReceiptImageById.mock.calls.filter(([id]) => id === 1011)).toHaveLength(1);
+    });
+
+    it("fetches no images while the group hides them", async () => {
+      settings["hideImages"] = true;
+      await createWithFakeTimers();
+
+      vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
+      await render();
+
+      expect(getReceiptImageById).not.toHaveBeenCalled();
     });
 
     it("shows a broken tile for an image that failed to load", async () => {

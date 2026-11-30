@@ -28,17 +28,17 @@ export class ReceiptPreviewImageCache {
 
   private readonly entries = new Map<number, CacheEntry>();
 
-  /** The image if it has already loaded, without starting a request. */
+  /**
+   * The image if it has already loaded, without starting a request. The panel
+   * shows a hit straight from here, so a peek counts as use just as a get does.
+   */
   public peek(fileId: number): FileDataView | undefined {
-    return this.entries.get(fileId)?.value;
+    return this.touch(fileId)?.value;
   }
 
   public get(fileId: number): Observable<FileDataView | null> {
-    const cached = this.entries.get(fileId);
+    const cached = this.touch(fileId);
     if (cached) {
-      // Re-inserting moves it to the most recently used end.
-      this.entries.delete(fileId);
-      this.entries.set(fileId, cached);
       return cached.request;
     }
 
@@ -61,6 +61,16 @@ export class ReceiptPreviewImageCache {
     this.evictOverflow();
 
     return entry.request;
+  }
+
+  /** The entry, moved to the most recently used end; the one place recency is kept. */
+  private touch(fileId: number): CacheEntry | undefined {
+    const entry = this.entries.get(fileId);
+    if (entry) {
+      this.entries.delete(fileId);
+      this.entries.set(fileId, entry);
+    }
+    return entry;
   }
 
   private evictOverflow(): void {

@@ -1,4 +1,4 @@
-import type { MockInstance } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { CUSTOM_ELEMENTS_SCHEMA, provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, ComponentFixtureAutoDetect, TestBed } from "@angular/core/testing";
@@ -291,6 +291,47 @@ describe("ReceiptsTableComponent", () => {
 
       component.previewOccupied.set({ contentLeft: 82, width: 400, viewportWidth: 1000 });
       expect(component.previewInset()).toBeNull();
+    });
+  });
+
+  describe("bulk status update with the preview open", () => {
+    const rows = [{ id: 11, status: ReceiptStatus.Open }, { id: 12, status: ReceiptStatus.Open }] as any[];
+    let reload: Mock;
+    let bulkReceiptStatusUpdate: MockInstance;
+
+    beforeEach(() => {
+      component.dataSource.set(new MatTableDataSource(rows));
+      reload = vi.fn();
+      Object.defineProperty(component, "previewPanel", { value: () => ({ reload }) });
+      Object.defineProperty(component, "table", {
+        value: () => ({ selection: { hasValue: () => true, selected: rows } }),
+      });
+      vi.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(
+        mockDialogRef({ afterClosed: of({ status: ReceiptStatus.Resolved, comment: "" }) }) as any
+      );
+      bulkReceiptStatusUpdate = vi.spyOn(TestBed.inject(ReceiptService), "bulkReceiptStatusUpdate");
+    });
+
+    // The panel's request is keyed on the id, which an in-place status change keeps.
+    it("reloads the preview when the update includes the previewed receipt", () => {
+      bulkReceiptStatusUpdate.mockReturnValue(
+        of([{ id: 12, status: ReceiptStatus.Resolved, resolvedDate: "2026-11-30T12:00:00Z" }]) as any
+      );
+      component.togglePreview(rows[1]);
+
+      component.showStatusUpdateDialog();
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(component.previewReceiptId()).toBe(12);
+    });
+
+    it("leaves the preview alone when the update does not include it", () => {
+      bulkReceiptStatusUpdate.mockReturnValue(of([{ id: 11, status: ReceiptStatus.Resolved }]) as any);
+      component.togglePreview(rows[1]);
+
+      component.showStatusUpdateDialog();
+
+      expect(reload).not.toHaveBeenCalled();
     });
   });
 

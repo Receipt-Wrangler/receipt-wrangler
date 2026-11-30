@@ -166,6 +166,8 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
 
   readonly table = viewChild.required(TableComponent);
 
+  private readonly previewPanel = viewChild(ReceiptPreviewPanelComponent);
+
   public page = this.store.selectSignal(ReceiptTableState.page);
 
   public pageSize = this.store.selectSignal(ReceiptTableState.pageSize);
@@ -1117,6 +1119,11 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
                     // summary's status rows — the case that looks like it needs no
                     // refresh and needs it most.
                     this.summaryRequested.next();
+                    // The preview stays on the same receipt, so its request does not
+                    // change by itself; the status, resolved date and comment did.
+                    if (receipts.some((receipt) => receipt.id === this.previewReceiptId())) {
+                      this.previewPanel()?.reload();
+                    }
                   })
                 )
                 .subscribe();

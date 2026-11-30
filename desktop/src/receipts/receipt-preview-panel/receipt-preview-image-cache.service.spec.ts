@@ -62,6 +62,18 @@ describe("ReceiptPreviewImageCache", () => {
     expect(getReceiptImageById).toHaveBeenCalledTimes(2);
   });
 
+  it("counts a peek as use, so an image shown from the cache is not evicted first", async () => {
+    for (let id = 1; id <= PREVIEW_IMAGE_CACHE_SIZE; id++) {
+      await firstValueFrom(cache.get(id));
+    }
+    // The panel shows a hit straight from peek(), without calling get().
+    cache.peek(1);
+    await firstValueFrom(cache.get(PREVIEW_IMAGE_CACHE_SIZE + 1));
+
+    expect(cache.peek(1)).toBeDefined();
+    expect(cache.peek(2)).toBeUndefined();
+  });
+
   it("drops the least recently used image once full", async () => {
     for (let id = 1; id <= PREVIEW_IMAGE_CACHE_SIZE; id++) {
       await firstValueFrom(cache.get(id));

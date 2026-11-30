@@ -2428,9 +2428,13 @@ docked to the right of the list, so a receipt can be checked without leaving the
     **`ItemStatus`** (Open / Resolved / Draft, through the `status` pipe), or "N of M resolved" when
     they differ — never a status the app does not have. "$X still owed" uses the app's own
     who-owes-whom rule (`api/internal/handlers/users.go`): other people's **OPEN** items only, so a
-    Draft item is not owed yet and the payer's own share never is;
+    Draft item is not owed yet and the payer's own share never is. When nothing is owed it reads
+    "All resolved" **only if every share is Resolved**, and "Nothing owed to {payer}" otherwise, since
+    an Open payer share or a Draft share is owed by no one but is not resolved either;
   - every top-level item, labelled "Split N ways" / "Charged to …" / "Not charged to anyone";
-  - comments oldest first, flat (the API cannot create replies, and nothing renders threads);
+  - comments oldest first, flat (the API cannot create replies, and nothing renders threads),
+    compared as **instants** (`Date.parse`), never as text: Go trims trailing zeros from the fraction
+    and a server off UTC writes its own offset, so the strings do not sort chronologically;
   - each attached custom field once, through **`app-custom-field-cell`**, or "—" when empty. The
     emptiness rule is `customFieldValueIsSet`, exported from the cell so the two cannot disagree.
 
@@ -2439,6 +2443,7 @@ docked to the right of the list, so a receipt can be checked without leaving the
   to People / Items / Comments with `scrollIntoView`, not `href="#…"`, which would go through the router.
 - **The group's hide flags apply** (`hideImages`, `hideComments`, `hideReceiptCategories`,
   `hideReceiptTags`), read from the receipt's own group in `GroupState`, as the receipt page does.
+  Hidden images are not fetched at all: `visibleImageFiles` is empty while `hideImages` is set.
   **Edit** in the footer needs `group.receipts.update` there too; **Open Receipt** is always offered.
 - **Images load after a pause and are cached for the page.** There is no thumbnail endpoint, and
   `GET /receiptImage/{id}` returns the full image (converting a PDF on every call). So the panel
@@ -2446,12 +2451,19 @@ docked to the right of the list, so a receipt can be checked without leaving the
   `debounceTime` + `switchMap`), and stepping quickly never starts a request.
   `ReceiptPreviewImageCache` is **provided by `ReceiptsTableComponent`**, so it lives as long as the
   page: a bounded LRU (30 images) whose requests are not ref-counted, so one stepped away from still
-  lands in the cache. A failed image shows a broken tile and is forgotten, so the next look retries.
+  lands in the cache. `peek()` counts as use just as `get()` does (one private `touch()`), because the
+  panel shows a cached image straight from `peek()` and never calls `get()` for it. A failed image
+  shows a broken tile and is forgotten, so the next look retries.
   A thumbnail endpoint is the intended follow-up.
 - **Stepping.** `previewReceiptId` is a `linkedSignal` over the table's rows: it keeps the receipt
   while it is on the page and **closes the panel when it leaves** (deleted from the row menu, filtered
   out, paged past). ↑/↓ step through the current page and are disabled at either end; there is no
-  cross-page stepping. `app-table` gained an optional **`rowHighlighted`** predicate that tints the
+  cross-page stepping.
+  - **A change to the previewed receipt in place reloads the panel.** Its request is keyed on the id,
+    which a bulk status update keeps, so `showStatusUpdateDialog` calls the panel's `reload()` (through
+    a `viewChild`) when the updated receipts include it. `reload()` keeps the receipt on screen: the
+    spinner shows only on `isLoading() && !hasValue()`.
+  - `app-table` gained an optional **`rowHighlighted`** predicate that tints the
   previewed row (`rw-table-row--highlighted`, an **opaque** tint so a sticky cell can inherit it); it
   is called from the template, so the signal it reads re-renders the row.
 - **The Actions column is pinned right and the table scrolls sideways.** Beside the open panel the
@@ -2465,7 +2477,8 @@ docked to the right of the list, so a receipt can be checked without leaving the
   has `PREVIEW_TABLE_MIN_WIDTH` (640px) beside it, so the panel **pushes** the list rather than
   covering its Actions column. Narrower than that it overlays and the user closes it. The host is
   `display: block; box-sizing: border-box` for that padding to apply.
-- **Classes are `rw-preview-*`.** **Test ids:** `receipt-preview`, `receipt-edit`, `receipt-row-menu`,
+- **Classes are `rw-preview-*`.** **Test ids:** `receipts-table` (the `app-table` host, which the e2e
+  measures against the panel), `receipt-preview`, `receipt-edit`, `receipt-row-menu`,
   and in the panel `receipt-preview-panel`, `-position`, `-previous`, `-next`, `-close`, `-loading`,
   `-error`, `-retry`, `-name`, `-amount`, `-jump-<section>`, `-image`, `-image-loading`,
   `-more-images`, `-categories`, `-tags`, `-added`, `-resolved`, `-custom-field`, `-share`,
@@ -2477,7 +2490,8 @@ Viewer). It seeds a receipt with a split item, a charged item, an unassigned one
 image, plus two plain receipts, and covers what the unit specs mock away: the panel pushing the list
 rather than covering it, shares and items off a real `GET /receipt/{id}`, the image through the real
 endpoint, stepping and its ends, Esc returning focus, Open Receipt, a delete from the row menu closing
-the preview, and the Viewer getting Preview with no Edit and no ⋮. `openReceiptRowMenu(row)`
+the preview, and the Viewer getting Preview with no Edit and no ⋮. The delete test creates and deletes
+**its own** receipt, so the three the stepping test counts never depend on test order. `openReceiptRowMenu(row)`
 (`e2e/helpers/receipts-table.ts`) opens a row's menu. **Its entries render in an overlay, so query them
 through the page, and assert an absent entry only with the menu open**, or by the trigger's absence.
 `receipts.spec.ts`'s `deleteReceiptByName` goes through it.

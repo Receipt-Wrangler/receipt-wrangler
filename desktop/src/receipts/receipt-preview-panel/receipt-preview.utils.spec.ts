@@ -182,6 +182,26 @@ describe("receipt preview utils", () => {
     it("tolerates a missing list", () => {
       expect(sortComments(undefined)).toEqual([]);
     });
+
+    // Go trims trailing zeros from the fraction, so text order puts ":00.1Z" first.
+    it("compares times as instants, whatever their fraction's width", () => {
+      const sorted = sortComments([
+        { id: 1, comment: "later", receiptId: 1, userId: 1, createdAt: "2026-11-08T18:20:00.1Z" },
+        { id: 2, comment: "earlier", receiptId: 1, userId: 1, createdAt: "2026-11-08T18:20:00Z" },
+      ]);
+
+      expect(sorted.map((comment) => comment.comment)).toEqual(["earlier", "later"]);
+    });
+
+    it("compares times written in different offsets as instants", () => {
+      // 01:50-04:00 is 05:50Z, twenty minutes before 01:10-05:00 (06:10Z).
+      const sorted = sortComments([
+        { id: 1, comment: "later", receiptId: 1, userId: 1, createdAt: "2026-11-01T01:10:00-05:00" },
+        { id: 2, comment: "earlier", receiptId: 1, userId: 1, createdAt: "2026-11-01T01:50:00-04:00" },
+      ]);
+
+      expect(sorted.map((comment) => comment.comment)).toEqual(["earlier", "later"]);
+    });
   });
 
   describe("attachedCustomFields", () => {

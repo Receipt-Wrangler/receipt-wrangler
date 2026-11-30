@@ -38,7 +38,8 @@
 </div>
 
 <div class="rw-preview__body">
-  @if (receipt.isLoading()) {
+  <!-- A reload keeps the receipt on screen; only a receipt with nothing to show yet spins. -->
+  @if (receipt.isLoading() && !receipt.hasValue()) {
     <div class="rw-preview__state" role="status" data-testid="receipt-preview-loading">
       <mat-spinner [diameter]="32"></mat-spinner>
       <span>Loading receipt…</span>
@@ -192,8 +193,10 @@
           <span class="rw-preview__muted" data-testid="receipt-preview-share-summary">
             @if (hasOutstanding()) {
               {{ outstanding() | customCurrency }} still owed to {{ payer()?.displayName ?? "the payer" }}
-            } @else {
+            } @else if (allResolved()) {
               All resolved
+            } @else {
+              Nothing owed to {{ payer()?.displayName ?? "the payer" }}
             }
           </span>
         }

@@ -19,7 +19,7 @@ import { debounceTime, map, merge, switchMap, tap } from "rxjs";
 import { AvatarComponent } from "../../avatar/avatar/avatar.component";
 import { ButtonComponent } from "../../button/button/button.component";
 import { SideDrawerFrameDirective } from "../../directives/side-drawer-frame.directive";
-import { FileData, FileDataView, Permission, ReceiptService } from "../../open-api";
+import { FileData, FileDataView, ItemStatus, Permission, ReceiptService } from "../../open-api";
 import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
 import { StatusPipe } from "../../pipes/status.pipe";
@@ -170,6 +170,15 @@ export class ReceiptPreviewPanelComponent {
 
   public readonly hasOutstanding = computed(() => this.outstandingTotal() > 0);
 
+  /**
+   * Every share is RESOLVED. Nothing owed is not the same thing: the payer's own
+   * share is never owed, and a Draft share is not owed yet, but neither is resolved.
+   */
+  public readonly allResolved = computed(() => {
+    const groups = this.shareGroups();
+    return groups.length > 0 && groups.every((group) => group.status === ItemStatus.Resolved);
+  });
+
   public readonly payer = computed(() => {
     const payerId = this.loaded()?.paidByUserId;
     return this.users().find((user) => user.id === payerId);
@@ -189,7 +198,10 @@ export class ReceiptPreviewPanelComponent {
 
   public readonly imageFiles = computed<FileData[]>(() => this.loaded()?.imageFiles ?? []);
 
-  public readonly visibleImageFiles = computed(() => this.imageFiles().slice(0, PREVIEW_IMAGE_LIMIT));
+  /** The files the tiles show; none while the group hides images, so none are fetched. */
+  public readonly visibleImageFiles = computed(() =>
+    this.settings()?.hideImages ? [] : this.imageFiles().slice(0, PREVIEW_IMAGE_LIMIT)
+  );
 
   public readonly hiddenImageCount = computed(() =>
     Math.max(0, this.imageFiles().length - PREVIEW_IMAGE_LIMIT)
@@ -260,8 +272,17 @@ export class ReceiptPreviewPanelComponent {
     this.closed.emit();
   }
 
-  public retry(): void {
+  /**
+   * Fetches the receipt again, keeping what is on screen until the new copy
+   * arrives. The table calls it after changing the previewed receipt in place
+   * (a bulk status update), since the id, and so the request, has not changed.
+   */
+  public reload(): void {
     this.receipt.reload();
+  }
+
+  public retry(): void {
+    this.reload();
   }
 
   public toggleShare(userId: number): void {

@@ -40,10 +40,11 @@ test.describe('Receipt preview', () => {
   const plainNames = [uniqueName('preview-plain-a'), uniqueName('preview-plain-b')];
   let groupId: number;
   let heavyId: number;
+  let adminId: number;
 
   test.beforeAll(async () => {
     await withAdminApi(async (api) => {
-      const adminId = await apiGetUserId(api, creds('admin').username);
+      adminId = await apiGetUserId(api, creds('admin').username);
       const userId = await apiGetUserId(api, creds('user').username);
       groupId = (await apiCreateGroup(api, groupName)).id;
 
@@ -138,7 +139,7 @@ test.describe('Receipt preview', () => {
 
     // The previewed row is tinted, and the list is pushed aside, not covered.
     await expect(row).toHaveClass(/rw-table-row--highlighted/);
-    const tableBox = (await page.locator('app-table').boundingBox())!;
+    const tableBox = (await page.getByTestId('receipts-table').boundingBox())!;
     const panelBox = (await panel.boundingBox())!;
     expect(tableBox.x + tableBox.width).toBeLessThanOrEqual(panelBox.x + 1);
     // The narrower table scrolls sideways with the Actions column pinned, so the
@@ -240,8 +241,12 @@ test.describe('Receipt preview', () => {
   });
 
   test('keeps Duplicate and Delete in the row menu, and closes the preview of a deleted receipt', async ({ page }) => {
+    // Its own receipt, so the shared three stay as the other tests count them.
+    const target = uniqueName('preview-delete');
+    await withAdminApi((api) =>
+      apiCreateReceipt(api, { groupId, paidByUserId: adminId, name: target, date: '2024-01-04T00:00:00Z' })
+    );
     await gotoGroup(page);
-    const target = plainNames[1];
     const row = rowFor(page, target);
     await row.getByTestId('receipt-preview').click();
     await expect(panelOf(page).getByTestId('receipt-preview-name')).toHaveText(target);
@@ -251,8 +256,7 @@ test.describe('Receipt preview', () => {
     await page.getByTestId('receipt-delete').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    // The confirm button is icon-only ("done").
-    await dialog.locator('button:has(mat-icon:has-text("done"))').click();
+    await dialog.getByTestId('dialog-submit-button').click();
 
     await expect(rowFor(page, target)).toHaveCount(0);
     await expect(panelOf(page)).toHaveCount(0);

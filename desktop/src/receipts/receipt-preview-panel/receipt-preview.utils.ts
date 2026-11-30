@@ -156,12 +156,15 @@ export function buildItemRows(receipt: Receipt): PreviewItemRow[] {
 /**
  * Comments oldest first, so the newest reads last, as on the receipt page. The
  * API returns them in insertion order already; sorting makes that a guarantee.
+ *
+ * Times compare as instants, never as text: Go trims trailing zeros from the
+ * fraction (`…:00Z` beside `…:00.1Z`), and a server off UTC writes its own offset,
+ * so the strings do not sort chronologically. Comments in the same millisecond
+ * (or without a time) fall back to id, which is insertion order.
  */
 export function sortComments(comments: Comment[] | null | undefined): Comment[] {
-  return [...(comments ?? [])].sort((a, b) => {
-    const byTime = (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
-    return byTime !== 0 ? byTime : a.id - b.id;
-  });
+  const instant = (comment: Comment) => Date.parse(comment.createdAt ?? "") || 0;
+  return [...(comments ?? [])].sort((a, b) => instant(a) - instant(b) || a.id - b.id);
 }
 
 /**
