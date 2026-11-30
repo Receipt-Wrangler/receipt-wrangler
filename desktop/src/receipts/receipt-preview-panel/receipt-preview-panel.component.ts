@@ -15,11 +15,11 @@ import { MatIcon } from "@angular/material/icon";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
-import { debounceTime, map, merge, switchMap, tap } from "rxjs";
+import { catchError, debounceTime, map, merge, of, switchMap, tap } from "rxjs";
 import { AvatarComponent } from "../../avatar/avatar/avatar.component";
 import { ButtonComponent } from "../../button/button/button.component";
 import { SideDrawerFrameDirective } from "../../directives/side-drawer-frame.directive";
-import { FileData, FileDataView, ItemStatus, Permission, ReceiptService } from "../../open-api";
+import { FileData, FileDataView, ItemStatus, Permission, ReceiptImageService, ReceiptService } from "../../open-api";
 import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
 import { StatusPipe } from "../../pipes/status.pipe";
@@ -29,7 +29,6 @@ import { AuthState, GroupState, UserState } from "../../store";
 import { hasAll } from "../../utils/permission.utils";
 import { SideDrawerOccupied } from "../../utils/side-drawer";
 import { CustomFieldCellComponent } from "../custom-field-cell/custom-field-cell.component";
-import { ReceiptPreviewImageCache } from "./receipt-preview-image-cache.service";
 import {
   attachedCustomFields,
   buildItemRows,
@@ -71,9 +70,10 @@ let nextPanelId = 0;
  * request is `GET /receipt/{id}`, the same call and access rules as the receipt
  * page; the table rows carry no items, comments or image metadata.
  *
- * Images are the expensive part (see `ReceiptPreviewImageCache`), so they are
- * fetched only once a receipt has stayed in view for `PREVIEW_IMAGE_DELAY_MS`:
- * holding down the arrow buttons never starts an image request.
+ * Images are the expensive part (`GET /receiptImage/{id}` returns the full image
+ * and converts a PDF on every call), so they are fetched only once a receipt has
+ * stayed in view for `PREVIEW_IMAGE_DELAY_MS`: holding down the arrow buttons
+ * never starts an image request.
  */
 @Component({
   selector: "app-receipt-preview-panel",
@@ -122,7 +122,7 @@ export class ReceiptPreviewPanelComponent {
 
   private readonly receiptService = inject(ReceiptService);
 
-  private readonly imageCache = inject(ReceiptPreviewImageCache);
+  private readonly receiptImageService = inject(ReceiptImageService);
 
   private readonly store = inject(Store);
 
@@ -310,34 +310,25 @@ export class ReceiptPreviewPanelComponent {
   }
 
   /**
-   * Shows whatever the cache already holds at once, then fetches the rest only
-   * after the receipt has stayed in view for a moment. `switchMap` drops the
-   * pending fetches of a receipt the user has already stepped past; a request
-   * that already started still finishes into the cache.
-   *
-   * After the pause it asks the cache for every tile still empty, not just the
-   * ones the cache lacked a moment ago: an earlier request may have landed during
-   * the pause, and the cache replays it without fetching again.
+   * Fetches the visible tiles' images once the receipt has stayed in view for a
+   * moment, one request per image as the receipt page does, with a failed one
+   * becoming a broken tile. Nothing is kept between receipts, so stepping back
+   * fetches again; `switchMap` cancels the requests of a receipt stepped past.
    */
   private listenForImages(): void {
     toObservable(this.visibleImageFiles)
       .pipe(
-        tap((files) => {
-          const cached = new Map<number, FileDataView | null>();
-          for (const file of files) {
-            const view = this.imageCache.peek(file.id);
-            if (view) {
-              cached.set(file.id, view);
-            }
-          }
-          this.loadedImages.set(cached);
-        }),
+        tap(() => this.loadedImages.set(new Map())),
         debounceTime(PREVIEW_IMAGE_DELAY_MS),
         switchMap((files) =>
           merge(
-            ...files
-              .filter((file) => !this.loadedImages().has(file.id))
-              .map((file) => this.imageCache.get(file.id).pipe(map((view) => ({ id: file.id, view }))))
+            ...files.map((file) =>
+              this.receiptImageService.getReceiptImageById(file.id).pipe(
+                map((view): FileDataView | null => view),
+                catchError(() => of(null)),
+                map((view) => ({ id: file.id, view }))
+              )
+            )
           )
         ),
         takeUntilDestroyed()

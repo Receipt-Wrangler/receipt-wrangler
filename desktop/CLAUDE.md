@@ -2445,16 +2445,14 @@ docked to the right of the list, so a receipt can be checked without leaving the
   `hideReceiptTags`), read from the receipt's own group in `GroupState`, as the receipt page does.
   Hidden images are not fetched at all: `visibleImageFiles` is empty while `hideImages` is set.
   **Edit** in the footer needs `group.receipts.update` there too; **Open Receipt** is always offered.
-- **Images load after a pause and are cached for the page.** There is no thumbnail endpoint, and
+- **Images load after a pause, uncached.** There is no thumbnail endpoint, and
   `GET /receiptImage/{id}` returns the full image (converting a PDF on every call). So the panel
   fetches the first 3 only once a receipt has stayed in view for `PREVIEW_IMAGE_DELAY_MS` (300 ms;
-  `debounceTime` + `switchMap`), and stepping quickly never starts a request.
-  `ReceiptPreviewImageCache` is **provided by `ReceiptsTableComponent`**, so it lives as long as the
-  page: a bounded LRU (30 images) whose requests are not ref-counted, so one stepped away from still
-  lands in the cache. `peek()` counts as use just as `get()` does (one private `touch()`), because the
-  panel shows a cached image straight from `peek()` and never calls `get()` for it. A failed image
-  shows a broken tile and is forgotten, so the next look retries.
-  A thumbnail endpoint is the intended follow-up.
+  `debounceTime` + `switchMap`), and stepping quickly never starts a request; `switchMap` cancels a
+  receipt's requests once the user steps past it. Each image is one `getReceiptImageById` call with a
+  failure becoming a broken tile, as the receipt page fetches them. **Nothing is cached**, by choice
+  (an LRU was tried and taken out), so stepping back to a receipt fetches its images again. A
+  thumbnail endpoint is the intended follow-up.
 - **Stepping.** `previewReceiptId` is a `linkedSignal` over the table's rows: it keeps the receipt
   while it is on the page and **closes the panel when it leaves** (deleted from the row menu, filtered
   out, paged past). ↑/↓ step through the current page and are disabled at either end; there is no

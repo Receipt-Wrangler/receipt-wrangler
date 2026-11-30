@@ -77,7 +77,6 @@ import { UserPipe } from "../../pipes/user.pipe";
 import { getDialogDestroyRef, setDialogInputs } from "src/utils/dialog-inputs";
 import { hasAny } from "../../utils/permission.utils";
 import { insetBesideDrawer, SideDrawerOccupied } from "../../utils/side-drawer";
-import { ReceiptPreviewImageCache } from "../receipt-preview-panel/receipt-preview-image-cache.service";
 import {
   ReceiptPreviewPanelComponent,
   ReceiptPreviewPosition,
@@ -115,9 +114,8 @@ function receiptNoun(count: number): string {
   },
   // The chip labels are built in TS rather than the template, so the formatting
   // pipes are injected. CustomCurrencyPipe needs CurrencyPipe, neither of which
-  // is providedIn: "root". The preview panel's image cache lives as long as the
-  // page, so stepping back through the list never refetches an image.
-  providers: [CurrencyPipe, CustomCurrencyPipe, DatePipe, ReceiptPreviewImageCache],
+  // is providedIn: "root".
+  providers: [CurrencyPipe, CustomCurrencyPipe, DatePipe],
   imports: [TableHeaderComponent, AddButtonComponent, MonthStepperComponent, ButtonComponent, MatMenuTrigger, MatMenu, MatMenuItem, MatMenuContent, MatIcon, ReceiptPreviewPanelComponent, QueueStartMenuComponent, FeatureDirective, NgTemplateOutlet, SummaryCardComponent, MatChipSet, MatChip, MatChipRemove, TableComponent, ReceiptTotalsComponent, RouterLink, StatusChipComponent, MatTooltip, CustomFieldCellComponent, EditButtonComponent, HasGroupPermissionDirective, AppDatePipe, CustomCurrencyPipe, NamePipe, UserPipe]
 })
 export class ReceiptsTableComponent implements OnInit, AfterViewInit {

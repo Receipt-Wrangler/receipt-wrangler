@@ -23,7 +23,6 @@ import { SetGroups } from "../../store/group.state.actions";
 import { SystemSettingsState } from "../../store/system-settings.state";
 import { UserState } from "../../store/user.state";
 import { SetUsers } from "../../store/user.state.actions";
-import { ReceiptPreviewImageCache } from "./receipt-preview-image-cache.service";
 import { PREVIEW_IMAGE_DELAY_MS, ReceiptPreviewPanelComponent } from "./receipt-preview-panel.component";
 
 const GROUP_ID = 5;
@@ -110,8 +109,6 @@ describe("ReceiptPreviewPanelComponent", () => {
         provideRouter([]),
         // CustomCurrencyPipe injects it; the app provides it in app.config.
         CurrencyPipe,
-        // The receipts table provides the cache for the page.
-        ReceiptPreviewImageCache,
       ],
     }).compileComponents();
 
@@ -524,50 +521,25 @@ describe("ReceiptPreviewPanelComponent", () => {
       expect(getReceiptImageById.mock.calls.map(([id]) => id)).toEqual([1021, 1022, 1023]);
     });
 
-    it("shows images it has already loaded at once when stepping back", async () => {
+    // No cache: a receipt's images are fetched each time it is previewed.
+    it("fetches the images again when stepping back to a receipt", async () => {
       await createWithFakeTimers(101);
       vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
       await render();
 
       fixture.componentRef.setInput("receiptId", 102);
       await render();
-      fixture.componentRef.setInput("receiptId", 101);
-      await render();
-
-      expect(host().querySelectorAll("[data-testid='receipt-preview-image'] img")).toHaveLength(3);
-      expect(getReceiptImageById).toHaveBeenCalledTimes(3);
-    });
-
-    it("fills a tile whose request landed while the user was stepped away", async () => {
-      const pending = new Map<number, Subject<FileDataView>>();
-      getReceiptImageById.mockImplementation(((id: number) => {
-        const request = new Subject<FileDataView>();
-        pending.set(id, request);
-        return request;
-      }) as any);
-
-      // 101's images start loading, then the user steps to 102 long enough for
-      // its own to start, and back to 101 before those first requests answer.
-      await createWithFakeTimers(101);
-      vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
-      await render();
-      fixture.componentRef.setInput("receiptId", 102);
-      await render();
       vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
       await render();
       fixture.componentRef.setInput("receiptId", 101);
       await render();
-
-      // They land during the pause, with nothing on screen subscribed to them.
-      for (const id of [1011, 1012, 1013]) {
-        pending.get(id)!.next(imageView(id));
-        pending.get(id)!.complete();
-      }
       vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
       await render();
 
+      expect(getReceiptImageById.mock.calls.map(([id]) => id)).toEqual([
+        1011, 1012, 1013, 1021, 1022, 1023, 1011, 1012, 1013,
+      ]);
       expect(host().querySelectorAll("[data-testid='receipt-preview-image'] img")).toHaveLength(3);
-      expect(getReceiptImageById.mock.calls.filter(([id]) => id === 1011)).toHaveLength(1);
     });
 
     it("fetches no images while the group hides them", async () => {
