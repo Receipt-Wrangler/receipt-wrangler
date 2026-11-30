@@ -2449,8 +2449,13 @@ docked to the right of the list, so a receipt can be checked without leaving the
   while it is on the page and **closes the panel when it leaves** (deleted from the row menu, filtered
   out, paged past). ↑/↓ step through the current page and are disabled at either end; there is no
   cross-page stepping. `app-table` gained an optional **`rowHighlighted`** predicate that tints the
-  previewed row (`rw-table-row--highlighted`); it is called from the template, so the signal it
-  reads re-renders the row.
+  previewed row (`rw-table-row--highlighted`, an **opaque** tint so a sticky cell can inherit it); it
+  is called from the template, so the signal it reads re-renders the row.
+- **The Actions column is pinned right and the table scrolls sideways.** Beside the open panel the
+  table no longer fits, and `app-table`'s host clips (`overflow: hidden`, for its rounded card), so the
+  Actions column — Preview included — was cut off. `TableColumn` gained an optional **`stickyEnd`**
+  (bound to `matColumnDef`'s `[stickyEnd]`), the receipts table sets it on Actions, and its SCSS gives
+  `.table-container app-table` `overflow-x: auto`. Other tables keep clipping, unchanged.
 - **Placement is the history drawer's**, through the shared `SideDrawerFrameDirective` (see "Receipt
   history drawer"): fixed, 400px, top at the header's bottom, Esc to close, focus back to the toggle.
   Its `occupiedChange` feeds `previewInset`, a `padding-right` on the table's host while the list still

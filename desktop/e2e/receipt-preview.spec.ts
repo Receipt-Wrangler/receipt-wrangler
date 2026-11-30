@@ -141,6 +141,11 @@ test.describe('Receipt preview', () => {
     const tableBox = (await page.locator('app-table').boundingBox())!;
     const panelBox = (await panel.boundingBox())!;
     expect(tableBox.x + tableBox.width).toBeLessThanOrEqual(panelBox.x + 1);
+    // The narrower table scrolls sideways with the Actions column pinned, so the
+    // row's actions are wholly on screen rather than clipped by the table's card.
+    for (const action of ['receipt-edit', 'receipt-preview', 'receipt-row-menu']) {
+      await expect(row.getByTestId(action)).toBeInViewport({ ratio: 1 });
+    }
 
     // Two members share the receipt; the payer's own part is never owed.
     await expect(panel.getByTestId('receipt-preview-share')).toHaveCount(2);

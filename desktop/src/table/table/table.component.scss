@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "sass:map";
 @use "../../variables.scss" as variables;
 
@@ -24,9 +25,11 @@
 }
 
 // A row the page has singled out (rowHighlighted), e.g. the receipt being previewed:
-// the same primary tint the app uses for a selected item.
+// the same primary tint the app uses for a selected item. Opaque rather than a
+// translucent rgba, because a sticky column's cells inherit the row's background
+// and must hide the cells scrolling beneath them.
 tr.rw-table-row--highlighted {
-  background-color: rgba(map.get(variables.$primary-palette, 500), 0.08);
+  background-color: color.mix(map.get(variables.$primary-palette, 500), #ffffff, 8%);
 }
 
 tr.example-detail-row {

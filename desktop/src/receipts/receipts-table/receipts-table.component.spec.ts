@@ -223,6 +223,8 @@ describe("ReceiptsTableComponent", () => {
       (component as any).setColumns();
 
       expect(component.displayedColumns()).toContain("actions");
+      // Pinned, so Preview stays in reach when the open panel narrows the table.
+      expect(component.columns().find((col) => col.matColumnDef === "actions")?.stickyEnd).toBe(true);
     });
   });
 

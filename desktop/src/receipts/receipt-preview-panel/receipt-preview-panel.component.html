@@ -223,11 +223,11 @@
                 <span class="rw-preview__share-total">
                   <span class="rw-preview__amount-sm">{{ group.total | customCurrency }}</span>
                   @if (group.isPayer) {
-                    <span class="rw-preview__state rw-preview__state--paid" data-testid="receipt-preview-share-state">Paid</span>
+                    <span class="rw-preview__share-state rw-preview__share-state--paid" data-testid="receipt-preview-share-state">Paid</span>
                   } @else if (group.resolved) {
-                    <span class="rw-preview__state rw-preview__state--resolved" data-testid="receipt-preview-share-state">Resolved</span>
+                    <span class="rw-preview__share-state rw-preview__share-state--resolved" data-testid="receipt-preview-share-state">Resolved</span>
                   } @else {
-                    <span class="rw-preview__state" data-testid="receipt-preview-share-state">Open</span>
+                    <span class="rw-preview__share-state" data-testid="receipt-preview-share-state">Open</span>
                   }
                 </span>
                 <mat-icon aria-hidden="true">{{ expanded ? "expand_less" : "expand_more" }}</mat-icon>

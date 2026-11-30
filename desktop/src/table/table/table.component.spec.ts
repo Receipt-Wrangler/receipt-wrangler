@@ -233,6 +233,22 @@ describe('TableComponent', () => {
     expect(expanded()).toEqual([false, false]);
   });
 
+  it('pins a stickyEnd column to the right edge', () => {
+    const hostFixture = TestBed.createComponent(ColumnContextHostComponent);
+    hostFixture.detectChanges();
+
+    hostFixture.componentInstance.columns.set([
+      { columnHeader: 'Name', matColumnDef: 'name', sortable: false, template: hostFixture.componentInstance.cell() },
+      { columnHeader: 'Actions', matColumnDef: 'actions', sortable: false, template: hostFixture.componentInstance.cell(), stickyEnd: true },
+    ]);
+    hostFixture.componentInstance.displayedColumns.set(['name', 'actions']);
+    hostFixture.detectChanges();
+
+    const host = hostFixture.nativeElement as HTMLElement;
+    expect(host.querySelector('td.mat-column-actions')?.classList).toContain('mat-mdc-table-sticky');
+    expect(host.querySelector('td.mat-column-name')?.classList).not.toContain('mat-mdc-table-sticky');
+  });
+
   describe('rowHighlighted', () => {
     function tinted(host: HTMLElement): boolean[] {
       return Array.from(host.querySelectorAll('tr.mat-mdc-row:not(.example-detail-row)')).map((row) =>

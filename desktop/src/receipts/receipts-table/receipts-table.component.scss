@@ -16,6 +16,17 @@ app-receipts-table {
     color: map.get(variables.$primary-palette, 600);
   }
 
+  // The table scrolls sideways when it is wider than its card — as it is beside
+  // the open preview panel — with the Actions column pinned to the right edge
+  // (stickyEnd) and set apart from the cells scrolling under it.
+  .table-container app-table {
+    overflow-x: auto;
+  }
+
+  .table-container .mat-column-actions.mat-mdc-table-sticky {
+    box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.06);
+  }
+
   .filter-button button .mat-badge-content {
     color: white;
   }

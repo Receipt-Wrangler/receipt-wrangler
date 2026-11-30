@@ -666,11 +666,14 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
 
     // Always there: Preview is for every reader. Edit and the ⋮ menu inside it are
     // judged per row, against the row's own group.
+    // Pinned right, so Preview stays in reach when the open panel narrows the
+    // table enough that it scrolls sideways.
     columns.push({
       columnHeader: "Actions",
       matColumnDef: "actions",
       template: this.actionsCell(),
       sortable: false,
+      stickyEnd: true,
     });
 
     // Derived from the columns that actually resolved, never from the stored

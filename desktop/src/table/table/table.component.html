@@ -28,6 +28,7 @@
   @for (column of columns(); track column) {
     <ng-container
       [matColumnDef]="column.matColumnDef"
+      [stickyEnd]="column.stickyEnd ?? false"
     >
       <th
         mat-header-cell
