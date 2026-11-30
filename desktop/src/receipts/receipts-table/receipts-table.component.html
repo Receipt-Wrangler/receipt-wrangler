@@ -251,6 +251,7 @@
     [selectionCheckboxes]="true"
     [page]="$any(page()) - 1"
     [pageSize]="pageSize() ?? 50"
+    [rowHighlighted]="isPreviewedRow"
     (sorted)="sort($event)"
     (pageChange)="updatePageData($event)"
   ></app-table>
@@ -330,29 +331,86 @@
   ></app-custom-field-cell>
 </ng-template>
 
-<ng-template #actionsCell let-element="element" let-index="index">
-  <div class="d-flex w-100">
+<!--
+  Edit, Preview, then a ⋮ menu for the rarer and riskier actions. Edit and the
+  menu are judged against the row's OWN group, never the group being browsed: on
+  the All group that is the caller's All-group membership, which says nothing
+  about the groups the receipts live in.
+-->
+<ng-template #actionsCell let-element="element">
+  <div class="d-flex w-100 receipt-row-actions">
     <app-edit-button
+      *hasGroupPermission="{ groupId: element.groupId, permission: Permission.GroupReceiptsUpdate }"
+      data-testid="receipt-edit"
       color="accent"
       [buttonRouterLink]="['/receipts/' + element.id + '/edit']"
     ></app-edit-button>
     <app-button
-      *hasGroupPermission="{ groupId: element.groupId, permission: Permission.GroupReceiptsDuplicate }"
-      data-testid="receipt-duplicate"
+      data-testid="receipt-preview"
       matButtonType="iconButton"
-      icon="file_copy"
-      tooltip="Duplicate"
+      icon="visibility"
+      tooltip="Preview"
       color="accent"
-      (clicked)="duplicateReceipt(element)"
+      [class.receipt-preview-toggle--active]="previewReceiptId() === element.id"
+      [ariaLabel]="'Preview ' + element.name"
+      [ariaExpanded]="previewReceiptId() === element.id"
+      (clicked)="togglePreview(element)"
     ></app-button>
-    <app-button
-      *hasGroupPermission="{ groupId: element.groupId, permission: Permission.GroupReceiptsDelete }"
-      data-testid="receipt-delete"
-      matButtonType="iconButton"
-      icon="delete"
-      color="warn"
-      tooltip="Delete"
-      (clicked)="deleteReceipt(element)"
-    ></app-button>
+    @if (rowMenuGroupIds().has(element.groupId)) {
+      <app-button
+        data-testid="receipt-row-menu"
+        matButtonType="iconButton"
+        icon="more_vert"
+        tooltip="More actions"
+        color="accent"
+        ariaHasPopup="menu"
+        [ariaLabel]="'More actions for ' + element.name"
+        [matMenuTriggerFor]="rowMenu"
+        [matMenuTriggerData]="{ receipt: element }"
+      ></app-button>
+    }
   </div>
 </ng-template>
+
+<!--
+  One menu for every row, its entries rendered for the row that opened it. They
+  are plain mat-menu-items in this template for the same reason as the overflow
+  menu's (desktop/CLAUDE.md -> "The overflow menu"), each still gated on its own
+  permission in the receipt's own group.
+-->
+<mat-menu #rowMenu="matMenu">
+  <ng-template matMenuContent let-receipt="receipt">
+    <button
+      *hasGroupPermission="{ groupId: receipt.groupId, permission: Permission.GroupReceiptsDuplicate }"
+      mat-menu-item
+      data-testid="receipt-duplicate"
+      (click)="duplicateReceipt(receipt)"
+    >
+      <mat-icon>file_copy</mat-icon>
+      <span>Duplicate</span>
+    </button>
+    <button
+      *hasGroupPermission="{ groupId: receipt.groupId, permission: Permission.GroupReceiptsDelete }"
+      mat-menu-item
+      class="receipt-row-menu__delete"
+      data-testid="receipt-delete"
+      (click)="deleteReceipt(receipt)"
+    >
+      <mat-icon>delete</mat-icon>
+      <span>Delete</span>
+    </button>
+  </ng-template>
+</mat-menu>
+
+@if (previewReceiptId(); as receiptId) {
+  <app-receipt-preview-panel
+    [receiptId]="receiptId"
+    [position]="previewPosition()"
+    [canPrevious]="previewIndex() > 0"
+    [canNext]="previewIndex() >= 0 && previewIndex() < dataSource().data.length - 1"
+    (previous)="stepPreview(-1)"
+    (next)="stepPreview(1)"
+    (closed)="closePreview()"
+    (occupiedChange)="previewOccupied.set($event)"
+  ></app-receipt-preview-panel>
+}

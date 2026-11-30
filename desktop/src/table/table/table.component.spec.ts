@@ -46,13 +46,30 @@ class ExpandableHostComponent {
   dataSource = new MatTableDataSource<any>([{ id: 1 }, { id: 2 }]);
 }
 
+/** Three rows, tinted by a predicate over a signal the host can change. */
+@Component({
+  template: `
+    <app-table
+      [displayedColumns]="['expand']"
+      [dataSource]="dataSource"
+      [rowHighlighted]="highlighted"
+    ></app-table>
+  `,
+  imports: [TableComponent],
+})
+class HighlightHostComponent {
+  dataSource = new MatTableDataSource<any>([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  highlightedId = signal<number | null>(2);
+  highlighted = (row: any) => row.id === this.highlightedId();
+}
+
 describe('TableComponent', () => {
   let component: TableComponent;
   let fixture: ComponentFixture<TableComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CommonModule, MatTableModule, MatSortModule, TableComponent, ColumnContextHostComponent, ExpandableHostComponent],
+      imports: [CommonModule, MatTableModule, MatSortModule, TableComponent, ColumnContextHostComponent, ExpandableHostComponent, HighlightHostComponent],
       // The expander is a real app-button, which carries a routerLink.
       providers: [provideRouter([])],
     }).compileComponents();
@@ -214,6 +231,38 @@ describe('TableComponent', () => {
 
     clickExpander(1);
     expect(expanded()).toEqual([false, false]);
+  });
+
+  describe('rowHighlighted', () => {
+    function tinted(host: HTMLElement): boolean[] {
+      return Array.from(host.querySelectorAll('tr.mat-mdc-row:not(.example-detail-row)')).map((row) =>
+        row.classList.contains('rw-table-row--highlighted')
+      );
+    }
+
+    it('tints only the rows the predicate picks, and follows the signals it reads', () => {
+      const hostFixture = TestBed.createComponent(HighlightHostComponent);
+      hostFixture.detectChanges();
+      const host = hostFixture.nativeElement as HTMLElement;
+
+      expect(tinted(host)).toEqual([false, true, false]);
+
+      hostFixture.componentInstance.highlightedId.set(3);
+      hostFixture.detectChanges();
+      expect(tinted(host)).toEqual([false, false, true]);
+
+      hostFixture.componentInstance.highlightedId.set(null);
+      hostFixture.detectChanges();
+      expect(tinted(host)).toEqual([false, false, false]);
+    });
+
+    it('tints nothing by default', () => {
+      fixture.componentRef.setInput('displayedColumns', ['expand']);
+      fixture.componentRef.setInput('dataSource', new MatTableDataSource([{ id: 1 }, { id: 2 }]));
+      fixture.detectChanges();
+
+      expect(tinted(fixture.nativeElement)).toEqual([false, false]);
+    });
   });
 
   describe('selection across data changes', () => {

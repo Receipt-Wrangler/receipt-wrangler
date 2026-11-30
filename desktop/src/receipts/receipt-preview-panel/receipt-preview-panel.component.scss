@@ -1,0 +1,457 @@
+@use "sass:map";
+@use "../../variables.scss" as variables;
+
+// Class names are prefixed rw-preview- because Bootstrap is a global stylesheet
+// (see desktop/CLAUDE.md -> "The shared badge").
+
+$muted: map.get(variables.$accent-palette, 500);
+$strong: map.get(variables.$accent-palette, 900);
+$hairline: rgba(0, 0, 0, 0.06);
+
+:host {
+  // Pinned to the viewport's right edge, from the bottom of the sticky app header
+  // down, exactly like the receipt history drawer: `top` and `max-width` are
+  // overwritten inline once SideDrawerFrameDirective has measured the header.
+  // z-index: see the history drawer's stylesheet — above the page, below the CDK
+  // overlay container, so the row menu, dialogs and tooltips paint over it.
+  position: fixed;
+  top: 89px;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100vw;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: variables.$shadow-xl;
+  color: map.get(variables.$accent-palette, 800);
+}
+
+.rw-preview__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid $hairline;
+}
+
+.rw-preview__eyebrow {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $muted;
+}
+
+// The only part that scrolls, so the header and the footer stay put.
+.rw-preview__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: variables.$spacing-lg;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 20px 28px;
+}
+
+.rw-preview__footer {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: variables.$spacing-sm;
+  padding: 12px 20px;
+  border-top: 1px solid $hairline;
+}
+
+.rw-preview__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 0;
+  font-size: 14px;
+  text-align: center;
+  color: $muted;
+}
+
+.rw-preview__muted {
+  color: $muted;
+}
+
+.rw-preview__strong {
+  font-weight: 600;
+  color: $strong;
+}
+
+.rw-preview__small {
+  font-size: 12px;
+}
+
+.rw-preview__empty {
+  margin: 0;
+  font-size: 14px;
+}
+
+.rw-preview__title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rw-preview__title-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.rw-preview__name {
+  margin: 4px 0 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  color: $strong;
+  overflow-wrap: anywhere;
+}
+
+.rw-preview__amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.rw-preview__amount {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: $strong;
+  font-variant-numeric: tabular-nums;
+}
+
+.rw-preview__amount-sm {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rw-preview__jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -8px;
+}
+
+.rw-preview__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid map.get(variables.$accent-palette, 200);
+  border-radius: 9999px;
+  background: map.get(variables.$accent-palette, 50);
+  color: map.get(variables.$accent-palette, 700);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: map.get(variables.$primary-palette, 50);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: $muted;
+  }
+}
+
+.rw-preview__section {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$spacing-sm;
+  // Clears the section header when a jump chip scrolls it into view.
+  scroll-margin-top: 12px;
+}
+
+.rw-preview__section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.rw-preview__section-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $muted;
+}
+
+.rw-preview__images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: variables.$spacing-sm;
+}
+
+.rw-preview__image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  overflow: hidden;
+  border: 1px solid $hairline;
+  border-radius: variables.$border-radius-lg;
+  background: map.get(variables.$accent-palette, 100);
+  color: $muted;
+  text-decoration: none;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &--more {
+    font-size: 14px;
+    font-weight: 600;
+    color: map.get(variables.$accent-palette, 700);
+  }
+}
+
+.rw-preview__image-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    map.get(variables.$accent-palette, 100) 0%,
+    map.get(variables.$accent-palette, 200) 50%,
+    map.get(variables.$accent-palette, 100) 100%
+  );
+  background-size: 200% 100%;
+  animation: rw-preview-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes rw-preview-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-preview__image-placeholder {
+    animation: none;
+  }
+}
+
+.rw-preview__details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.rw-preview__detail {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+
+  dt {
+    font-weight: 400;
+    color: $muted;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.rw-preview__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rw-preview__chip {
+  padding: 1px 9px;
+  border: 1px solid map.get(variables.$accent-palette, 300);
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: map.get(variables.$accent-palette, 700);
+
+  &--category {
+    border-color: transparent;
+    background: map.get(variables.$primary-palette, 50);
+    color: $strong;
+  }
+}
+
+.rw-preview__shares,
+.rw-preview__items,
+.rw-preview__share-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rw-preview__shares {
+  overflow: hidden;
+  border: 1px solid map.get(variables.$accent-palette, 200);
+  border-radius: variables.$border-radius-lg;
+}
+
+.rw-preview__share + .rw-preview__share {
+  border-top: 1px solid map.get(variables.$accent-palette, 100);
+}
+
+.rw-preview__share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 8px 8px 12px;
+  border: 0;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: map.get(variables.$accent-palette, 50);
+  }
+
+  mat-icon {
+    flex: 0 0 auto;
+    color: $muted;
+  }
+}
+
+.rw-preview__share-who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.rw-preview__share-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rw-preview__state {
+  font-size: 12px;
+  font-weight: 600;
+  color: $muted;
+
+  // Text colours chosen for 4.5:1 on white and on the expanded row's tint.
+  &--paid {
+    color: map.get(variables.$primary-palette, 900);
+  }
+
+  &--resolved {
+    color: #047857;
+  }
+}
+
+.rw-preview__share-items {
+  padding: 2px 12px 10px 50px;
+  background: map.get(variables.$accent-palette, 50);
+  font-size: 13px;
+}
+
+.rw-preview__share-item,
+.rw-preview__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rw-preview__share-item {
+  min-height: 32px;
+}
+
+.rw-preview__item {
+  min-height: 44px;
+  border-bottom: 1px solid map.get(variables.$accent-palette, 100);
+  font-size: 14px;
+}
+
+.rw-preview__item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rw-preview__link-button {
+  align-self: flex-start;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: map.get(variables.$primary-palette, 900);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.rw-preview__comment {
+  display: flex;
+  gap: 10px;
+}
+
+.rw-preview__comment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rw-preview__comment-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 480px) {
+  .rw-preview__body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

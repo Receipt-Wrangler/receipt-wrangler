@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Navigates to the receipts table for the user's own group and waits for the
@@ -27,4 +27,17 @@ export async function gotoReceiptsTable(page: Page): Promise<string> {
 export async function openReceiptsOverflowMenu(page: Page): Promise<void> {
   await page.getByTestId('receipts-overflow-menu').click();
   await expect(page.getByRole('menu')).toBeVisible();
+}
+
+/**
+ * Opens a receipts-table row's ⋮ menu, which holds Duplicate and Delete.
+ *
+ * The menu renders in a CDK overlay outside the row, so assert on its entries
+ * through the page (`page.getByTestId('receipt-delete')`), never through the row,
+ * and assert an absent entry only with the menu open: an entry inside a closed
+ * menu is never rendered, so a negative check against it passes regardless.
+ */
+export async function openReceiptRowMenu(row: Locator): Promise<void> {
+  await row.getByTestId('receipt-row-menu').click();
+  await expect(row.page().getByRole('menu')).toBeVisible();
 }

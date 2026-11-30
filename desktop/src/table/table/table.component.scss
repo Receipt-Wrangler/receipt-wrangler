@@ -1,3 +1,4 @@
+@use "sass:map";
 @use "../../variables.scss" as variables;
 
 :host {
@@ -20,6 +21,12 @@
   }
   
   // Keep border on last row cells for consistent appearance
+}
+
+// A row the page has singled out (rowHighlighted), e.g. the receipt being previewed:
+// the same primary tint the app uses for a selected item.
+tr.rw-table-row--highlighted {
+  background-color: rgba(map.get(variables.$primary-palette, 500), 0.08);
 }
 
 tr.example-detail-row {
