@@ -5,6 +5,7 @@ import {
   apiDeleteCustomFieldById,
   withAdminApi,
 } from './helpers/provisioning';
+import { openReceiptRowMenu } from './helpers/receipts-table';
 
 function uniqueName(tag: string) {
   return `e2e-${tag}-${Date.now()}`;
@@ -76,8 +77,9 @@ async function deleteReceiptByName(page: Page, groupId: string, name: string) {
   // otherwise trip strict-mode on the row.locator(...) click below.
   const row = page.getByRole('row').filter({ hasText: name }).first();
   await expect(row).toBeVisible();
-  // The delete action is the mat-icon "delete" inside the row's action cell.
-  await row.locator('button:has(mat-icon:has-text("delete"))').click();
+  // Delete lives in the row's ⋮ menu, which renders outside the row.
+  await openReceiptRowMenu(row);
+  await page.getByTestId('receipt-delete').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   // Confirm button renders as an icon-only "done" button with no accessible name.

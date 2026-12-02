@@ -41,10 +41,8 @@ import { downloadFile } from "../../utils/file";
 import { missingReceiptRequirementsMessage, receiptRequirementsFor } from "../../utils/receipt-requirements";
 import { ItemListComponent } from "../item-list/item-list.component";
 import { ReceiptCommentsComponent } from "../receipt-comments/receipt-comments.component";
-import {
-  HistoryDrawerOccupied,
-  saveBarInsetBesideDrawer,
-} from "../receipt-history-drawer/receipt-history.utils";
+import { saveBarInsetBesideDrawer } from "../receipt-history-drawer/receipt-history.utils";
+import { SideDrawerOccupied } from "../../utils/side-drawer";
 import { ShareListComponent } from "../share-list/share-list.component";
 
 
@@ -143,7 +141,7 @@ export class ReceiptFormComponent implements OnInit {
   public readonly historyOpen = signal(false);
 
   // The band the open drawer covers, as it last measured it.
-  public readonly historyOccupied = signal<HistoryDrawerOccupied | null>(null);
+  public readonly historyOccupied = signal<SideDrawerOccupied | null>(null);
 
   // Keeps the fixed save bar beside the drawer instead of under it.
   public readonly saveBarInset = computed(() =>

@@ -4,6 +4,28 @@ import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
 
 /**
+ * Whether a value holds something in the column its field's type reads. Shared
+ * with the receipt preview panel, so the two never disagree about which
+ * attached fields are empty.
+ */
+export function customFieldValueIsSet(value: CustomFieldValue, type: CustomFieldType): boolean {
+  switch (type) {
+    case CustomFieldType.Text:
+      return value.stringValue !== null && value.stringValue !== undefined;
+    case CustomFieldType.Date:
+      return value.dateValue !== null && value.dateValue !== undefined;
+    case CustomFieldType.Select:
+      return value.selectValue !== null && value.selectValue !== undefined;
+    case CustomFieldType.Currency:
+      return value.currencyValue !== null && value.currencyValue !== undefined;
+    case CustomFieldType.Boolean:
+      return value.booleanValue !== null && value.booleanValue !== undefined;
+    default:
+      return false;
+  }
+}
+
+/**
  * Renders one custom field's value for a receipt row in the receipts table.
  *
  * The read-only counterpart of `app-custom-field`, which switches on the same
@@ -39,7 +61,7 @@ export class CustomFieldCellComponent {
       .filter(
         (value) =>
           value.customFieldId === customField.id &&
-          this.hasValue(value, customField.type)
+          customFieldValueIsSet(value, customField.type)
       )
       .sort((a, b) => a.id - b.id)[0];
   });
@@ -63,21 +85,4 @@ export class CustomFieldCellComponent {
   });
 
   protected readonly CustomFieldType = CustomFieldType;
-
-  private hasValue(value: CustomFieldValue, type: CustomFieldType): boolean {
-    switch (type) {
-      case CustomFieldType.Text:
-        return value.stringValue !== null && value.stringValue !== undefined;
-      case CustomFieldType.Date:
-        return value.dateValue !== null && value.dateValue !== undefined;
-      case CustomFieldType.Select:
-        return value.selectValue !== null && value.selectValue !== undefined;
-      case CustomFieldType.Currency:
-        return value.currencyValue !== null && value.currencyValue !== undefined;
-      case CustomFieldType.Boolean:
-        return value.booleanValue !== null && value.booleanValue !== undefined;
-      default:
-        return false;
-    }
-  }
 }

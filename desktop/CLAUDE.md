@@ -440,7 +440,7 @@ the user explicitly confirms the divergence**. Examples of standards to follow:
   **not** take `MAT_DIALOG_DATA`), then act on a truthy `afterClosed()`. Check truthiness, not
   `=== true`: a backdrop click or ESC closes with `undefined`. Every action that writes a record the
   user can't trivially undo gates on it — deletes, and the receipt **Duplicate** in both the
-  receipts-table row action and the receipt view header (each creates a real receipt, and the table's
+  receipts-table row menu and the receipt view header (each creates a real receipt, and the table's
   then navigates away, so a mis-click is easy to miss).
 - **Badges:** the shared standalone **`app-badge`** (`src/shared-ui/badge/`) — `<app-badge [text]="..."
   [tone]="...">`, a 9.5px uppercase micro-badge for marking an item in a list. Do NOT hand-roll one;
@@ -2007,12 +2007,13 @@ helpers `withAdminApi` + `apiDeleteUserByName` / `apiDeleteGroupById` / `apiDele
   `group-delete-any.spec.ts` (two app roles differing only in **Delete Any Group**: the holder deletes
   a group it isn't a member of from the All Groups view and the table stays on that filter; the other
   sees the same group with no `group-delete` action and its direct `DELETE /api/group/:id` **403s**),
-  `receipt-action-gating.spec.ts` (a Legacy Viewer sees no duplicate/delete row action, the
-  `/receipts/:id/edit` route redirects, and `POST /api/receipt` **403s** via `withApiAs('user')`).
+  `receipt-action-gating.spec.ts` (a Legacy Viewer gets the row's Preview but no Edit and no ⋮ row
+  menu, the `/receipts/:id/edit` route redirects, and `POST /api/receipt` **403s** via
+  `withApiAs('user')`).
   `legacy-user-visibility.spec.ts` likewise carries **API-403** assertions (`DELETE /api/category|tag/:id`)
-  so server enforcement is proven, not just the hidden control. Note: the receipts-table **edit** action
-  is not template-gated (only duplicate/delete are); the edit *route* is guarded, so the edit denial is
-  asserted at the route level, not button absence. (`receipt-action-gating.spec.ts` is a standalone
+  so server enforcement is proven, not just the hidden control. The receipts-table **edit** action is
+  gated per row on `group.receipts.update` (see "Receipt preview panel"), and the edit *route* is
+  guarded as well, so the denial is asserted both ways. (`receipt-action-gating.spec.ts` is a standalone
   spec rather than an extension of `group-viewer-visibility.spec.ts`, whose serial block has a known
   pre-existing failure — a Legacy User can't load `/groups` — that would skip any test appended to it.)
 
@@ -2400,6 +2401,99 @@ above. An id the caller cannot resolve (a category outside their grants,
 a group they have left) renders as the raw id rather than dropping the chip, so a filter that is
 actively removing rows is never invisible.
 
+## Receipt preview panel
+
+Each receipts-table row's actions are **Edit → Preview → ⋮**. Preview opens
+`app-receipt-preview-panel` (`src/receipts/receipt-preview-panel/`, standalone), a read-only summary
+docked to the right of the list, so a receipt can be checked without leaving the page. It is
+**desktop only and client-only**: no API, swagger or mobile change.
+
+- **The Actions column is always there now.** It used to be appended only when `canEdit`
+  (`group.receipts.update` in the group being *browsed*), which would have hidden Preview from every
+  reader. Inside it, each action is judged against the **row's own group**:
+  - **Edit** (`receipt-edit`): `*hasGroupPermission` on `GroupReceiptsUpdate`. It was ungated before.
+  - **Preview** (`receipt-preview`): every reader. `ariaExpanded` and the
+    `receipt-preview-toggle--active` class mark the row being previewed.
+  - **⋮** (`receipt-row-menu`): only when `rowMenuGroupIds()` holds the row's group, i.e. it grants
+    Duplicate **or** Delete, so it never opens empty. One `<mat-menu #rowMenu>` serves every row
+    through `matMenuTriggerData` and lazy `matMenuContent`. Its entries keep the old testids
+    (`receipt-duplicate`, `receipt-delete`) and their own `*hasGroupPermission` gates, and are plain
+    `mat-menu-item`s in this template for the overflow menu's reason. Delete's red is styled at the
+    top level of the SCSS, because the menu renders in an overlay.
+- **What the panel reads.** Table rows carry no items, comments or image metadata, so it fetches
+  `getReceiptById` (`rxResource` keyed on `receiptId`; the same call and access rules as the receipt
+  page). The pure helpers in `receipt-preview.utils.ts` turn the receipt into:
+  - shares grouped per person the way `share-list` groups them (an item's `chargedToUserId`, or each
+    of a split item's `linkedItems`), summed in integer cents, payer first. Each shows its items' own
+    **`ItemStatus`** (Open / Resolved / Draft, through the `status` pipe), or "N of M resolved" when
+    they differ — never a status the app does not have. "$X still owed" uses the app's own
+    who-owes-whom rule (`api/internal/handlers/users.go`): other people's **OPEN** items only, so a
+    Draft item is not owed yet and the payer's own share never is. When nothing is owed it reads
+    "All resolved" **only if every share is Resolved**, and "Nothing owed to {payer}" otherwise, since
+    an Open payer share or a Draft share is owed by no one but is not resolved either;
+  - every top-level item, labelled "Split N ways" / "Charged to …" / "Not charged to anyone";
+  - comments oldest first, flat (the API cannot create replies, and nothing renders threads),
+    compared as **instants** (`Date.parse`), never as text: Go trims trailing zeros from the fraction
+    and a server off UTC writes its own offset, so the strings do not sort chronologically;
+  - each attached custom field once, through **`app-custom-field-cell`**, or "—" when empty. The
+    emptiness rule is `customFieldValueIsSet`, exported from the cell so the two cannot disagree.
+
+  Items show the first 5 and comments the latest 3, each behind a toggle; the expanded people and both
+  toggles reset when the receipt changes (`linkedSignal` on `receiptId`). Jump chips scroll the panel
+  to People / Items / Comments with `scrollIntoView`, not `href="#…"`, which would go through the router.
+- **The group's hide flags apply** (`hideImages`, `hideComments`, `hideReceiptCategories`,
+  `hideReceiptTags`), read from the receipt's own group in `GroupState`, as the receipt page does.
+  Hidden images are not fetched at all: `visibleImageFiles` is empty while `hideImages` is set.
+  **Edit** in the footer needs `group.receipts.update` there too; **Open Receipt** is always offered.
+- **Images load after a pause, uncached.** There is no thumbnail endpoint, and
+  `GET /receiptImage/{id}` returns the full image (converting a PDF on every call). So the panel
+  fetches the first 3 only once a receipt has stayed in view for `PREVIEW_IMAGE_DELAY_MS` (300 ms;
+  `debounceTime` + `switchMap`), and stepping quickly never starts a request; `switchMap` cancels a
+  receipt's requests once the user steps past it. Each image is one `getReceiptImageById` call with a
+  failure becoming a broken tile, as the receipt page fetches them. **Nothing is cached**, by choice
+  (an LRU was tried and taken out), so stepping back to a receipt fetches its images again. A
+  thumbnail endpoint is the intended follow-up.
+- **Stepping.** `previewReceiptId` is a `linkedSignal` over the table's rows: it keeps the receipt
+  while it is on the page and **closes the panel when it leaves** (deleted from the row menu, filtered
+  out, paged past). ↑/↓ step through the current page and are disabled at either end; there is no
+  cross-page stepping.
+  - **A change to the previewed receipt in place reloads the panel.** Its request is keyed on the id,
+    which a bulk status update keeps, so `showStatusUpdateDialog` calls the panel's `reload()` (through
+    a `viewChild`) when the updated receipts include it. `reload()` keeps the receipt on screen: the
+    spinner shows only on `isLoading() && !hasValue()`.
+  - `app-table` gained an optional **`rowHighlighted`** predicate that tints the
+  previewed row (`rw-table-row--highlighted`, an **opaque** tint so a sticky cell can inherit it); it
+  is called from the template, so the signal it reads re-renders the row.
+- **The Actions column is pinned right and the table scrolls sideways.** Beside the open panel the
+  table no longer fits, and `app-table`'s host clips (`overflow: hidden`, for its rounded card), so the
+  Actions column — Preview included — was cut off. `TableColumn` gained an optional **`stickyEnd`**
+  (bound to `matColumnDef`'s `[stickyEnd]`), the receipts table sets it on Actions, and its SCSS gives
+  `.table-container app-table` `overflow-x: auto`. Other tables keep clipping, unchanged.
+- **Placement is the history drawer's**, through the shared `SideDrawerFrameDirective` (see "Receipt
+  history drawer"): fixed, 400px, top at the header's bottom, Esc to close, focus back to the toggle.
+  Its `occupiedChange` feeds `previewInset`, a `padding-right` on the table's host while the list still
+  has `PREVIEW_TABLE_MIN_WIDTH` (640px) beside it, so the panel **pushes** the list rather than
+  covering its Actions column. Narrower than that it overlays and the user closes it. The host is
+  `display: block; box-sizing: border-box` for that padding to apply.
+- **Classes are `rw-preview-*`.** **Test ids:** `receipts-table` (the `app-table` host, which the e2e
+  measures against the panel), `receipt-preview`, `receipt-edit`, `receipt-row-menu`,
+  and in the panel `receipt-preview-panel`, `-position`, `-previous`, `-next`, `-close`, `-loading`,
+  `-error`, `-retry`, `-name`, `-amount`, `-jump-<section>`, `-image`, `-image-loading`,
+  `-more-images`, `-categories`, `-tags`, `-added`, `-resolved`, `-custom-field`, `-share`,
+  `-share-state`, `-share-summary`, `-share-items`, `-item`, `-items-toggle`, `-comment`,
+  `-comments-toggle`, `-edit`, `-open`.
+
+**E2E:** `e2e/receipt-preview.spec.ts` (serial, admin storageState, own group with e2e-user as a Legacy
+Viewer). It seeds a receipt with a split item, a charged item, an unassigned one, four comments and an
+image, plus two plain receipts, and covers what the unit specs mock away: the panel pushing the list
+rather than covering it, shares and items off a real `GET /receipt/{id}`, the image through the real
+endpoint, stepping and its ends, Esc returning focus, Open Receipt, a delete from the row menu closing
+the preview, and the Viewer getting Preview with no Edit and no ⋮. The delete test creates and deletes
+**its own** receipt, so the three the stepping test counts never depend on test order. `openReceiptRowMenu(row)`
+(`e2e/helpers/receipts-table.ts`) opens a row's menu. **Its entries render in an overlay, so query them
+through the page, and assert an absent entry only with the menu open**, or by the trigger's absence.
+`receipts.spec.ts`'s `deleteReceiptByName` goes through it.
+
 ## Header notifications panel
 
 The bell in `src/layout/header/` opens `app-notifications-list` in a `cdkConnectedOverlay`, the
@@ -2591,7 +2685,8 @@ desktop only formats what `GET /receipt/{id}/history` returns.
   end, where Save is, was covered. The shared bar now takes an optional **`inset`**
   (`FormButtonBarInset { left, right }`, px). Null, the default every other form uses, leaves it
   unchanged.
-  - The receipt form passes `saveBarInsetBesideDrawer(...)` while the drawer is open, which keeps the
+  - The receipt form passes `saveBarInsetBesideDrawer(...)` (`insetBesideDrawer` from
+    `src/utils/side-drawer.ts` at `SAVE_BAR_MIN_WIDTH`) while the drawer is open, which keeps the
     bar **between the left sidebar and the drawer**. Both edges matter: the bar never measured the
     sidebar, and lined up with it at 1440px only because of the centring. Narrowing just its right side
     slides the centred card under the sidebar.
@@ -2622,6 +2717,9 @@ desktop only formats what `GET /receipt/{id}/history` returns.
   for a creation entry and `{ before, after }` otherwise, each side parsed from its JSON string.
 - **Stacking.** The drawer is `position: fixed`, `right: 0`, `bottom: 0`, 480px wide, `z-index: 1001`.
   Its **top** is the bottom of `app-header` and its **max-width** is `calc(100vw - <header left>)`.
+  - All of this placement, plus Esc and focus return below, lives in the shared
+    **`SideDrawerFrameDirective`** (`src/directives/side-drawer-frame.directive.ts`), a host directive
+    the receipt preview panel uses too; the drawer forwards its `dismissed` and `occupiedChange`.
   - Both are measured in `afterNextRender`, then re-measured by a `ResizeObserver` on `app-header` and
     on the drawer itself.
   - The header is sticky at the top of the scrolling `mat-drawer-content`, so its bottom does not move

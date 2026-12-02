@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from "@angular/common";
-import { AfterViewInit, Component, computed, OnInit, signal, TemplateRef, ViewEncapsulation, viewChild, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, computed, linkedSignal, OnInit, signal, TemplateRef, ViewEncapsulation, viewChild, DestroyRef, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
@@ -59,7 +59,7 @@ import { TableHeaderComponent } from "../../shared-ui/table-header/table-header.
 import { AddButtonComponent } from "../../shared-ui/add-button/add-button.component";
 import { MonthStepperComponent } from "../../shared-ui/month-stepper/month-stepper.component";
 import { ButtonComponent } from "../../button/button/button.component";
-import { MatMenuTrigger, MatMenu, MatMenuItem } from "@angular/material/menu";
+import { MatMenuTrigger, MatMenu, MatMenuItem, MatMenuContent } from "@angular/material/menu";
 import { MatIcon } from "@angular/material/icon";
 import { QueueStartMenuComponent } from "../../shared-ui/queue-start-menu/queue-start-menu.component";
 import { FeatureDirective } from "../../directives/feature.directive";
@@ -75,6 +75,12 @@ import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { NamePipe } from "../../pipes/name.pipe";
 import { UserPipe } from "../../pipes/user.pipe";
 import { getDialogDestroyRef, setDialogInputs } from "src/utils/dialog-inputs";
+import { hasAny } from "../../utils/permission.utils";
+import { insetBesideDrawer, SideDrawerOccupied } from "../../utils/side-drawer";
+import {
+  ReceiptPreviewPanelComponent,
+  ReceiptPreviewPosition,
+} from "../receipt-preview-panel/receipt-preview-panel.component";
 
 /**
  * A receipts-table column, carrying the custom field definition when the column
@@ -85,6 +91,13 @@ interface ReceiptTableColumn extends TableColumn {
   customField?: CustomField;
 }
 
+/**
+ * The narrowest the table may get beside the open preview panel before the panel
+ * overlays it instead. Below this there is no useful table left to push aside,
+ * and the user closes the panel to get back to the list.
+ */
+export const PREVIEW_TABLE_MIN_WIDTH = 640;
+
 function receiptNoun(count: number): string {
   return count === 1 ? "receipt" : "receipts";
 }
@@ -94,12 +107,16 @@ function receiptNoun(count: number): string {
   templateUrl: "./receipts-table.component.html",
   styleUrls: ["./receipts-table.component.scss"],
   encapsulation: ViewEncapsulation.None,
-  host: DEFAULT_HOST_CLASS,
+  host: {
+    ...DEFAULT_HOST_CLASS,
+    // Keeps the list beside the open preview panel rather than under it.
+    "[style.padding-right.px]": "previewInset()",
+  },
   // The chip labels are built in TS rather than the template, so the formatting
   // pipes are injected. CustomCurrencyPipe needs CurrencyPipe, neither of which
   // is providedIn: "root".
   providers: [CurrencyPipe, CustomCurrencyPipe, DatePipe],
-  imports: [TableHeaderComponent, AddButtonComponent, MonthStepperComponent, ButtonComponent, MatMenuTrigger, MatMenu, MatMenuItem, MatIcon, QueueStartMenuComponent, FeatureDirective, NgTemplateOutlet, SummaryCardComponent, MatChipSet, MatChip, MatChipRemove, TableComponent, ReceiptTotalsComponent, RouterLink, StatusChipComponent, MatTooltip, CustomFieldCellComponent, EditButtonComponent, HasGroupPermissionDirective, AppDatePipe, CustomCurrencyPipe, NamePipe, UserPipe]
+  imports: [TableHeaderComponent, AddButtonComponent, MonthStepperComponent, ButtonComponent, MatMenuTrigger, MatMenu, MatMenuItem, MatMenuContent, MatIcon, ReceiptPreviewPanelComponent, QueueStartMenuComponent, FeatureDirective, NgTemplateOutlet, SummaryCardComponent, MatChipSet, MatChip, MatChipRemove, TableComponent, ReceiptTotalsComponent, RouterLink, StatusChipComponent, MatTooltip, CustomFieldCellComponent, EditButtonComponent, HasGroupPermissionDirective, AppDatePipe, CustomCurrencyPipe, NamePipe, UserPipe]
 })
 export class ReceiptsTableComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -146,6 +163,8 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
   readonly actionsCell = viewChild.required<TemplateRef<any>>("actionsCell");
 
   readonly table = viewChild.required(TableComponent);
+
+  private readonly previewPanel = viewChild(ReceiptPreviewPanelComponent);
 
   public page = this.store.selectSignal(ReceiptTableState.page);
 
@@ -329,6 +348,60 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
   public firstSort: boolean = true;
 
   public canEdit: boolean = false;
+
+  private readonly groupPermissions = this.store.selectSignal(AuthState.groupPermissions);
+
+  /**
+   * The groups whose rows get the ⋮ menu: those granting Duplicate or Delete.
+   * Judged by each row's OWN group, like the menu's entries themselves, so a row
+   * whose group grants neither shows no menu rather than an empty one.
+   */
+  public readonly rowMenuGroupIds = computed(() => {
+    const ids = new Set<number>();
+    for (const [groupId, granted] of Object.entries(this.groupPermissions())) {
+      if (hasAny(granted, Permission.GroupReceiptsDuplicate, Permission.GroupReceiptsDelete)) {
+        ids.add(Number(groupId));
+      }
+    }
+    return ids;
+  });
+
+  /**
+   * The receipt the preview panel shows, or null when it is closed. It closes by
+   * itself when the receipt leaves the page — deleted, filtered out, or paged
+   * past — since the panel steps through the rows on screen.
+   */
+  public readonly previewReceiptId = linkedSignal<PagedDataDataInner[], number | null>({
+    source: () => this.dataSource().data,
+    computation: (rows, previous) => {
+      const id = previous?.value ?? null;
+      return id !== null && rows.some((row) => row.id === id) ? id : null;
+    },
+  });
+
+  /** The previewed receipt's row on the current page, or -1. */
+  public readonly previewIndex = computed(() => {
+    const id = this.previewReceiptId();
+    return id === null ? -1 : this.dataSource().data.findIndex((row) => row.id === id);
+  });
+
+  public readonly previewPosition = computed<ReceiptPreviewPosition | null>(() => {
+    const index = this.previewIndex();
+    return index < 0 ? null : { index, total: this.dataSource().data.length };
+  });
+
+  /** The band the open panel covers, as it last measured it. */
+  public readonly previewOccupied = signal<SideDrawerOccupied | null>(null);
+
+  /** The page's right padding while the panel is open and the list still fits beside it. */
+  public readonly previewInset = computed(() =>
+    this.previewReceiptId() === null
+      ? null
+      : insetBesideDrawer(this.previewOccupied(), PREVIEW_TABLE_MIN_WIDTH)?.right ?? null
+  );
+
+  /** Tints the previewed row; reads the signal, so the table re-renders when it moves. */
+  public readonly isPreviewedRow = (row: Receipt): boolean => row.id === this.previewReceiptId();
 
   public canCreate: boolean = false;
 
@@ -591,14 +664,17 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
       .map(config => allColumns.find(col => col.matColumnDef === config.matColumnDef))
       .filter(col => col !== undefined) as ReceiptTableColumn[];
 
-    if (this.canEdit) {
-      columns.push({
-        columnHeader: "Actions",
-        matColumnDef: "actions",
-        template: this.actionsCell(),
-        sortable: false,
-      });
-    }
+    // Always there: Preview is for every reader. Edit and the ⋮ menu inside it are
+    // judged per row, against the row's own group.
+    // Pinned right, so Preview stays in reach when the open panel narrows the
+    // table enough that it scrolls sideways.
+    columns.push({
+      columnHeader: "Actions",
+      matColumnDef: "actions",
+      template: this.actionsCell(),
+      sortable: false,
+      stickyEnd: true,
+    });
 
     // Derived from the columns that actually resolved, never from the stored
     // configuration: mat-table throws on a displayed id it has no definition for,
@@ -847,6 +923,23 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
     this.summaryRequested.next();
   }
 
+  public togglePreview(row: Receipt): void {
+    this.previewReceiptId.update((id) => (id === row.id ? null : row.id));
+  }
+
+  public closePreview(): void {
+    this.previewReceiptId.set(null);
+  }
+
+  /** Moves the preview to a neighbouring row; it stops at either end of the page. */
+  public stepPreview(delta: number): void {
+    const rows = this.dataSource().data;
+    const next = rows[this.previewIndex() + delta];
+    if (this.previewIndex() >= 0 && next) {
+      this.previewReceiptId.set(next.id);
+    }
+  }
+
   public deleteReceipt(row: Receipt): void {
     const dialogRef = this.matDialog.open(ConfirmationDialogComponent);
 
@@ -1024,6 +1117,11 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
                     // summary's status rows — the case that looks like it needs no
                     // refresh and needs it most.
                     this.summaryRequested.next();
+                    // The preview stays on the same receipt, so its request does not
+                    // change by itself; the status, resolved date and comment did.
+                    if (receipts.some((receipt) => receipt.id === this.previewReceiptId())) {
+                      this.previewPanel()?.reload();
+                    }
                   })
                 )
                 .subscribe();

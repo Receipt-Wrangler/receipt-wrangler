@@ -367,6 +367,16 @@ export interface ReceiptCustomFieldValue {
   booleanValue?: boolean;
 }
 
+/** One receipt item as the create endpoint takes it. */
+export interface ReceiptItemInput {
+  name: string;
+  amount: string;
+  /** OPEN or RESOLVED. */
+  status: string;
+  chargedToUserId?: number;
+  linkedItems?: ReceiptItemInput[];
+}
+
 /** Creates a minimal OPEN receipt and returns its id. */
 export async function apiCreateReceipt(
   api: APIRequestContext,
@@ -393,6 +403,11 @@ export async function apiCreateReceipt(
     /** Existing categories / tags to attach, as returned by apiCreateCategory / apiCreateTag. */
     categories?: { id: number; name: string }[];
     tags?: { id: number; name: string }[];
+    /**
+     * Items, created with the receipt. An item charged to one member sets
+     * `chargedToUserId`; a split one carries each member's part in `linkedItems`.
+     */
+    receiptItems?: ReceiptItemInput[];
   },
 ): Promise<number> {
   const res = await api.post('/api/receipt', {
@@ -406,6 +421,7 @@ export async function apiCreateReceipt(
       ...(opts.customFields ? { customFields: opts.customFields } : {}),
       ...(opts.categories ? { categories: opts.categories } : {}),
       ...(opts.tags ? { tags: opts.tags } : {}),
+      ...(opts.receiptItems ? { receiptItems: opts.receiptItems } : {}),
     },
   });
   if (!res.ok()) {

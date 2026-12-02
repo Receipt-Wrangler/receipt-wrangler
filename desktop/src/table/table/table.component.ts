@@ -30,6 +30,12 @@ export class TableComponent implements OnChanges {
   public readonly length = input<number>(0);
   public readonly expandedRowTemplate = input<any>();
   public readonly rowExpandable = input<(row: any) => boolean>(() => true);
+  /**
+   * Marks rows to tint, e.g. the receipt the receipts page is previewing. Null,
+   * the default, tints none. Called from the template on every pass, so signals it
+   * reads re-render the row when they change.
+   */
+  public readonly rowHighlighted = input<((row: any) => boolean) | null>(null);
 
   public readonly sorted = output<Sort>();
   public readonly pageChange = output<PageEvent>();
@@ -163,6 +169,10 @@ export class TableComponent implements OnChanges {
   public pageChanged(pageEvent: PageEvent): void {
     this.selection.clear();
     this.pageChange.emit(pageEvent);
+  }
+
+  public isRowHighlighted(row: any): boolean {
+    return this.rowHighlighted()?.(row) ?? false;
   }
 
   public expanderClicked(event: MouseEvent, row: any): void {

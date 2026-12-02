@@ -11,6 +11,7 @@ import {
 import { formatAppDate } from "../../pipes/app-date.pipe";
 import { FormButtonBarInset } from "../../shared-ui/form-button-bar/form-button-bar.component";
 import { todayInZone } from "../../utils/app-time-zone";
+import { insetBesideDrawer, SideDrawerOccupied } from "../../utils/side-drawer";
 import { formatStatus } from "../../utils/status.utils";
 
 /*
@@ -358,17 +359,6 @@ export function historySnapshotsJson(snapshots: ReceiptHistorySnapshots): string
 }
 
 /**
- * The band the history drawer covers, as the drawer measures it: where the
- * content area starts (the left sidebar's edge), the drawer's rendered width,
- * and the viewport's width.
- */
-export interface HistoryDrawerOccupied {
-  contentLeft: number;
-  width: number;
-  viewportWidth: number;
-}
-
-/**
  * The narrowest the save bar may get beside the drawer and still fit its row of
  * buttons. Below it the bar keeps its full width under the drawer, which on a
  * screen that narrow already covers the form: the user closes it to save.
@@ -381,13 +371,7 @@ export const SAVE_BAR_MIN_WIDTH = 360;
  * slide the card under the sidebar.
  */
 export function saveBarInsetBesideDrawer(
-  occupied: HistoryDrawerOccupied | null | undefined,
+  occupied: SideDrawerOccupied | null | undefined,
 ): FormButtonBarInset | null {
-  if (!occupied || occupied.width <= 0) {
-    return null;
-  }
-
-  const band = occupied.viewportWidth - occupied.contentLeft - occupied.width;
-
-  return band >= SAVE_BAR_MIN_WIDTH ? { left: occupied.contentLeft, right: occupied.width } : null;
+  return insetBesideDrawer(occupied, SAVE_BAR_MIN_WIDTH);
 }

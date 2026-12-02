@@ -2,6 +2,31 @@
 @use "../../variables.scss" as variables;
 
 app-receipts-table {
+  // Block, so the right padding that keeps the list beside the open preview panel
+  // narrows the page's content (an inline host's padding would not), and
+  // border-box so that padding does not widen content-width's 100%.
+  display: block;
+  box-sizing: border-box;
+
+  // The row's Preview toggle while its receipt is in the panel: the same pressed
+  // fill as the receipt page's history toggle. It outranks app-button's hover
+  // rule, so the state holds under the pointer too.
+  app-button.receipt-preview-toggle--active .mat-mdc-icon-button {
+    background-color: map.get(variables.$primary-palette, 100);
+    color: map.get(variables.$primary-palette, 600);
+  }
+
+  // The table scrolls sideways when it is wider than its card — as it is beside
+  // the open preview panel — with the Actions column pinned to the right edge
+  // (stickyEnd) and set apart from the cells scrolling under it.
+  .table-container app-table {
+    overflow-x: auto;
+  }
+
+  .table-container .mat-column-actions.mat-mdc-table-sticky {
+    box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.06);
+  }
+
   .filter-button button .mat-badge-content {
     color: white;
   }
@@ -65,6 +90,12 @@ app-receipts-table {
     // table here.
     margin-bottom: variables.$spacing-md;
   }
+}
+
+// The row menu renders in a CDK overlay too, so Delete is coloured out here.
+.mat-mdc-menu-item.receipt-row-menu__delete,
+.mat-mdc-menu-item.receipt-row-menu__delete .mat-icon {
+  color: map.get(variables.$warn-palette, 700);
 }
 
 // The overflow menu renders in a CDK overlay, outside app-receipts-table, so

@@ -1,4 +1,4 @@
-import type { MockInstance } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { CUSTOM_ELEMENTS_SCHEMA, provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, ComponentFixtureAutoDetect, TestBed } from "@angular/core/testing";
@@ -11,6 +11,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ActivatedRoute, provideRouter, Router } from "@angular/router";
 import { NgxsModule, Store } from "@ngxs/store";
 import { of, Subject, throwError, firstValueFrom } from "rxjs";
+import { MatTableDataSource } from "@angular/material/table";
 import { DEFAULT_RECEIPT_TABLE_COLUMNS } from "src/interfaces";
 import { SetColumnConfig, SetReceiptFilterData } from "src/store/receipt-table.actions";
 import { ReceiptTableState } from "src/store/receipt-table.state";
@@ -210,6 +211,141 @@ describe("ReceiptsTableComponent", () => {
           component.columns().some((col) => col.matColumnDef === displayed)
         ).toEqual(true);
       }
+    });
+
+    // Preview is for every reader, so the column no longer waits on update
+    // permission; Edit and the row menu inside it are judged per row.
+    it("shows the actions column to a reader who cannot edit", () => {
+      component.canEdit = false;
+      component.customFields.set([]);
+      store.dispatch(new SetColumnConfig(DEFAULT_RECEIPT_TABLE_COLUMNS));
+
+      (component as any).setColumns();
+
+      expect(component.displayedColumns()).toContain("actions");
+      // Pinned, so Preview stays in reach when the open panel narrows the table.
+      expect(component.columns().find((col) => col.matColumnDef === "actions")?.stickyEnd).toBe(true);
+    });
+  });
+
+  describe("row preview", () => {
+    const rows = [{ id: 11 }, { id: 12 }, { id: 13 }] as any[];
+
+    beforeEach(() => {
+      component.dataSource.set(new MatTableDataSource(rows));
+    });
+
+    it("toggles the preview from a row and tints that row", () => {
+      component.togglePreview(rows[1]);
+
+      expect(component.previewReceiptId()).toBe(12);
+      expect(component.isPreviewedRow(rows[1])).toBe(true);
+      expect(component.isPreviewedRow(rows[0])).toBe(false);
+      expect(component.previewPosition()).toEqual({ index: 1, total: 3 });
+
+      component.togglePreview(rows[1]);
+
+      expect(component.previewReceiptId()).toBeNull();
+      expect(component.previewPosition()).toBeNull();
+    });
+
+    it("switches to another row rather than closing", () => {
+      component.togglePreview(rows[0]);
+      component.togglePreview(rows[2]);
+
+      expect(component.previewReceiptId()).toBe(13);
+    });
+
+    it("steps through the page and stops at either end", () => {
+      component.togglePreview(rows[0]);
+
+      component.stepPreview(-1);
+      expect(component.previewReceiptId()).toBe(11);
+
+      component.stepPreview(1);
+      component.stepPreview(1);
+      expect(component.previewReceiptId()).toBe(13);
+
+      component.stepPreview(1);
+      expect(component.previewReceiptId()).toBe(13);
+    });
+
+    it("closes when the previewed receipt leaves the page, and stays when it does not", () => {
+      component.togglePreview(rows[1]);
+
+      // A refresh that still shows it (e.g. the bulk status patch).
+      component.dataSource.set(new MatTableDataSource([...rows]));
+      expect(component.previewReceiptId()).toBe(12);
+
+      // Deleted, filtered out or paged past.
+      component.dataSource.set(new MatTableDataSource([rows[0], rows[2]]));
+      expect(component.previewReceiptId()).toBeNull();
+    });
+
+    it("pads the page beside the panel only while the list still fits", () => {
+      component.previewOccupied.set({ contentLeft: 82, width: 400, viewportWidth: 1440 });
+      expect(component.previewInset()).toBeNull();
+
+      component.togglePreview(rows[0]);
+      expect(component.previewInset()).toBe(400);
+
+      component.previewOccupied.set({ contentLeft: 82, width: 400, viewportWidth: 1000 });
+      expect(component.previewInset()).toBeNull();
+    });
+  });
+
+  describe("bulk status update with the preview open", () => {
+    const rows = [{ id: 11, status: ReceiptStatus.Open }, { id: 12, status: ReceiptStatus.Open }] as any[];
+    let reload: Mock;
+    let bulkReceiptStatusUpdate: MockInstance;
+
+    beforeEach(() => {
+      component.dataSource.set(new MatTableDataSource(rows));
+      reload = vi.fn();
+      Object.defineProperty(component, "previewPanel", { value: () => ({ reload }) });
+      Object.defineProperty(component, "table", {
+        value: () => ({ selection: { hasValue: () => true, selected: rows } }),
+      });
+      vi.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(
+        mockDialogRef({ afterClosed: of({ status: ReceiptStatus.Resolved, comment: "" }) }) as any
+      );
+      bulkReceiptStatusUpdate = vi.spyOn(TestBed.inject(ReceiptService), "bulkReceiptStatusUpdate");
+    });
+
+    // The panel's request is keyed on the id, which an in-place status change keeps.
+    it("reloads the preview when the update includes the previewed receipt", () => {
+      bulkReceiptStatusUpdate.mockReturnValue(
+        of([{ id: 12, status: ReceiptStatus.Resolved, resolvedDate: "2026-11-30T12:00:00Z" }]) as any
+      );
+      component.togglePreview(rows[1]);
+
+      component.showStatusUpdateDialog();
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(component.previewReceiptId()).toBe(12);
+    });
+
+    it("leaves the preview alone when the update does not include it", () => {
+      bulkReceiptStatusUpdate.mockReturnValue(of([{ id: 11, status: ReceiptStatus.Resolved }]) as any);
+      component.togglePreview(rows[1]);
+
+      component.showStatusUpdateDialog();
+
+      expect(reload).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("row menu", () => {
+    it("is offered only in groups granting Duplicate or Delete", () => {
+      store.dispatch(
+        new SetPermissions([], {
+          1: [Permission.GroupReceiptsRead, Permission.GroupReceiptsDuplicate],
+          2: [Permission.GroupReceiptsRead, Permission.GroupReceiptsDelete],
+          3: [Permission.GroupReceiptsRead, Permission.GroupReceiptsUpdate],
+        })
+      );
+
+      expect(Array.from(component.rowMenuGroupIds())).toEqual([1, 2]);
     });
   });
 

@@ -1,0 +1,370 @@
+<div class="rw-preview__header">
+  <h2 class="rw-preview__eyebrow" [id]="titleId">
+    Receipt preview
+    @if (position(); as current) {
+      <span data-testid="receipt-preview-position">· {{ current.index + 1 }} of {{ current.total }}</span>
+    }
+  </h2>
+  <app-button
+    data-testid="receipt-preview-previous"
+    matButtonType="iconButton"
+    color="accent"
+    icon="keyboard_arrow_up"
+    tooltip="Previous receipt"
+    ariaLabel="Previous receipt"
+    [disabled]="!canPrevious()"
+    (clicked)="previous.emit()"
+  ></app-button>
+  <app-button
+    data-testid="receipt-preview-next"
+    matButtonType="iconButton"
+    color="accent"
+    icon="keyboard_arrow_down"
+    tooltip="Next receipt"
+    ariaLabel="Next receipt"
+    [disabled]="!canNext()"
+    (clicked)="next.emit()"
+  ></app-button>
+  <app-button
+    #closeButton
+    data-testid="receipt-preview-close"
+    matButtonType="iconButton"
+    color="accent"
+    icon="close"
+    tooltip="Close"
+    ariaLabel="Close receipt preview"
+    (clicked)="close()"
+  ></app-button>
+</div>
+
+<div class="rw-preview__body">
+  <!-- A reload keeps the receipt on screen; only a receipt with nothing to show yet spins. -->
+  @if (receipt.isLoading() && !receipt.hasValue()) {
+    <div class="rw-preview__state" role="status" data-testid="receipt-preview-loading">
+      <mat-spinner [diameter]="32"></mat-spinner>
+      <span>Loading receipt…</span>
+    </div>
+  } @else if (receipt.status() === "error") {
+    <div class="rw-preview__state" role="alert" data-testid="receipt-preview-error">
+      <span>Couldn't load this receipt.</span>
+      <app-button
+        data-testid="receipt-preview-retry"
+        matButtonType="basic"
+        color="accent"
+        buttonText="Try again"
+        (clicked)="retry()"
+      ></app-button>
+    </div>
+  } @else if (receipt.hasValue()) {
+    @let r = receipt.value();
+    <div class="rw-preview__title">
+      <div class="rw-preview__title-meta">
+        <app-status-chip [status]="r.status"></app-status-chip>
+        <span class="rw-preview__muted">{{ r.date | appDate: "mediumDate" : "calendar" }}</span>
+      </div>
+      <h3 class="rw-preview__name" data-testid="receipt-preview-name">{{ r.name }}</h3>
+      <div class="rw-preview__amount-row">
+        <span class="rw-preview__amount" data-testid="receipt-preview-amount">{{ r.amount | customCurrency }}</span>
+        <span class="rw-preview__muted">
+          Paid by
+          <strong class="rw-preview__strong">{{ payer()?.displayName ?? "Unknown user" }}</strong>
+        </span>
+      </div>
+    </div>
+
+    @if (jumps().length > 0) {
+      <nav class="rw-preview__jumps" aria-label="Jump to section">
+        @for (jump of jumps(); track jump.section) {
+          <button
+            type="button"
+            class="rw-preview__jump"
+            [attr.data-testid]="'receipt-preview-jump-' + jump.section"
+            (click)="scrollToSection(jump.section)"
+          >
+            <mat-icon aria-hidden="true">{{ jump.icon }}</mat-icon>
+            {{ jump.label }}
+          </button>
+        }
+      </nav>
+    }
+
+    @if (!settings()?.hideImages) {
+      <section class="rw-preview__section" aria-label="Images" data-section="images">
+        <div class="rw-preview__section-header">
+          <h4 class="rw-preview__section-title">Images</h4>
+          @if (imageFiles().length > 0) {
+            <span class="rw-preview__muted">{{ imageFiles().length }}</span>
+          }
+        </div>
+        @if (imageFiles().length > 0) {
+          <div class="rw-preview__images">
+            @for (file of visibleImageFiles(); track file.id) {
+              @let image = loadedImages().get(file.id);
+              <a
+                class="rw-preview__image"
+                data-testid="receipt-preview-image"
+                [routerLink]="['/receipts', r.id, 'view']"
+                [attr.aria-label]="'Open ' + (file.name || 'image') + ' on the receipt page'"
+                [attr.aria-busy]="image === undefined"
+              >
+                @if (image) {
+                  <img [src]="image.encodedImage" alt="" />
+                } @else if (image === null) {
+                  <mat-icon aria-hidden="true">broken_image</mat-icon>
+                } @else {
+                  <span class="rw-preview__image-placeholder" data-testid="receipt-preview-image-loading"></span>
+                }
+              </a>
+            }
+            @if (hiddenImageCount() > 0) {
+              <a
+                class="rw-preview__image rw-preview__image--more"
+                data-testid="receipt-preview-more-images"
+                [routerLink]="['/receipts', r.id, 'view']"
+              >+{{ hiddenImageCount() }} more</a>
+            }
+          </div>
+        } @else {
+          <p class="rw-preview__muted rw-preview__empty">No images attached.</p>
+        }
+      </section>
+    }
+
+    <dl class="rw-preview__details">
+      @if (!settings()?.hideReceiptCategories) {
+        <div class="rw-preview__detail">
+          <dt>Categories</dt>
+          <dd class="rw-preview__chips" data-testid="receipt-preview-categories">
+            @for (category of r.categories; track category.id) {
+              <span class="rw-preview__chip rw-preview__chip--category">{{ category.name }}</span>
+            } @empty {
+              <span class="rw-preview__muted">None</span>
+            }
+          </dd>
+        </div>
+      }
+      @if (!settings()?.hideReceiptTags) {
+        <div class="rw-preview__detail">
+          <dt>Tags</dt>
+          <dd class="rw-preview__chips" data-testid="receipt-preview-tags">
+            @for (tag of r.tags; track tag.id) {
+              <span class="rw-preview__chip">{{ tag.name }}</span>
+            } @empty {
+              <span class="rw-preview__muted">None</span>
+            }
+          </dd>
+        </div>
+      }
+      <div class="rw-preview__detail">
+        <dt>Added At</dt>
+        <dd data-testid="receipt-preview-added">
+          {{ r.createdAt | appDate: "medium" }}
+          @if (r.createdByString) {
+            <span class="rw-preview__muted">· {{ r.createdByString }}</span>
+          } @else if (r.createdBy) {
+            <span class="rw-preview__muted">· {{ (r.createdBy.toString() | user)?.displayName }}</span>
+          }
+        </dd>
+      </div>
+      @if (r.resolvedDate) {
+        <div class="rw-preview__detail">
+          <dt>Resolved Date</dt>
+          <dd data-testid="receipt-preview-resolved">{{ r.resolvedDate | appDate: "medium" }}</dd>
+        </div>
+      }
+      @for (custom of customFields(); track custom.field.id) {
+        <div class="rw-preview__detail" data-testid="receipt-preview-custom-field">
+          <dt>{{ custom.field.name }}</dt>
+          <dd>
+            @if (custom.hasValue) {
+              <app-custom-field-cell [receipt]="r" [customField]="custom.field"></app-custom-field-cell>
+            } @else {
+              <span class="rw-preview__muted">—</span>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+
+    <section class="rw-preview__section" aria-label="Shares" data-section="shares">
+      <div class="rw-preview__section-header">
+        <h4 class="rw-preview__section-title">Shares</h4>
+        @if (shareGroups().length > 0) {
+          <span class="rw-preview__muted" data-testid="receipt-preview-share-summary">
+            @if (hasOutstanding()) {
+              {{ outstanding() | customCurrency }} still owed to {{ payer()?.displayName ?? "the payer" }}
+            } @else if (allResolved()) {
+              All resolved
+            } @else {
+              Nothing owed to {{ payer()?.displayName ?? "the payer" }}
+            }
+          </span>
+        }
+      </div>
+      @if (shareGroups().length > 0) {
+        <ul class="rw-preview__shares">
+          @for (group of shareGroups(); track group.userId) {
+            @let person = group.userId.toString() | user;
+            @let expanded = expandedShares().has(group.userId);
+            <li class="rw-preview__share">
+              <button
+                type="button"
+                class="rw-preview__share-row"
+                data-testid="receipt-preview-share"
+                [attr.aria-expanded]="expanded"
+                [attr.aria-controls]="titleId + '-share-' + group.userId"
+                (click)="toggleShare(group.userId)"
+              >
+                <app-avatar [user]="person" [size]="28"></app-avatar>
+                <span class="rw-preview__share-who">
+                  <span class="rw-preview__strong">{{ person?.displayName ?? "Unknown user" }}</span>
+                  <span class="rw-preview__muted rw-preview__small">
+                    {{ group.items.length }} {{ group.items.length === 1 ? "share" : "shares" }}
+                    · {{ group.percentage }}% of total
+                  </span>
+                </span>
+                <span class="rw-preview__share-total">
+                  <span class="rw-preview__amount-sm">{{ group.total | customCurrency }}</span>
+                  <!-- The items' own status (Open / Resolved / Draft), or a count when they differ. -->
+                  @if (group.status) {
+                    <span
+                      class="rw-preview__share-state"
+                      data-testid="receipt-preview-share-state"
+                      [class.rw-preview__share-state--resolved]="group.status === 'RESOLVED'"
+                    >{{ group.status | status }}</span>
+                  } @else {
+                    <span class="rw-preview__share-state" data-testid="receipt-preview-share-state">
+                      {{ group.resolvedCount }} of {{ group.items.length }} resolved
+                    </span>
+                  }
+                </span>
+                <mat-icon aria-hidden="true">{{ expanded ? "expand_less" : "expand_more" }}</mat-icon>
+              </button>
+              @if (expanded) {
+                <ul class="rw-preview__share-items" [id]="titleId + '-share-' + group.userId" data-testid="receipt-preview-share-items">
+                  @for (share of group.items; track $index) {
+                    <li class="rw-preview__share-item">
+                      <span>
+                        {{ share.name }}
+                        @if (share.splitFrom; as split) {
+                          <span class="rw-preview__muted">1/{{ split.ways }} of {{ split.amount | customCurrency }}</span>
+                        }
+                      </span>
+                      <span class="rw-preview__amount-sm">{{ share.amount | customCurrency }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="rw-preview__muted rw-preview__empty">Not split.</p>
+      }
+    </section>
+
+    @if (itemRows().length > 0) {
+      <section class="rw-preview__section" aria-label="Items" data-section="items">
+        <div class="rw-preview__section-header">
+          <h4 class="rw-preview__section-title">Items</h4>
+          <span class="rw-preview__muted">{{ itemRows().length }}</span>
+        </div>
+        <ul class="rw-preview__items">
+          @for (item of visibleItems(); track $index) {
+            <li class="rw-preview__item" data-testid="receipt-preview-item">
+              <span class="rw-preview__item-text">
+                <span>{{ item.name }}</span>
+                @let assignment = item.assignment;
+                <span class="rw-preview__muted rw-preview__small">
+                  @if (assignment.kind === "split") {
+                    Split {{ assignment.ways }} ways
+                  } @else if (assignment.kind === "charged") {
+                    Charged to {{ (assignment.userId.toString() | user)?.displayName ?? "Unknown user" }}
+                  } @else {
+                    Not charged to anyone
+                  }
+                </span>
+              </span>
+              <span class="rw-preview__amount-sm">{{ item.amount | customCurrency }}</span>
+            </li>
+          }
+        </ul>
+        @if (itemRows().length > itemLimit) {
+          <button
+            type="button"
+            class="rw-preview__link-button"
+            data-testid="receipt-preview-items-toggle"
+            [attr.aria-expanded]="showAllItems()"
+            (click)="toggleAllItems()"
+          >
+            {{ showAllItems() ? "Show fewer items" : "Show all " + itemRows().length + " items" }}
+          </button>
+        }
+      </section>
+    }
+
+    @if (!settings()?.hideComments) {
+      <section class="rw-preview__section" aria-label="Comments" data-section="comments">
+        <div class="rw-preview__section-header">
+          <h4 class="rw-preview__section-title">Comments</h4>
+          @if (comments().length > 0) {
+            <span class="rw-preview__muted">{{ comments().length }}</span>
+          }
+        </div>
+        @if (earlierCommentCount() > 0) {
+          <button
+            type="button"
+            class="rw-preview__link-button"
+            data-testid="receipt-preview-comments-toggle"
+            [attr.aria-expanded]="showAllComments()"
+            (click)="toggleAllComments()"
+          >
+            {{
+              showAllComments()
+                ? "Show fewer comments"
+                : "Show " + earlierCommentCount() + " earlier " + (earlierCommentCount() === 1 ? "comment" : "comments")
+            }}
+          </button>
+        }
+        @for (comment of visibleComments(); track comment.id) {
+          @let author = comment.userId.toString() | user;
+          <div class="rw-preview__comment" data-testid="receipt-preview-comment">
+            <app-avatar [user]="author" [size]="28"></app-avatar>
+            <div class="rw-preview__comment-body">
+              <div class="rw-preview__small">
+                <span class="rw-preview__strong">{{ author?.displayName ?? "Unknown user" }}</span>
+                <span class="rw-preview__muted"> · {{ comment.createdAt | appDate: "medium" }}</span>
+              </div>
+              <p class="rw-preview__comment-text">{{ comment.comment }}</p>
+            </div>
+          </div>
+        } @empty {
+          <p class="rw-preview__muted rw-preview__empty">No comments yet.</p>
+        }
+      </section>
+    }
+  }
+</div>
+
+@if (receipt.hasValue()) {
+  @let r = receipt.value();
+  <div class="rw-preview__footer">
+    @if (canEdit()) {
+      <app-button
+        data-testid="receipt-preview-edit"
+        matButtonType="basic"
+        color="accent"
+        icon="edit"
+        buttonText="Edit"
+        [buttonRouterLink]="['/receipts', r.id.toString(), 'edit']"
+      ></app-button>
+    }
+    <app-button
+      data-testid="receipt-preview-open"
+      color="primary"
+      icon="open_in_new"
+      buttonText="Open Receipt"
+      [buttonRouterLink]="['/receipts', r.id.toString(), 'view']"
+    ></app-button>
+  </div>
+}

@@ -28,6 +28,7 @@
   @for (column of columns(); track column) {
     <ng-container
       [matColumnDef]="column.matColumnDef"
+      [stickyEnd]="column.stickyEnd ?? false"
     >
       <th
         mat-header-cell
@@ -85,7 +86,11 @@
   </ng-container>
 
   <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
-  <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+  <tr
+    mat-row
+    *matRowDef="let row; columns: displayedColumns()"
+    [class.rw-table-row--highlighted]="isRowHighlighted(row)"
+  ></tr>
   <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="example-detail-row"></tr>
 </table>
 

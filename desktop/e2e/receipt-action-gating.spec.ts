@@ -11,12 +11,12 @@ import {
 } from './helpers/provisioning';
 
 // Receipt write actions are gated by group permissions a Legacy Viewer lacks:
-// the receipts-table row's Duplicate (group.receipts.duplicate) and Delete
-// (group.receipts.delete) actions, the receipt edit route (group.receipts.update,
-// via receiptGuardGuard), and creating a receipt (group.receipts.create, server-
-// enforced). The receipts-table *edit* action itself is not template-gated, so
-// the edit denial is asserted at the route level, plus an API-403 proves the
-// backend enforces create independently of the hidden UI.
+// the receipts-table row's Edit (group.receipts.update) and its ⋮ menu of
+// Duplicate (group.receipts.duplicate) and Delete (group.receipts.delete), the
+// receipt edit route (group.receipts.update, via receiptGuardGuard), and creating
+// a receipt (group.receipts.create, server-enforced). The edit denial is also
+// asserted at the route level, plus an API-403 proves the backend enforces create
+// independently of the hidden UI.
 //
 // A focused, self-contained spec: it provisions its own Legacy Viewer group +
 // receipt and asserts as e2e-user. Kept separate from
@@ -76,16 +76,21 @@ test.describe('Group Viewer is denied receipt write actions', () => {
     await stubTokenRefresh(page);
   });
 
-  test('receipts row exposes no duplicate or delete action', async ({
+  test('receipts row offers Preview but no edit, duplicate or delete action', async ({
     page,
   }) => {
     await page.goto(`/receipts/group/${groupId}`);
     // The Viewer holds group.receipts.read, so the seeded receipt is listed.
     const row = page.getByRole('row').filter({ hasText: receiptName }).first();
     await expect(row).toBeVisible();
-    // Duplicate / delete row actions are gated on permissions not held.
-    await expect(row.getByTestId('receipt-duplicate')).toHaveCount(0);
-    await expect(row.getByTestId('receipt-delete')).toHaveCount(0);
+    // Preview is a read, so every reader has it.
+    await expect(row.getByTestId('receipt-preview')).toBeVisible();
+    // Edit is gated on group.receipts.update, and the ⋮ menu that holds
+    // Duplicate and Delete only renders where the row's group grants one of
+    // them. The menu's entries live in an overlay, so the trigger's absence is
+    // what proves them unreachable.
+    await expect(row.getByTestId('receipt-edit')).toHaveCount(0);
+    await expect(row.getByTestId('receipt-row-menu')).toHaveCount(0);
   });
 
   test('navigating to the receipt edit route redirects away', async ({
