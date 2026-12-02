@@ -100,21 +100,30 @@
           <div class="rw-preview__images">
             @for (file of visibleImageFiles(); track file.id) {
               @let image = loadedImages().get(file.id);
-              <a
-                class="rw-preview__image"
-                data-testid="receipt-preview-image"
-                [routerLink]="['/receipts', r.id, 'view']"
-                [attr.aria-label]="'Open ' + (file.name || 'image') + ' on the receipt page'"
-                [attr.aria-busy]="image === undefined"
-              >
-                @if (image) {
+              @if (image) {
+                <button
+                  type="button"
+                  class="rw-preview__image rw-preview__image--button"
+                  data-testid="receipt-preview-image"
+                  [attr.aria-label]="'View ' + (file.name || 'image')"
+                  (click)="openImage(file.id)"
+                >
                   <img [src]="image.encodedImage" alt="" />
-                } @else if (image === null) {
+                </button>
+              } @else if (image === null) {
+                <div
+                  class="rw-preview__image"
+                  data-testid="receipt-preview-image"
+                  role="img"
+                  [attr.aria-label]="(file.name || 'Image') + ' could not be loaded'"
+                >
                   <mat-icon aria-hidden="true">broken_image</mat-icon>
-                } @else {
+                </div>
+              } @else {
+                <div class="rw-preview__image" data-testid="receipt-preview-image" aria-busy="true">
                   <span class="rw-preview__image-placeholder" data-testid="receipt-preview-image-loading"></span>
-                }
-              </a>
+                </div>
+              }
             }
             @if (hiddenImageCount() > 0) {
               <a

@@ -2,6 +2,7 @@ import { CurrencyPipe } from "@angular/common";
 import { provideHttpClient } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
 import { provideRouter, Router, UrlTree } from "@angular/router";
 import { NgxsModule, Store } from "@ngxs/store";
 import { NEVER, of, Subject, throwError } from "rxjs";
@@ -23,6 +24,11 @@ import { SetGroups } from "../../store/group.state.actions";
 import { SystemSettingsState } from "../../store/system-settings.state";
 import { UserState } from "../../store/user.state";
 import { SetUsers } from "../../store/user.state.actions";
+import { mockDialogRef } from "../../testing/dialog-ref.testing";
+import {
+  RECEIPT_IMAGE_DIALOG_CONFIG,
+  ReceiptImageDialogComponent,
+} from "../receipt-image-dialog/receipt-image-dialog.component";
 import { PREVIEW_IMAGE_DELAY_MS, ReceiptPreviewPanelComponent } from "./receipt-preview-panel.component";
 
 const GROUP_ID = 5;
@@ -562,7 +568,60 @@ describe("ReceiptPreviewPanelComponent", () => {
 
       const tiles = queryAll("receipt-preview-image");
       expect(tiles[1].textContent).toContain("broken_image");
+      expect(tiles[1].getAttribute("aria-label")).toBe("IMG_2.jpg could not be loaded");
       expect(tiles[0].querySelector("img")).not.toBeNull();
+    });
+
+    describe("opening an image", () => {
+      let open: MockInstance;
+      let dialogRef: ReturnType<typeof mockDialogRef>;
+
+      beforeEach(() => {
+        dialogRef = mockDialogRef();
+        open = vi.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(dialogRef as any);
+      });
+
+      it("offers no viewer for a tile still loading", async () => {
+        await createWithFakeTimers();
+
+        expect(host().querySelectorAll("button[data-testid='receipt-preview-image']")).toHaveLength(0);
+      });
+
+      it("opens the fullscreen viewer on the clicked image", async () => {
+        await createWithFakeTimers();
+        vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
+        await render();
+
+        queryAll("receipt-preview-image")[2].click();
+
+        expect(open).toHaveBeenCalledWith(ReceiptImageDialogComponent, RECEIPT_IMAGE_DIALOG_CONFIG);
+        expect(dialogRef.inputs).toEqual({
+          name: "Green Valley Market 101",
+          images: [imageView(1011), imageView(1012), imageView(1013)],
+          initialIndex: 2,
+        });
+      });
+
+      // The viewer pages through what the tiles show; a broken tile has nothing
+      // to show, so it is neither clickable nor in the viewer.
+      it("leaves a broken image out of the viewer", async () => {
+        getReceiptImageById.mockImplementation(((id: number) =>
+          id === 1012 ? throwError(() => new Error("gone")) : of(imageView(id))) as any);
+        await createWithFakeTimers();
+        vi.advanceTimersByTime(PREVIEW_IMAGE_DELAY_MS);
+        await render();
+
+        const tiles = queryAll("receipt-preview-image");
+        expect(tiles.map((tile) => tile.tagName)).toEqual(["BUTTON", "DIV", "BUTTON"]);
+
+        tiles[2].click();
+
+        expect(dialogRef.inputs).toEqual({
+          name: "Green Valley Market 101",
+          images: [imageView(1011), imageView(1013)],
+          initialIndex: 1,
+        });
+      });
     });
   });
 });

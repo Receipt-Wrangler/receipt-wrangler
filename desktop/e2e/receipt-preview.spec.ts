@@ -21,9 +21,10 @@ import { openReceiptRowMenu } from './helpers/receipts-table';
 // The unit specs hand the panel a receipt built by hand; this proves it renders
 // what the real GET /receipt/{id} returns — items split through linkedItems,
 // shares grouped per member, comments and an image fetched through the real
-// image endpoint — and that the receipts table drives it: Preview toggles it,
-// the arrows step through the rows on the page and stop at its ends, Esc closes
-// it, and deleting the previewed receipt from the row menu closes it too.
+// image endpoint, which opens in the fullscreen viewer — and that the receipts
+// table drives it: Preview toggles it, the arrows step through the rows on the
+// page and stop at its ends, Esc closes it, and deleting the previewed receipt
+// from the row menu closes it too.
 //
 // It runs in its own group so the page holds exactly its three receipts. The
 // admin created the group, so holds Legacy Owner there; e2e-user joins as a
@@ -228,6 +229,31 @@ test.describe('Receipt preview', () => {
     await expect(panelOf(page)).toBeVisible();
     await toggle.click();
     await expect(panelOf(page)).toHaveCount(0);
+  });
+
+  test('opens an image in the fullscreen viewer, over the panel', async ({ page }) => {
+    await gotoGroup(page);
+    await rowFor(page, heavyName).getByTestId('receipt-preview').click();
+    const panel = panelOf(page);
+    const tile = panel.getByTestId('receipt-preview-image');
+    await expect(tile.locator('img')).toBeVisible();
+
+    await tile.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(heavyName);
+    await expect(dialog.getByTestId('receipt-image-slide')).toHaveCount(1);
+    await expect(dialog.getByTestId('receipt-image-slide')).toBeVisible();
+
+    // Esc is the dialog's: the panel stays open, and focus returns to the tile.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await expect(tile).toBeFocused();
+
+    await tile.click();
+    await dialog.getByTestId('receipt-image-dialog-close').locator('button').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(panel).toBeVisible();
   });
 
   test('opens the full receipt from the panel', async ({ page }) => {

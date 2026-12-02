@@ -434,6 +434,9 @@ the user explicitly confirms the divergence**. Examples of standards to follow:
   For a button that opens a popup, pass `ariaHasPopup` / `ariaExpanded` (`app-button` inputs that
   land on the native `<button>`), never `aria-haspopup` / `[attr.aria-expanded]` on the host: the
   host has no role, so state set there is never read. The header bell and the month stepper do this.
+  For content that sizes itself to the dialog (the image viewer's canvas), pass `[fillHeight]="true"`:
+  the body then takes the rest of the dialog's height below the header, instead of Material's 65vh
+  cap and padding. The dialog must be opened with a definite `height` for it to fill.
 - **Confirming an action:** the shared **`ConfirmationDialogComponent`**
   (`src/shared-ui/confirmation-dialog/`). Open it with `matDialog.open(ConfirmationDialogComponent)`,
   call `setDialogInputs(dialogRef, { headerText, dialogContent })` (two signal inputs — it does
@@ -2453,6 +2456,14 @@ docked to the right of the list, so a receipt can be checked without leaving the
   failure becoming a broken tile, as the receipt page fetches them. **Nothing is cached**, by choice
   (an LRU was tried and taken out), so stepping back to a receipt fetches its images again. A
   thumbnail endpoint is the intended follow-up.
+- **A loaded tile opens the fullscreen viewer** — the receipt form's own `ReceiptImageDialogComponent`
+  (see "The fullscreen dialog runs the same canvas") — on the image clicked. `openImage()` hands it
+  only the tiles' **loaded** images, so it pages through at most 3 and fetches nothing more; the
+  rest stay behind "+N more", which still opens the receipt page. Only a loaded tile is a
+  `<button>`; a loading tile and a broken one (`role="img"`, "… could not be loaded") are inert
+  `<div>`s, all three keeping the `receipt-preview-image` test id. **Esc closes the dialog, not the
+  panel**: the CDK dialog `preventDefault`s the key and `SideDrawerFrameDirective` ignores a handled
+  Esc, and MatDialog hands focus back to the tile.
 - **Stepping.** `previewReceiptId` is a `linkedSignal` over the table's rows: it keeps the receipt
   while it is on the page and **closes the panel when it leaves** (deleted from the row menu, filtered
   out, paged past). ↑/↓ step through the current page and are disabled at either end; there is no
@@ -2487,7 +2498,7 @@ docked to the right of the list, so a receipt can be checked without leaving the
 Viewer). It seeds a receipt with a split item, a charged item, an unassigned one, four comments and an
 image, plus two plain receipts, and covers what the unit specs mock away: the panel pushing the list
 rather than covering it, shares and items off a real `GET /receipt/{id}`, the image through the real
-endpoint, stepping and its ends, Esc returning focus, Open Receipt, a delete from the row menu closing
+endpoint and into the fullscreen viewer (Esc closing only the viewer), stepping and its ends, Esc returning focus, Open Receipt, a delete from the row menu closing
 the preview, and the Viewer getting Preview with no Edit and no ⋮. The delete test creates and deletes
 **its own** receipt, so the three the stepping test counts never depend on test order. `openReceiptRowMenu(row)`
 (`e2e/helpers/receipts-table.ts`) opens a row's menu. **Its entries render in an overlay, so query them
@@ -3057,22 +3068,26 @@ like `#uploader.isProcessing()` would hit a bare DOM element and throw, while an
 nothing. The Quick Scan dialog uses the same output for its own spinner, which takes the place of the
 "Select images to upload" prompt while it shows.
 
-**The fullscreen dialog runs the same canvas.** `#expandedImageTemplate` passes
-`class="rw-carousel--fill"` and `stageHeight="100%"` exactly as the inline carousel does, plus a
-floating close button — it previously had **no way out but Esc and the backdrop**. The height chain
-needs no special handling: MatDialog renders a `TemplateRef` as a `TemplatePortal` whose nodes go
-**straight into `.mat-mdc-dialog-surface`** with no wrapper, and that
-surface is viewport-tall and padding-free (dialog padding lives on `.mat-mdc-dialog-content`, which
-this dialog does not use). Two things there are load-bearing:
-- **Do not wrap it in `app-dialog`.** That costs ~110px before the stage starts — an
-  always-rendered `<h2>` (~39px even when `headerText` is empty), a `.p-4` wrapper and
-  `mat-dialog-content`'s `padding: 20px 24px` — **and caps the body at `max-height: 65vh`**. A
-  `height: 100%` stage inside it collapses.
-- **Do not add a `maxHeight` to the dialog config.** Leaving it undefined is what puts the CDK on its
-  flush-vertical path (`shouldBeFlushVertically` requires no maxHeight), giving the pane the full
-  viewport height. Setting one silently re-centres the dialog and shortens it.
-`autoFocus: "dialog"` because the close button is the only tabbable control, so the default
-first-tabbable focus opens the viewer with a focus ring drawn over the image.
+**The fullscreen dialog runs the same canvas.** It is its own component,
+**`ReceiptImageDialogComponent`** (`src/receipts/receipt-image-dialog/`), opened with
+`openReceiptImageDialog(dialog, { name, images, imagePreviews, initialIndex })` from both the
+receipt form's Fullscreen button and the receipt preview's image tiles (see "Receipt preview panel").
+It passes `class="rw-carousel--fill"` and `stageHeight="100%"` exactly as the inline carousel does,
+under the shared `app-dialog` header: the receipt's name (or "Images" when it has none yet, as on a
+new receipt) and a Close button (`receipt-image-dialog-close`). The inputs are a snapshot taken on
+open, so an edit-mode upload that lands while the dialog is up shows the next time it opens.
+Three things there are load-bearing:
+- **`app-dialog` with `[fillHeight]="true"`.** Plain `app-dialog` caps its body at Material's
+  `max-height: 65vh` and pads it, and a `height: 100%` stage inside that collapses. `fillHeight`
+  makes the frame a full-height flex column whose body takes the rest (a `0` flex basis, so the
+  body's height stays definite and the canvas's `100%` resolves). The chain above it is the dialog
+  host's `:host { display: block; height: 100% }` inside `.mat-mdc-dialog-surface`, which is as
+  tall as the pane. The e2e asserts the slide is taller than 70% of the viewport.
+- **Do not add a `maxHeight` to the dialog config** (`RECEIPT_IMAGE_DIALOG_CONFIG`). Leaving it
+  undefined is what puts the CDK on its flush-vertical path (`shouldBeFlushVertically` requires no
+  maxHeight), giving the pane the full viewport height. Setting one silently re-centres the dialog
+  and shortens it.
+- **`autoFocus: "dialog"`**, so opening it does not draw a focus ring on the header's Close button.
 
 **The carousel's controls must stay small over a canvas.** Bootstrap sizes prev/next as
 `top: 0; bottom: 0; width: 15%` at `z-index: 1`, as siblings of `.carousel-inner` — so on a
@@ -3082,14 +3097,12 @@ left and right corner handles live exactly there, undoing the inset that keeps t
 stage edge. `.rw-carousel--fill` shrinks them to 2.75rem circles centred vertically and clear of
 every corner. This bites on **any receipt with 2+ images**, inline as well as fullscreen.
 
-**Gating every rule on a class is not optional.** `#expandedImageTemplate` is declared in
-`receipt-form`, so its embedded view carries that component's encapsulation attribute even while it
-renders inside the MatDialog overlay — an ungated `app-carousel { height: 100% }` reaches into the
-dialog too. It cost a distorted `img.viewer-image` back when the dialog rendered the old viewer;
-both carousels now render the canvas, so the immediate symptom is gone, but the reach is not and
-neither is the rule.
-`receipt-form.component.spec.ts` pins that both carousels — the inline one and the dialog's — carry
-the fill class and `stageHeight="100%"`.
+**Gating every rule on a class is not optional.** A template declared in `receipt-form` carries
+that component's encapsulation attribute even while it renders inside the MatDialog overlay (the
+quick actions dialog does), so an ungated `app-carousel { height: 100% }` would reach into it. It
+once cost a distorted `img.viewer-image`, back when the fullscreen viewer was such a template.
+`receipt-form.component.spec.ts` pins that the inline carousel carries the fill class and
+`stageHeight="100%"`, and `receipt-image-dialog.component.spec.ts` pins the same for the dialog's.
 
 **The collapse/expand toggle is gone**, along with the `showLargeImagePreviews` checkbox in User
 Preferences that seeded it — the canvas replaced what the toggle was for. **The preference is now

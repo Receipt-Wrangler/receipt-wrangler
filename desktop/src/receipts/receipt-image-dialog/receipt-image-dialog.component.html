@@ -1,0 +1,22 @@
+<app-dialog [headerText]="headerText()" [actionsTemplate]="actions" [fillHeight]="true">
+  <app-carousel
+    class="rw-carousel--fill"
+    stageHeight="100%"
+    [images]="images()"
+    [imagePreviews]="imagePreviews()"
+    [mode]="viewMode"
+    [hideButtonControls]="true"
+    [initialIndex]="initialIndex()"
+  ></app-carousel>
+</app-dialog>
+
+<ng-template #actions>
+  <app-button
+    data-testid="receipt-image-dialog-close"
+    matButtonType="iconButton"
+    icon="close"
+    tooltip="Close"
+    ariaLabel="Close"
+    (clicked)="close()"
+  ></app-button>
+</ng-template>

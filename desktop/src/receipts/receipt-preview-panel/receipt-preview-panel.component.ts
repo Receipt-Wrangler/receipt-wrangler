@@ -11,6 +11,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { rxResource, takeUntilDestroyed, toObservable } from "@angular/core/rxjs-interop";
+import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { RouterLink } from "@angular/router";
@@ -29,6 +30,7 @@ import { AuthState, GroupState, UserState } from "../../store";
 import { hasAll } from "../../utils/permission.utils";
 import { SideDrawerOccupied } from "../../utils/side-drawer";
 import { CustomFieldCellComponent } from "../custom-field-cell/custom-field-cell.component";
+import { openReceiptImageDialog } from "../receipt-image-dialog/receipt-image-dialog.component";
 import {
   attachedCustomFields,
   buildItemRows,
@@ -73,7 +75,8 @@ let nextPanelId = 0;
  * Images are the expensive part (`GET /receiptImage/{id}` returns the full image
  * and converts a PDF on every call), so they are fetched only once a receipt has
  * stayed in view for `PREVIEW_IMAGE_DELAY_MS`: holding down the arrow buttons
- * never starts an image request.
+ * never starts an image request. A loaded tile opens the receipt page's
+ * fullscreen viewer over the tiles' loaded images; "+N more" opens the page.
  */
 @Component({
   selector: "app-receipt-preview-panel",
@@ -125,6 +128,8 @@ export class ReceiptPreviewPanelComponent {
   private readonly receiptImageService = inject(ReceiptImageService);
 
   private readonly store = inject(Store);
+
+  private readonly matDialog = inject(MatDialog);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -301,6 +306,25 @@ export class ReceiptPreviewPanelComponent {
 
   public toggleAllComments(): void {
     this.showAllComments.update((showAll) => !showAll);
+  }
+
+  /**
+   * Opens the fullscreen viewer on the clicked tile, paging through the tiles
+   * whose images have loaded. Nothing more is fetched for it: the images past
+   * the tiles stay behind "+N more", on the receipt page.
+   */
+  public openImage(fileId: number): void {
+    const loaded = this.loadedImages();
+    const shown = this.visibleImageFiles().flatMap((file) => {
+      const view = loaded.get(file.id);
+      return view ? [{ fileId: file.id, view }] : [];
+    });
+
+    openReceiptImageDialog(this.matDialog, {
+      name: this.loaded()?.name,
+      images: shown.map(({ view }) => view),
+      initialIndex: Math.max(0, shown.findIndex((image) => image.fileId === fileId)),
+    });
   }
 
   public scrollToSection(section: PreviewSection): void {

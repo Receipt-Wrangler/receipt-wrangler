@@ -1,0 +1,25 @@
+@use "../../variables.scss" as variables;
+
+// Opt-in (fillHeight): the header keeps its height and the body takes the rest
+// of the dialog, for content that sizes itself to it. Material caps
+// .mat-mdc-dialog-content at 65vh and pads it, which would collapse a
+// `height: 100%` child. A 0 flex basis keeps the body's height definite, so a
+// percentage height inside it resolves.
+:host(.rw-dialog--fill) {
+  display: block;
+  height: 100%;
+
+  .rw-dialog__frame {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .mat-mdc-dialog-content {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    padding: variables.$spacing-md 0 0;
+    overflow: hidden;
+  }
+}

@@ -228,6 +228,14 @@ $hairline: rgba(0, 0, 0, 0.06);
     object-fit: cover;
   }
 
+  // A loaded tile opens the fullscreen image viewer.
+  &--button {
+    width: 100%;
+    padding: 0;
+    font: inherit;
+    cursor: zoom-in;
+  }
+
   &--more {
     font-size: 14px;
     font-weight: 600;
