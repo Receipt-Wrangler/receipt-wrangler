@@ -1,7 +1,7 @@
 import { Component, EmbeddedViewRef, HostListener, Injector, OnInit, Signal, TemplateRef, computed, runInInjectionContext, signal, viewChild, DestroyRef, inject } from "@angular/core";
 import { toSignal, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
-import { MatDialog, MatDialogRef } from "@angular/material/dialog";
+import { MatDialog } from "@angular/material/dialog";
 import { MatExpansionPanel } from "@angular/material/expansion";
 import { MatSnackBarRef } from "@angular/material/snack-bar";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -67,6 +67,7 @@ import { QuickActionsDialogComponent } from "../quick-actions-dialog/quick-actio
 import { CdkDrag, CdkDragHandle } from "@angular/cdk/drag-drop";
 import { FilteredStatefulMenuComponent } from "../../standalone/components/filtered-stateful-menu/filtered-stateful-menu.component";
 import { ReceiptHistoryDrawerComponent } from "../receipt-history-drawer/receipt-history-drawer.component";
+import { openReceiptImageDialog } from "../receipt-image-dialog/receipt-image-dialog.component";
 import { FormGetPipe } from "../../pipes/form-get.pipe";
 import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
 import { setDialogInputs } from "src/utils/dialog-inputs";
@@ -97,8 +98,6 @@ export class ReceiptFormComponent implements OnInit {
   public readonly successDuplicateSnackbar = viewChild.required<TemplateRef<any>>("successDuplicateSnackbar");
 
   public readonly quickActionsDialog = viewChild.required<TemplateRef<any>>("quickActionsDialog");
-
-  public readonly expandedImageTemplate = viewChild.required<TemplateRef<any>>("expandedImageTemplate");
 
   public readonly carouselComponent = viewChild(CarouselComponent);
 
@@ -234,8 +233,6 @@ export class ReceiptFormComponent implements OnInit {
   public readonly formHeaderText = computed(() => this.formHeaderTextSource()());
 
   public receiptStatusOptions = RECEIPT_STATUS_OPTIONS;
-
-  private expandedImageDialog?: MatDialogRef<unknown>;
 
   /** 0 when the carousel is not rendered, i.e. while images are hidden. */
   public get currentImageIndex(): number {
@@ -1257,22 +1254,14 @@ export class ReceiptFormComponent implements OnInit {
     this.carouselComponent()?.zoomOut();
   }
 
+  /** Opens the shared fullscreen viewer on the image being shown. */
   public expandImage(): void {
-    // No maxHeight on purpose: leaving it undefined is what puts the CDK on its
-    // flush-vertical path, giving the pane the full viewport height the canvas
-    // stage then fills. Setting one silently re-centres the dialog.
-    this.expandedImageDialog = this.matDialog.open(this.expandedImageTemplate(), {
-      width: "75%",
-      height: "100%",
-      // The close button is the only tabbable control, so the default
-      // "first-tabbable" focus opens the viewer with a focus ring drawn around
-      // it, which reads as a selected button over the image.
-      autoFocus: "dialog",
+    openReceiptImageDialog(this.matDialog, {
+      name: this.form.get("name")?.value,
+      images: this.images(),
+      imagePreviews: this.filesToUpload(),
+      initialIndex: this.currentImageIndex,
     });
-  }
-
-  public closeExpandedImage(): void {
-    this.expandedImageDialog?.close();
   }
 
   // TODO: Add functionality to dashboard

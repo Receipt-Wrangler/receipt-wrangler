@@ -1,0 +1,7 @@
+// MatDialog puts this host straight into .mat-mdc-dialog-surface, which is as
+// tall as the dialog. Handing that height on is what lets app-dialog's
+// fillHeight body, and the canvas inside it, fill the viewport.
+:host {
+  display: block;
+  height: 100%;
+}

@@ -22,6 +22,7 @@ test.use({ storageState: 'e2e/.auth/admin.json' });
 test.describe('Receipt image carousel', () => {
   test.describe.configure({ mode: 'serial' });
 
+  const receiptName = uniqueName('carousel-receipt');
   let groupId: number;
   let receiptId: number;
 
@@ -32,7 +33,7 @@ test.describe('Receipt image carousel', () => {
       receiptId = await apiCreateReceipt(api, {
         groupId,
         paidByUserId: await apiGetUserId(api, creds('admin').username),
-        name: uniqueName('carousel-receipt'),
+        name: receiptName,
       });
       for (let i = 0; i < 3; i++) {
         await apiUploadReceiptImage(api, { receiptId, filePath: RECEIPT_PNG });
@@ -133,10 +134,21 @@ test.describe('Receipt image carousel', () => {
 
     await page.getByTestId('receipt-image-fullscreen').locator('button').click();
     const dialog = page.getByRole('dialog');
+    // The shared dialog header, titled with the receipt.
+    await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(receiptName);
     await expect(dialog.getByTestId('receipt-image-slide')).toHaveCount(3);
     await expectShowing(dialog, 2);
 
     await dialog.getByTestId('carousel-next').click();
     await expectShowing(dialog, 0);
+
+    // The canvas still fills the dialog below the header, rather than stopping
+    // at the 65vh Material caps a dialog body at.
+    const viewport = page.viewportSize()!;
+    const slide = (await dialog.getByTestId('receipt-image-slide').first().boundingBox())!;
+    expect(slide.height).toBeGreaterThan(viewport.height * 0.7);
+
+    await dialog.getByTestId('receipt-image-dialog-close').locator('button').click();
+    await expect(dialog).toHaveCount(0);
   });
 });
