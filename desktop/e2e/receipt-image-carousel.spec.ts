@@ -143,10 +143,13 @@ test.describe('Receipt image carousel', () => {
     await expectShowing(dialog, 0);
 
     // The canvas still fills the dialog below the header, rather than stopping
-    // at the 65vh Material caps a dialog body at.
+    // at the 65vh Material caps a dialog body at. Polled: the dialog opens with
+    // a scale transform, which the box includes until it settles.
     const viewport = page.viewportSize()!;
-    const slide = (await dialog.getByTestId('receipt-image-slide').first().boundingBox())!;
-    expect(slide.height).toBeGreaterThan(viewport.height * 0.7);
+    const slide = dialog.getByTestId('receipt-image-slide').first();
+    await expect
+      .poll(async () => (await slide.boundingBox())?.height ?? 0)
+      .toBeGreaterThan(viewport.height * 0.7);
 
     await dialog.getByTestId('receipt-image-dialog-close').locator('button').click();
     await expect(dialog).toHaveCount(0);
