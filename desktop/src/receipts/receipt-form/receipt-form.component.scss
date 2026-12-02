@@ -7,11 +7,10 @@
 // align-items: stretch, so this column is ALREADY the right height - everything
 // below is about making its contents actually fill it.
 //
-// Every rule is gated on .rw-images-pane on purpose. The fullscreen
-// #expandedImageTemplate is declared in this component, so its embedded view
-// carries this component's encapsulation attribute even while it renders inside
-// the MatDialog overlay - an ungated rule matching app-carousel or a descendant
-// would reach into the dialog and stretch its image too.
+// Every rule is gated on .rw-images-pane on purpose: a template declared in
+// this component carries its encapsulation attribute even when it renders in
+// the MatDialog overlay (the quick actions dialog does), so an ungated rule
+// matching app-carousel or a descendant would reach in there too.
 app-form-section.rw-images-pane {
   display: flex;
   flex-direction: column;
@@ -51,27 +50,6 @@ app-form-section.rw-images-pane {
     flex: 0 0 auto;
     height: 50vh;
   }
-}
-
-// The fullscreen dialog. Its template is declared in this component, so the
-// embedded view carries this component's encapsulation attribute even while it
-// renders inside the MatDialog overlay - the same fact that makes ungated rules
-// dangerous here is what lets these ones work with no ::ng-deep and no global.
-//
-// MatDialog inserts a TemplateRef's nodes straight into .mat-mdc-dialog-surface,
-// which is viewport-tall and padding-free (its padding lives on
-// .mat-mdc-dialog-content, which this dialog does not use), so 100% resolves.
-.rw-image-dialog {
-  position: relative;
-  height: 100%;
-}
-
-.rw-image-dialog__close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  // Above the stage, and above the carousel's prev/next controls (z-index: 1).
-  z-index: 2;
 }
 
 // Inline hint for a role-required image/comment the receipt does not have yet.

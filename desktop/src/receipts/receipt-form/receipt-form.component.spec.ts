@@ -24,6 +24,10 @@ import { ReceiptFormComponent } from "./receipt-form.component";
 import { provideNgxMask } from "ngx-mask";
 import { swallowUnhandledRxjsErrors } from "../../testing/rxjs-unhandled-errors";
 import { mockDialogRef } from "../../testing/dialog-ref.testing";
+import {
+  RECEIPT_IMAGE_DIALOG_CONFIG,
+  ReceiptImageDialogComponent,
+} from "../receipt-image-dialog/receipt-image-dialog.component";
 
 describe("ReceiptFormComponent", () => {
   let component: ReceiptFormComponent;
@@ -1225,14 +1229,8 @@ describe("ReceiptFormComponent", () => {
     });
   });
 
-  // The image stage fills its column via a class-gated height chain. The
-  // fullscreen #expandedImageTemplate is declared in this component, so it
-  // carries the same encapsulation attribute - it must NOT pick the class up, or
-  // the dialog's plain image gets stretched too. Nothing else pins this.
+  // The image stage fills its column via a class-gated height chain.
   describe("image stage sizing", () => {
-    const carousels = (): HTMLElement[] =>
-      Array.from(document.querySelectorAll("app-carousel"));
-
     beforeEach(async () => {
       component.images.set([{ id: 1 } as any]);
       fixture.detectChanges();
@@ -1246,57 +1244,30 @@ describe("ReceiptFormComponent", () => {
       expect(inline.classList).toContain("rw-carousel--fill");
       expect(inline.getAttribute("stageHeight")).toEqual("100%");
     });
+  });
 
-    // The dialog renders its template into the overlay container, outside the
-    // fixture host - which is how it is told apart from the inline one.
-    const openDialogCarousel = (): HTMLElement | undefined => {
+  // The viewer itself is ReceiptImageDialogComponent, shared with the receipt
+  // preview; its own spec covers the header, the canvas and closing.
+  describe("fullscreen image", () => {
+    it("opens the shared image viewer on the image being shown", () => {
+      const images = [{ id: 1 } as any, { id: 2 } as any];
+      const previews = [{ name: "new.jpg" } as any];
+      component.images.set(images);
+      component.filesToUpload.set(previews);
+      component.form.get("name")!.setValue("Costco");
+      vi.spyOn(component, "currentImageIndex", "get").mockReturnValue(1);
+      const dialogRef = mockDialogRef();
+      const open = vi.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(dialogRef as any);
+
       component.expandImage();
-      fixture.detectChanges();
 
-      return carousels().find((element) => !fixture.nativeElement.contains(element));
-    };
-
-    it("gives the fullscreen dialog the same filling canvas", () => {
-      const dialogCarousel = openDialogCarousel();
-
-      expect(dialogCarousel).toBeTruthy();
-      expect(dialogCarousel!.classList).toContain("rw-carousel--fill");
-      expect(dialogCarousel!.getAttribute("stageHeight")).toEqual("100%");
-    });
-
-    // Without this the dialog offers no way out but Esc and the backdrop.
-    it("closes the fullscreen dialog", async () => {
-      const dialog = TestBed.inject(MatDialog);
-      openDialogCarousel();
-      expect(dialog.openDialogs.length).toEqual(1);
-
-      component.closeExpandedImage();
-      await fixture.whenStable();
-
-      expect(dialog.openDialogs.length).toEqual(0);
-    });
-
-    // The test above drives the method, so on its own it would still pass with
-    // the (clicked) binding - or the whole button - deleted. This covers the
-    // wiring. app-button is an unknown element under CUSTOM_ELEMENTS_SCHEMA, so
-    // it renders no native button and Angular binds (clicked) as a plain DOM
-    // listener on the host; dispatching the event is what the real button's
-    // output does. The handler is mocked out because actually closing here runs
-    // a change-detection pass this block does not stub view children for.
-    it("wires the close button to closeExpandedImage", () => {
-      const close = vi
-        .spyOn(component, "closeExpandedImage")
-        .mockImplementation(() => {});
-      openDialogCarousel();
-
-      const button = document.querySelector(
-        '[data-testid="receipt-image-fullscreen-close"]',
-      );
-
-      expect(button).toBeTruthy();
-      button!.dispatchEvent(new CustomEvent("clicked"));
-
-      expect(close).toHaveBeenCalled();
+      expect(open).toHaveBeenCalledWith(ReceiptImageDialogComponent, RECEIPT_IMAGE_DIALOG_CONFIG);
+      expect(dialogRef.inputs).toEqual({
+        name: "Costco",
+        images,
+        imagePreviews: previews,
+        initialIndex: 1,
+      });
     });
   });
 
