@@ -43,7 +43,7 @@ describe("TokenRefreshService", () => {
     router = TestBed.inject(Router);
   });
 
-  // Restore spies (Storage.prototype.clear especially) even when a test fails partway through.
+  // Restore spies (the Storage.prototype ones especially) even when a test fails partway through.
   afterEach(() => vi.restoreAllMocks());
 
   it("should be created", () => {
@@ -76,24 +76,25 @@ describe("TokenRefreshService", () => {
     });
 
     it("should dispatch Logout and clear localStorage on refresh failure", async () => {
+      localStorage.setItem("auth", JSON.stringify({ userId: "1" }));
       const error = new Error("Token expired");
       vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
         throwError(() => error)
       );
       const dispatchSpy = vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
-      const clearSpy = vi.spyOn(Storage.prototype, "clear");
       const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
 
       await expect(firstValueFrom(service.refreshToken())).rejects.toBe(error);
 
       expect(dispatchSpy).toHaveBeenCalledWith(new Logout());
-      expect(clearSpy).toHaveBeenCalled();
+      expect(localStorage.length).toBe(0);
       expect(navigateSpy).toHaveBeenCalledWith(["/auth/login"]);
     });
 
     it("keeps the per-device layout settings (the Appearance choice) when it clears storage", async () => {
       localStorage.setItem("layout", JSON.stringify({ themeMode: "dark" }));
       localStorage.setItem("auth", JSON.stringify({ userId: "1" }));
+      localStorage.setItem("group", JSON.stringify({ selectedGroupId: "1" }));
       vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
         throwError(() => new Error("fail"))
       );
@@ -103,6 +104,7 @@ describe("TokenRefreshService", () => {
       await expect(firstValueFrom(service.refreshToken())).rejects.toThrow("fail");
 
       expect(localStorage.getItem("auth")).toBeNull();
+      expect(localStorage.getItem("group")).toBeNull();
       expect(JSON.parse(localStorage.getItem("layout") ?? "null")).toEqual({ themeMode: "dark" });
       localStorage.clear();
     });
@@ -120,19 +122,35 @@ describe("TokenRefreshService", () => {
       expect(localStorage.getItem("layout")).toBeNull();
     });
 
-    it("still sends the user to login, with the refresh error, when storage refuses the write", async () => {
+    it("keeps the Appearance choice when storage refuses every write", async () => {
       localStorage.setItem("layout", JSON.stringify({ themeMode: "dark" }));
+      vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(throwError(() => new Error("fail")));
+      vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
+      vi.spyOn(router, "navigate").mockResolvedValue(true);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      });
+
+      await expect(firstValueFrom(service.refreshToken())).rejects.toThrow("fail");
+
+      expect(JSON.parse(localStorage.getItem("layout") ?? "null")).toEqual({ themeMode: "dark" });
+      localStorage.clear();
+    });
+
+    it("still sends the user to login, with the refresh error, when storage refuses access", async () => {
+      localStorage.setItem("auth", JSON.stringify({ userId: "1" }));
       const error = new Error("fail");
       vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(throwError(() => error));
       vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
       const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
-      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+        throw new DOMException("The operation is insecure.", "SecurityError");
       });
 
       await expect(firstValueFrom(service.refreshToken())).rejects.toBe(error);
 
       expect(navigateSpy).toHaveBeenCalledWith(["/auth/login"]);
+      localStorage.clear();
     });
 
     it("should navigate to /auth/login on refresh failure", async () => {
@@ -140,7 +158,6 @@ describe("TokenRefreshService", () => {
         throwError(() => new Error("fail"))
       );
       vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
-      vi.spyOn(Storage.prototype, "clear");
       const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
 
       await expect(firstValueFrom(service.refreshToken())).rejects.toThrow("fail");
@@ -209,7 +226,6 @@ describe("TokenRefreshService", () => {
       const spy = vi.spyOn(authService, "getNewRefreshToken");
       vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
       vi.spyOn(router, "navigate").mockResolvedValue(true);
-      vi.spyOn(Storage.prototype, "clear");
 
       // First call — fails
       spy.mockReturnValue(throwError(() => new Error("fail")));
@@ -229,7 +245,6 @@ describe("TokenRefreshService", () => {
       );
       vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
       vi.spyOn(router, "navigate").mockResolvedValue(true);
-      vi.spyOn(Storage.prototype, "clear");
 
       const errors: any[] = [];
       service.refreshToken().subscribe({ error: (e) => errors.push(e) });
@@ -250,7 +265,6 @@ describe("TokenRefreshService", () => {
       );
       const dispatchSpy = vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
       vi.spyOn(router, "navigate").mockResolvedValue(true);
-      vi.spyOn(Storage.prototype, "clear");
 
       service.refreshToken().subscribe({ error: () => {} });
       service.refreshToken().subscribe({ error: () => {} });
@@ -269,7 +283,6 @@ describe("TokenRefreshService", () => {
       );
       const dispatchSpy = vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
       vi.spyOn(router, "navigate").mockResolvedValue(true);
-      vi.spyOn(Storage.prototype, "clear");
 
       service.refreshToken().subscribe({ error: () => {} });
 

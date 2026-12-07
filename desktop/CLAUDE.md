@@ -826,10 +826,11 @@ every token's light value is the literal it replaced, and dark is pure addition 
 - **The switch is one class on `<html>`.** Dark = `rw-dark` + `data-bs-theme="dark"`; light = neither.
   On `<html>`, CDK overlays (menus, dialogs, snackbars) are inside the dark scope too.
   - **`LayoutState.themeMode`** (`'system' | 'light' | 'dark'`) lives in the persisted `layout` slice.
-    It survives logout, so the login page is themed. `TokenRefreshService`'s `localStorage.clear()`
-    (the forced logout after a failed refresh) puts the `layout` key back afterwards. Without that, a
-    reload or a full-page OIDC sign-in from the login page would boot on System, because nothing
-    dispatches there to make the storage plugin rewrite it. The selector reads a missing or unknown
+    It survives logout, so the login page is themed. `TokenRefreshService`'s forced logout after a
+    failed refresh empties storage by removing every key **except** `layout`. Without that, a reload
+    or a full-page OIDC sign-in from the login page would boot on System, because nothing dispatches
+    there to make the storage plugin rewrite it. It removes rather than `clear()`s and writes the key
+    back, because a write that failed would leave the choice already deleted. The selector reads a missing or unknown
     stored value as `'system'`, because NGXS restores an old slice wholesale, without the key.
   - **`ThemeService`** (`src/services/theme.service.ts`, started by `provideAppInitializer`) resolves
     the mode against a guarded `matchMedia` signal and applies it in an `effect`. Guarded because
@@ -908,7 +909,11 @@ every token's light value is the literal it replaced, and dark is pure addition 
   `matchMedia` with change events, the html class and attribute per mode, no `matchMedia`, Chart.js,
   print), `sidebar.component.spec.ts` (the three items, menu stays open, `aria-checked`), and
   `e2e/appearance.spec.ts` (pick Dark → the page background is `rgb(11, 17, 32)` and survives a
-  reload; OS dark with no choice follows the OS live; explicit Light under OS dark stays light).
+  reload; OS dark with no choice follows the OS live; explicit Light under OS dark stays light; a
+  required field left empty, on the receipt form and in the Add Category dialog, has its message,
+  label and underline at the dark error colours, and at `#d63333` in light).
+  - **Theme colours are asserted in e2e, never in a unit spec.** The `unit-test` build drops the
+    global stylesheets and jsdom never loads them, so nothing under `src/theme/` reaches Vitest.
 - **Light identity is checked by screenshot, not by tests.** Build the base commit and the branch,
   serve both against one API, capture the same routes in light with Playwright, and diff the pixels.
   Two things are noise there: the login card's 👋 runs an infinite animation, and the dashboard pie's

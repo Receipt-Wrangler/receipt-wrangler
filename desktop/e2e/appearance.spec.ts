@@ -1,9 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubTokenRefresh } from './helpers/auth';
 
 // `--rw-bg`, the page canvas behind every route, in each theme.
 const DARK_BG = 'rgb(11, 17, 32)';
 const LIGHT_BG = 'rgb(248, 250, 252)';
+
+// A field in error. Dark lifts the message and the label to #eea9a9, which is 5.37:1 even on a
+// dialog, and keeps the underline at #e88c8c; light keeps Material's #d63333 for all three.
+const FIELD_ERROR = {
+  dark: { text: 'rgb(238, 169, 169)', underline: 'rgb(232, 140, 140)' },
+  light: { text: 'rgb(214, 51, 51)', underline: 'rgb(214, 51, 51)' },
+} as const;
 
 // The Appearance choice is stored per browser (the persisted NGXS `layout` slice in localStorage),
 // never on the server. Each test gets a fresh context, so each starts at the default, System, and
@@ -31,6 +38,39 @@ test.describe('Appearance (System / Light / Dark)', () => {
   async function openAvatarMenu(page: Page) {
     await page.getByTestId('sidebar-avatar-menu').click();
     await expect(page.getByTestId('appearance-system')).toBeVisible();
+  }
+
+  // Focus and leave a required, empty field, then check every part of it that turns red.
+  async function expectFieldError(scope: Locator, scheme: keyof typeof FIELD_ERROR) {
+    const input = scope.getByLabel('Name', { exact: true });
+    await input.focus();
+    await input.blur();
+    const field = scope.locator('mat-form-field', { hasText: 'Name is required.' });
+    await expect(field.locator('mat-error')).toHaveCSS('color', FIELD_ERROR[scheme].text);
+    await expect(field.locator('mat-label')).toHaveCSS('color', FIELD_ERROR[scheme].text);
+    // The underline is the line ripple's ::before, which toHaveCSS cannot reach.
+    await expect
+      .poll(() =>
+        field
+          .locator('.mdc-line-ripple')
+          .evaluate((el) => getComputedStyle(el, '::before').borderBottomColor),
+      )
+      .toBe(FIELD_ERROR[scheme].underline);
+  }
+
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`a field in error reads in ${scheme}, on a page and in a dialog`, async ({ page }) => {
+      // No pick, so System follows the emulated OS.
+      await page.emulateMedia({ colorScheme: scheme });
+
+      await page.goto('/receipts/add');
+      await expectFieldError(page.locator('app-receipt-form'), scheme);
+
+      // Nothing is saved: the dialog is only opened and left.
+      await page.goto('/categories');
+      await page.getByTestId('category-add').click();
+      await expectFieldError(page.getByRole('dialog'), scheme);
+    });
   }
 
   test('picking Dark keeps the menu open, themes the app, and survives a reload', async ({ page }) => {

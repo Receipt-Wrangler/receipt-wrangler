@@ -37,13 +37,14 @@ export class TokenRefreshService {
       catchError((err) => {
         this.store.dispatch(new Logout());
         try {
-          const deviceSettings = localStorage.getItem(DEVICE_SETTINGS_STORAGE_KEY);
-          localStorage.clear();
-          if (deviceSettings !== null) {
-            localStorage.setItem(DEVICE_SETTINGS_STORAGE_KEY, deviceSettings);
-          }
+          // Remove every other key rather than clear() and write the settings back: nothing is
+          // written, so nothing can fail after the Appearance choice is already gone. The keys are
+          // snapshotted first, since removing one renumbers `localStorage.key(i)`.
+          Object.keys(localStorage)
+            .filter((key) => key !== DEVICE_SETTINGS_STORAGE_KEY)
+            .forEach((key) => localStorage.removeItem(key));
         } catch {
-          // Storage that refuses a read or write must not keep a signed-out user off the login page.
+          // Storage that refuses access must not keep a signed-out user off the login page.
         }
         this.router.navigate(["/auth/login"]);
         return throwError(() => err);
