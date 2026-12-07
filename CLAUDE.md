@@ -792,7 +792,9 @@ account.
 - **The dark palette is slate, lifted by lightness**: page `#0b1120`, chrome `#0f172a`, cards
   `#1e293b`, raised surfaces (menus, dialogs) `#334155`, text `#e2e8f0` / `#f8fafc`, muted
   `#94a3b8`. The brand blue `#27b1ff` is unchanged. A label on a brand fill turns slate `#0f172a`,
-  and accent text lightens to `#5dc4ff` / `#85d2ff`.
+  and accent text lightens to `#5dc4ff` / `#85d2ff`. Errors are `#e88c8c` for borders and icons,
+  and a step lighter, `#eea9a9`, for error text under a field, which clears 4.5:1 on the raised
+  surface too.
 - **Status colours keep their hue in dark mode** as a tinted fill with a light label (OPEN is yellow
   at 14% with a `#fff59d` label, and so on). The recipe is the same on both clients. See "Receipt
   status colors" in `desktop/CLAUDE.md` and "Receipt status presentation" in `mobile/CLAUDE.md`.

@@ -344,10 +344,17 @@ Text is `#F8FAFC` / `#E2E8F0`, muted `#94A3B8`. Primary stays `#27B1FF`, but `on
 - **`outline` is `#7E8DA1` (`borderSlate`), not the design's `#64748B`.** That is 2.18:1 on the
   raised surface, under the 3:1 floor for a field border. `#7E8DA1` gives 3.06 on raised and 4.33
   on a card, and it is already the light border.
-- **Known gap: error text on the raised surface is 4.22:1.** It clears 4.5 on card and canvas.
-  No mobile surface shows field error text on raised today (the delete-account dialog's field has
-  none); desktop's reset-password dialog is where the pairing shows. It was kept at desktop's
-  `#E88C8C` rather than forked; the test asserts 4.0 there and says why.
+- **Error text is a step lighter than the error red: `#EEA9A9`**, through
+  `inputDecorationTheme.errorStyle` (`_ThemeTweaks.errorText`, null in light). The red `#E88C8C` is
+  4.22:1 on the raised surface, and a date picker's text entry puts "Invalid format" right there;
+  `#EEA9A9` is 5.37:1 on raised and 7.58:1 on a card. Borders and icons keep the red, which clears
+  their 3:1. Desktop's dark `mat-error` is the same value.
+  - **It has to be the app theme, not `datePickerTheme`.** `showDateRangePicker`'s text fields build
+    a plain `InputDecoration` and ignore `datePickerTheme.inputDecorationTheme`; both pickers do read
+    the app's. Pinned by `test/theme/date_picker_error_text_test.dart`, which opens each in text
+    entry and reads the rendered colour.
+  - The style is **colour only**, so it merges into M3's `bodySmall`. A field in error also takes it
+    for its floating label (`InputDecorator` copies `errorStyle.color` there).
 - **`ThemeData.primaryColor` is the *surface* in dark**, not the brand blue. Use
   `colorScheme.primary`; every call site was moved.
 - **Dialog and snackbar `contentTextStyle` replace the defaults rather than merging**, so dark

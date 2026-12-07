@@ -129,6 +129,7 @@ class _ThemeTweaks {
     this.snackBarAction,
     this.bodyText,
     this.displayText,
+    this.errorText,
   });
 
   final Color toolbarIcon;
@@ -155,6 +156,12 @@ class _ThemeTweaks {
   final Color? snackBarAction;
   final Color? bodyText;
   final Color? displayText;
+
+  /// The message under a field in error, and its floating label. The error red
+  /// is 4.22:1 on [raisedSurface], where a date picker's text entry shows
+  /// "Invalid format", so the text is a step lighter. Borders and icons keep
+  /// `colorScheme.error`, which clears the 3:1 they need.
+  final Color? errorText;
 }
 
 const _lightTweaks = _ThemeTweaks(
@@ -186,6 +193,8 @@ const _darkTweaks = _ThemeTweaks(
   snackBarAction: Color(0xFF5DC4FF),
   bodyText: Color(0xFFE2E8F0),
   displayText: Color(0xFFF8FAFC),
+  // 5.37:1 on raised, 7.58:1 on a card. Desktop's dark mat-error is the same.
+  errorText: Color(0xFFEEA9A9),
 );
 
 ThemeData buildAppTheme() =>
@@ -205,6 +214,11 @@ ThemeData _buildTheme(
     fontFamily: appFontFamily,
     scaffoldBackgroundColor: tweaks.scaffoldBackground,
     inputDecorationTheme: InputDecorationTheme(
+      // Colour only, so it merges into M3's bodySmall rather than replacing it.
+      // The theme reaches every field, including all four date pickers: the
+      // range picker ignores `datePickerTheme.inputDecorationTheme`.
+      errorStyle:
+          tweaks.errorText == null ? null : TextStyle(color: tweaks.errorText),
       // A WidgetStateInputBorder, not a plain OutlineInputBorder, and that is
       // load-bearing rather than fussy. For a non-filled field
       // `InputDecorator._getDefaultBorder` THROWS AWAY whatever `borderSide` the

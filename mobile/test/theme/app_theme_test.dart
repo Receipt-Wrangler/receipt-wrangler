@@ -323,6 +323,7 @@ void main() {
       expect(theme.dialogTheme, plain.dialogTheme);
       expect(theme.snackBarTheme, plain.snackBarTheme);
       expect(theme.textTheme, plain.textTheme);
+      expect(theme.inputDecorationTheme.errorStyle, isNull);
     });
 
     test("the bottom sheet stays white, tint included", () {
@@ -592,15 +593,16 @@ void main() {
       });
 
       test("an error message under a field", () {
-        // Forms live on cards, sheets and the canvas. No mobile surface shows
-        // field error text on the raised surface today (the delete-account
-        // dialog's field has none). On raised it would be 4.22:1 -- a known
-        // gap, kept so the error red matches desktop's #E88C8C, whose
-        // reset-password dialog is where that pairing shows.
-        for (final name in ["card", "canvas"]) {
-          expectAtLeast("error text on $name", d.error, surfaces[name]!, 4.5);
+        // Forms live on cards, sheets and the canvas, and a date picker's text
+        // entry shows "Invalid format" on the raised dialog surface. The error
+        // red is 4.22:1 there, so error TEXT is a step lighter; borders and
+        // icons keep the red (see the 3:1 group below).
+        final errorText =
+            dark.inputDecorationTheme.errorStyle?.color ?? d.error;
+        expect(errorText, isNot(d.error));
+        for (final name in ["card", "canvas", "raised"]) {
+          expectAtLeast("error text on $name", errorText, surfaces[name]!, 4.5);
         }
-        expectAtLeast("error text on raised", d.error, raised, 4.0);
       });
 
       test("an unselected chip's label", () {

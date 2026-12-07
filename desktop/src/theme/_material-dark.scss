@@ -37,7 +37,15 @@ $_slate-system: (
   inverse-on-surface: #f8fafc,
   // Text and icons on the brand blue (--rw-on-primary).
   on-primary: #0f172a,
+  // Error borders, carets and icons (--rw-error). M2 otherwise keeps the warn palette's #d63333,
+  // which is 3.1:1 on a card and 2.2:1 in a dialog.
+  error: #e88c8c,
 );
+
+// Error TEXT is a step lighter than the error border: #e88c8c is 4.22:1 on the raised surface, where
+// dialogs put their fields, and #eea9a9 is 5.37:1 there and 7.58:1 on a card. The mobile dark theme
+// uses the same value for its error text (`errorStyle`).
+$_error-text: #eea9a9;
 
 // Slate 400 rather than 500 as the accent's default, so `color="accent"` icon buttons (the header
 // nav, the sidebar's speed dial) read as the design's #94a3b8 on the dark chrome.
@@ -121,6 +129,18 @@ $_raised: #334155;
     @include mat.snack-bar-overrides(
       (
         button-color: #5dc4ff,
+      )
+    );
+    // The message under a field, and the field's label while it is in error, are text.
+    @include mat.form-field-overrides(
+      (
+        error-text-color: $_error-text,
+        filled-error-label-text-color: $_error-text,
+        filled-error-hover-label-text-color: $_error-text,
+        filled-error-focus-label-text-color: $_error-text,
+        outlined-error-label-text-color: $_error-text,
+        outlined-error-hover-label-text-color: $_error-text,
+        outlined-error-focus-label-text-color: $_error-text,
       )
     );
     // One step above the raised surface, so a tooltip over a dialog still stands out. Matches

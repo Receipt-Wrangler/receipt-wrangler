@@ -120,6 +120,21 @@ describe("TokenRefreshService", () => {
       expect(localStorage.getItem("layout")).toBeNull();
     });
 
+    it("still sends the user to login, with the refresh error, when storage refuses the write", async () => {
+      localStorage.setItem("layout", JSON.stringify({ themeMode: "dark" }));
+      const error = new Error("fail");
+      vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(throwError(() => error));
+      vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
+      const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      });
+
+      await expect(firstValueFrom(service.refreshToken())).rejects.toBe(error);
+
+      expect(navigateSpy).toHaveBeenCalledWith(["/auth/login"]);
+    });
+
     it("should navigate to /auth/login on refresh failure", async () => {
       vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
         throwError(() => new Error("fail"))

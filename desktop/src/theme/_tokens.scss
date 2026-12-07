@@ -249,5 +249,8 @@ html.rw-dark {
     --rw-slate-400: #a8b5c6;
     --rw-slate-500: #cbd5e1;
     --rw-fg-muted: #cbd5e1;
+    // Error text: #e88c8c is 4.22:1 here, #eea9a9 5.37:1. Form-field errors use the same value
+    // everywhere in dark (src/theme/_material-dark.scss).
+    --rw-error: #eea9a9;
   }
 }

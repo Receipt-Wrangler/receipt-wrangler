@@ -861,6 +861,8 @@ every token's light value is the literal it replaced, and dark is pure addition 
       ramp can still fail in a dialog: slate-200 behind slate-600 is 3.2:1 there. Small chips and
       pills use a tint pair (`--rw-tint-slate` / `--rw-on-tint-slate`) in dark instead, as the role
       preview's System chip and the filter bar's count pill do.
+    - **`--rw-error` becomes `#eea9a9` there**, because the page value `#e88c8c` is 4.22:1 on
+      `#334155` and it is used as text (the column picker's error row).
   - **Bootstrap** reads `--bs-body-bg`, `--bs-body-color`, `--bs-border-color` and friends, mapped to
     the tokens in the same `html.rw-dark` block. Use `bg-body-tertiary` / `text-body`, never
     `bg-light` / `text-dark`, which do not flip.
@@ -872,6 +874,12 @@ every token's light value is the literal it replaced, and dark is pure addition 
   - M2 dark is grey. Every component token derives from the theme's internal `_mat-system` map, so
     merging slate values into that map recolours them all at once. Overlays that sit on the raised
     surface get explicit `*-overrides`, which fail the build on a misspelled token.
+  - **The map has to carry `error` too.** M2 otherwise keeps the warn palette's `#d63333` for every
+    error token in dark. That was 3.1:1 on a card and 2.2:1 in a dialog, and it shipped that way at
+    first. With `error: #e88c8c` merged in, error borders, carets and the select's invalid arrow use
+    the dark error colour. **Error text is a step lighter**, `#eea9a9` (5.37:1 raised, 7.58:1 on a
+    card), set by `form-field-overrides`: the message under a field, and the label while the field
+    is in error. Mobile's dark `errorStyle` is the same value.
   - **Not `mat.m2-theme`.** It would define every `--mat-sys-*` role, but it also emits
     `.mat-mdc-icon-button { color: var(--mat-icon-button-icon-color) }` at a specificity that beats a
     component's own icon-button colour, in dark only. The file defines just the `--mat-sys-*` roles

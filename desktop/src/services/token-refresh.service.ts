@@ -36,10 +36,14 @@ export class TokenRefreshService {
       }),
       catchError((err) => {
         this.store.dispatch(new Logout());
-        const deviceSettings = localStorage.getItem(DEVICE_SETTINGS_STORAGE_KEY);
-        localStorage.clear();
-        if (deviceSettings !== null) {
-          localStorage.setItem(DEVICE_SETTINGS_STORAGE_KEY, deviceSettings);
+        try {
+          const deviceSettings = localStorage.getItem(DEVICE_SETTINGS_STORAGE_KEY);
+          localStorage.clear();
+          if (deviceSettings !== null) {
+            localStorage.setItem(DEVICE_SETTINGS_STORAGE_KEY, deviceSettings);
+          }
+        } catch {
+          // Storage that refuses a read or write must not keep a signed-out user off the login page.
         }
         this.router.navigate(["/auth/login"]);
         return throwError(() => err);
