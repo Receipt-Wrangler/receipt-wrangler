@@ -1,13 +1,10 @@
-@use "../../variables.scss" as variables;
-@use "sass:map";
-
 app-activity {
   .succeeded {
-    color: map.get(variables.$success-palette, 800);
+    color: var(--rw-success-800);
   }
 
   .failed {
-    color: map.get(variables.$warn-palette, 800);
+    color: var(--rw-warn-800);
   }
 
   .aligned-content {

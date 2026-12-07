@@ -1,4 +1,5 @@
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 .modern-form-bar {
   position: fixed;
@@ -20,6 +21,11 @@
   background: linear-gradient(to top, rgba(248, 250, 252, 0.95) 0%, rgba(248, 250, 252, 0.8) 50%, transparent 100%);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+
+  // Fades into the dark page canvas (--rw-bg).
+  @include mode.dark {
+    background: linear-gradient(to top, rgba(11, 17, 32, 0.95) 0%, rgba(11, 17, 32, 0.8) 50%, transparent 100%);
+  }
 }
 
 .form-bar-container {
@@ -37,7 +43,7 @@
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.95) 100%);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: variables.$border-radius-2xl;
-  box-shadow: variables.$shadow-xl;
+  box-shadow: var(--rw-shadow-xl);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   pointer-events: auto;
@@ -47,6 +53,15 @@
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+  }
+
+  @include mode.dark {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border-color: rgba(148, 163, 184, 0.16);
+
+    &:hover {
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
   }
 }
 
@@ -71,15 +86,15 @@
     }
     
     .mat-mdc-raised-button {
-      box-shadow: variables.$shadow-md !important;
+      box-shadow: var(--rw-shadow-md) !important;
       
       &:hover {
-        box-shadow: variables.$shadow-lg !important;
+        box-shadow: var(--rw-shadow-lg) !important;
       }
       
       &.mat-primary {
         background: linear-gradient(135deg, #27b1ff 0%, #009efa 100%);
-        color: white;
+        color: var(--rw-on-primary);
         font-weight: 600;
         
         &:hover {

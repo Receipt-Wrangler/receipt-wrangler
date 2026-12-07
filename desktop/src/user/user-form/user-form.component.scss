@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 // The form is a dialog. Its height grows with the number of groups the user
 // belongs to (one category/tag assignment section each), so cap it and let the
 // body scroll — otherwise a user in several groups produces a dialog taller than
@@ -36,4 +38,10 @@
   font-size: 0.75rem;
   font-weight: 500;
   padding: 0.125rem 0.5rem;
+
+  // Violet-500 is too dark on the dialog's raised slate; use the violet tint pair.
+  @include mode.dark {
+    background: var(--rw-tint-violet);
+    color: var(--rw-on-tint-violet);
+  }
 }

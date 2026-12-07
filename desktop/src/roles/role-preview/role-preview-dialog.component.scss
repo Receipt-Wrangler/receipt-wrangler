@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 .role-preview {
   display: flex;
   flex-direction: column;
@@ -17,8 +19,8 @@
     border-radius: 999px;
     font-size: 0.8rem;
     font-weight: 600;
-    background: #ccecff;
-    color: #0086d4;
+    background: var(--rw-tint-primary);
+    color: var(--rw-on-tint-primary);
 
     mat-icon {
       font-size: 1rem;
@@ -27,39 +29,45 @@
     }
 
     &.group {
-      background: #ede9fe;
-      color: #6d28d9;
+      background: var(--rw-tint-violet);
+      color: var(--rw-on-tint-violet);
     }
 
     &.system {
-      background: #e2e8f0;
-      color: #475569;
+      background: var(--rw-slate-200);
+      color: var(--rw-slate-600);
     }
 
+    // Amber, outside the palettes: the tint recipe of the dark status chips.
     &.default {
       background: #fef3c7;
       color: #b45309;
+
+      @include mode.dark {
+        background: rgba(245, 158, 11, 0.16);
+        color: #fcd34d;
+      }
     }
   }
 
   .description {
     margin: 0;
-    color: #475569;
+    color: var(--rw-slate-600);
   }
 
   .summary {
     font-weight: 600;
-    color: #334155;
+    color: var(--rw-slate-700);
   }
 
   .empty {
     margin: 0;
-    color: #64748b;
+    color: var(--rw-fg-muted);
     font-style: italic;
   }
 
   .group {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--rw-slate-200);
     border-radius: 0.5rem;
     overflow: hidden;
 
@@ -68,17 +76,17 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.6rem 0.75rem;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--rw-slate-50);
+      border-bottom: 1px solid var(--rw-slate-200);
 
       .group-name {
         font-weight: 600;
-        color: #1e293b;
+        color: var(--rw-fg);
       }
 
       .group-sub {
         font-size: 0.75rem;
-        color: #94a3b8;
+        color: var(--rw-slate-400);
       }
     }
 
@@ -94,7 +102,13 @@
       padding: 0.5rem 0.75rem;
 
       &:not(:last-child) {
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid var(--rw-divider);
+
+        // The rows sit on the dialog's raised slate, which is the divider's own
+        // dark value; step one stop lighter so the line still shows.
+        @include mode.dark {
+          border-bottom-color: var(--rw-slate-200);
+        }
       }
 
       .row-main {
@@ -105,17 +119,17 @@
 
       .row-label {
         font-weight: 500;
-        color: #1e293b;
+        color: var(--rw-fg);
       }
 
       .row-key {
         font-size: 0.75rem;
-        color: #94a3b8;
+        color: var(--rw-slate-400);
       }
 
       .row-desc {
         font-size: 0.8rem;
-        color: #64748b;
+        color: var(--rw-fg-muted);
       }
     }
   }

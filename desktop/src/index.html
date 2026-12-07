@@ -6,6 +6,30 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.svg" />
+    <script>
+      // Applies the Appearance choice before the first paint, so a dark page never flashes light.
+      // It repeats ThemeService (src/services/theme.service.ts), which takes over once Angular
+      // boots: the persisted NGXS `layout` slice's `themeMode`, where "system" (or anything
+      // unrecognised) follows prefers-color-scheme, and dark is `rw-dark` + data-bs-theme="dark"
+      // on <html>. Change one, change both.
+      (function () {
+        try {
+          var layout = JSON.parse(localStorage.getItem("layout") || "null");
+          var mode = layout && layout.themeMode;
+          var dark =
+            mode === "dark" ||
+            (mode !== "light" &&
+              !!window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) {
+            document.documentElement.classList.add("rw-dark");
+            document.documentElement.setAttribute("data-bs-theme", "dark");
+          }
+        } catch (e) {
+          // Unreadable storage: stay light, and let ThemeService decide once it starts.
+        }
+      })();
+    </script>
   </head>
   <body class="mat-typography">
     <app-root></app-root>

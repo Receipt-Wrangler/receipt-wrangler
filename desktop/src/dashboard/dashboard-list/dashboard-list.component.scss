@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 app-dashboard-list {
   .default-size {
     overflow-y: scroll;
@@ -11,5 +13,9 @@ app-dashboard-list {
   .item-link {
     text-decoration: none;
     color: black;
+
+    @include mode.dark-global {
+      color: var(--rw-fg);
+    }
   }
 }

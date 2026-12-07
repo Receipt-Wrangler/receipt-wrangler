@@ -87,7 +87,32 @@
         }
       </div>
 
-      <mat-menu #menu="matMenu">
+      <mat-menu #menu="matMenu" class="rw-account-menu">
+        <!--
+          Appearance: menu items rather than toggle buttons, so the arrow keys reach them and
+          `role="menuitemradio"` is valid inside the menu. stopPropagation keeps the menu open:
+          the menu closes on a click that reaches its panel.
+        -->
+        <div class="rw-appearance" role="group" aria-labelledby="rw-appearance-label">
+          <div id="rw-appearance-label" class="rw-appearance__label">Appearance</div>
+          <div class="rw-appearance__segments">
+            @for (option of themeModeOptions; track option.mode) {
+              <button
+                mat-menu-item
+                role="menuitemradio"
+                class="rw-appearance__segment"
+                [class.rw-appearance__segment--selected]="themeMode() === option.mode"
+                [attr.aria-checked]="themeMode() === option.mode"
+                [attr.data-testid]="'appearance-' + option.mode"
+                (click)="selectThemeMode($event, option.mode)"
+              >
+                <mat-icon>{{ option.icon }}</mat-icon>
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </div>
+        <mat-divider></mat-divider>
         <button *hasAppPermission="Permission.AppUsersRead" [routerLink]="['/users']" mat-menu-item>
           Manage Users
         </button>
@@ -123,6 +148,7 @@
   }
   <mat-drawer-content
     class="drawer-content"
+    data-testid="sidebar-content"
     [class.drawer-content--full-height]="isContentFullHeight()"
   >
     <app-header class="d-block sticky-top"></app-header>

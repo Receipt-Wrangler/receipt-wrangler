@@ -35,13 +35,25 @@ export interface RolePreset {
   resolve: (scopeKeys: readonly string[]) => Set<string>;
 }
 
-// Violet "Group" accent literals, matching the role-list page.
-const GROUP_TINT = "#ede9fe";
-const GROUP_COLOR = "#6d28d9";
+// Icon-tile colours are bound as inline styles, so they name the tint-pair
+// tokens (src/theme/_tokens.scss) rather than literals: the light values are the
+// literals these replaced, and the tile follows the dark theme for free.
 
-// Primary tint/color literals (sky blue) sourced from variables.scss.
-const PRIMARY_TINT = "#ccecff";
-const PRIMARY_COLOR = "#0086d4";
+// Violet "Group" accent, matching the role-list page.
+const GROUP_TINT = "var(--rw-tint-violet)";
+const GROUP_COLOR = "var(--rw-on-tint-violet)";
+
+// Primary (sky blue).
+const PRIMARY_TINT = "var(--rw-tint-primary)";
+const PRIMARY_COLOR = "var(--rw-on-tint-primary)";
+
+// Emerald, for the read-only / editor presets.
+const EMERALD_TINT = "var(--rw-tint-emerald)";
+const EMERALD_COLOR = "var(--rw-on-tint-emerald)";
+
+// Neutral slate, for the viewer and custom presets.
+const SLATE_TINT = "var(--rw-tint-slate)";
+const SLATE_COLOR = "var(--rw-on-tint-slate)";
 
 export const ROLE_TYPES: RoleTypeMeta[] = [
   {
@@ -149,8 +161,8 @@ export const APP_PRESETS: RolePreset[] = [
     name: "Read Only",
     description: "View settings only",
     icon: "visibility",
-    color: "#10b981",
-    tint: "#d1fae5",
+    color: EMERALD_COLOR,
+    tint: EMERALD_TINT,
     resolve: (keys) => new Set(keys.filter((k) => k.endsWith(".read"))),
   },
   {
@@ -158,8 +170,8 @@ export const APP_PRESETS: RolePreset[] = [
     name: "Custom",
     description: "Start from scratch",
     icon: "tune",
-    color: "#64748b",
-    tint: "#f1f5f9",
+    color: SLATE_COLOR,
+    tint: SLATE_TINT,
     resolve: () => new Set<string>(),
   },
 ];
@@ -179,8 +191,8 @@ export const GROUP_PRESETS: RolePreset[] = [
     name: "Receipt Editor",
     description: "Add & edit receipts",
     icon: "edit_note",
-    color: "#10b981",
-    tint: "#d1fae5",
+    color: EMERALD_COLOR,
+    tint: EMERALD_TINT,
     resolve: (keys) => intersect(RECEIPT_EDITOR_KEYS, keys),
   },
   {
@@ -188,8 +200,8 @@ export const GROUP_PRESETS: RolePreset[] = [
     name: "Viewer",
     description: "Read-only access",
     icon: "visibility",
-    color: "#64748b",
-    tint: "#f1f5f9",
+    color: SLATE_COLOR,
+    tint: SLATE_TINT,
     resolve: (keys) => intersect(VIEWER_KEYS, keys),
   },
   {
@@ -197,8 +209,8 @@ export const GROUP_PRESETS: RolePreset[] = [
     name: "Custom",
     description: "Start from scratch",
     icon: "tune",
-    color: "#64748b",
-    tint: "#f1f5f9",
+    color: SLATE_COLOR,
+    tint: SLATE_TINT,
     resolve: () => new Set<string>(),
   },
 ];

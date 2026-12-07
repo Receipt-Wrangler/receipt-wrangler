@@ -1,4 +1,3 @@
-@use "sass:map";
 @use "../../variables.scss" as variables;
 
 // This header sits directly above a list page's table, so it owns the vertical
@@ -11,7 +10,7 @@
 }
 
 .table-header__subtitle {
-  color: map.get(variables.$accent-palette, 500);
+  color: var(--rw-fg-muted);
   font-size: 14px;
   margin: variables.$spacing-xs 0 0;
   max-width: 640px;

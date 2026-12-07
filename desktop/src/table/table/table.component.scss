@@ -1,14 +1,19 @@
 @use "sass:color";
 @use "sass:map";
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 :host {
   display: block;
   border-radius: variables.$border-radius-xl;
   border: 1px solid rgba(0, 0, 0, 0.05);
-  background-color: #ffffff;
+  background-color: var(--rw-surface);
   overflow: hidden;
-  box-shadow: variables.$shadow-md;
+  box-shadow: var(--rw-shadow-md);
+}
+
+@include mode.dark-host {
+  border-color: var(--rw-border);
 }
 
 // Consistent table row borders
@@ -18,6 +23,10 @@
     
     .mat-mdc-cell {
       border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+
+      @include mode.dark {
+        border-bottom-color: #334155 !important;
+      }
     }
   }
   
@@ -30,18 +39,31 @@
 // and must hide the cells scrolling beneath them.
 tr.rw-table-row--highlighted {
   background-color: color.mix(map.get(variables.$primary-palette, 500), #ffffff, 8%);
+
+  @include mode.dark {
+    background-color: color.mix(map.get(variables.$primary-palette, 500), #1e293b, 16%);
+  }
 }
 
 tr.example-detail-row {
   height: 0;
 }
 
+// Opaque in dark too, for the same sticky-column reason as the highlighted row.
 tr.expanded-row:not(.example-expanded-row):hover {
   background: whitesmoke;
+
+  @include mode.dark {
+    background: color.mix(#ffffff, #1e293b, 4%);
+  }
 }
 
 tr.expanded-row:not(.example-expanded-row):active {
   background: #efefef;
+
+  @include mode.dark {
+    background: color.mix(#ffffff, #1e293b, 8%);
+  }
 }
 
 .expanded-row td {

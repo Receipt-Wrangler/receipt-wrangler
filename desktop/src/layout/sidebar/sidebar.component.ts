@@ -4,7 +4,8 @@ import { MatDialog } from "@angular/material/dialog";
 import { Data, NavigationEnd, Router, RouterLinkActive, RouterLink, RouterOutlet } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { filter, map, startWith, switchMap, take } from "rxjs";
-import { LayoutState } from "src/store/layout.state";
+import { LayoutState, ThemeMode } from "src/store/layout.state";
+import { SetThemeMode } from "src/store/layout.state.actions";
 import { SetPage } from "src/store/receipt-table.actions";
 import { AboutComponent } from "../../about/about/about.component";
 import { DEFAULT_DIALOG_CONFIG } from "../../constants";
@@ -16,6 +17,7 @@ import { hasAll } from "../../utils/permission.utils";
 import { MatDrawerContainer, MatDrawer, MatDrawerContent } from "@angular/material/sidenav";
 import { AvatarComponent } from "../../avatar/avatar/avatar.component";
 import { MatMenuTrigger, MatMenu, MatMenuItem } from "@angular/material/menu";
+import { MatDivider } from "@angular/material/divider";
 import { MatFabButton, MatIconButton } from "@angular/material/button";
 import { NgClass, NgTemplateOutlet } from "@angular/common";
 import { MatIcon } from "@angular/material/icon";
@@ -30,7 +32,7 @@ import { HeaderComponent } from "../header/header.component";
     templateUrl: "./sidebar.component.html",
     styleUrls: ["./sidebar.component.scss"],
     encapsulation: ViewEncapsulation.None,
-    imports: [MatDrawerContainer, MatDrawer, AvatarComponent, MatMenuTrigger, MatFabButton, NgClass, MatIcon, HasGroupPermissionDirective, MatIconButton, RouterLinkActive, MatTooltip, RouterLink, QuickScanButtonComponent, HasAppPermissionDirective, NgTemplateOutlet, MatMenu, MatMenuItem, MatDrawerContent, HeaderComponent, RouterOutlet]
+    imports: [MatDrawerContainer, MatDrawer, AvatarComponent, MatMenuTrigger, MatFabButton, NgClass, MatIcon, HasGroupPermissionDirective, MatIconButton, RouterLinkActive, MatTooltip, RouterLink, QuickScanButtonComponent, HasAppPermissionDirective, NgTemplateOutlet, MatMenu, MatMenuItem, MatDivider, MatDrawerContent, HeaderComponent, RouterOutlet]
 })
 export class SidebarComponent {
   constructor(
@@ -46,6 +48,14 @@ export class SidebarComponent {
   public isLoggedIn = this.store.selectSignal(AuthState.isLoggedIn);
 
   public isSidebarOpen = this.store.selectSignal(LayoutState.isSidebarOpen);
+
+  protected readonly themeMode = this.store.selectSignal(LayoutState.themeMode);
+
+  protected readonly themeModeOptions: readonly { mode: ThemeMode; label: string; icon: string }[] = [
+    { mode: "system", label: "System", icon: "brightness_auto" },
+    { mode: "light", label: "Light", icon: "light_mode" },
+    { mode: "dark", label: "Dark", icon: "dark_mode" },
+  ];
 
   // True when the active route opts into a full-height, no-padding content frame
   // (route data `fullHeight`), so the routed page owns its own internal scrolling
@@ -138,6 +148,12 @@ export class SidebarComponent {
     this.store.dispatch(new SetPage(1));
     const dashboardLink = this.store.selectSnapshot(GroupState.dashboardLink);
     this.router.navigate([dashboardLink]);
+  }
+
+  /** Applies an Appearance choice without closing the menu, so the change can be seen and undone. */
+  public selectThemeMode(event: MouseEvent, themeMode: ThemeMode): void {
+    event.stopPropagation();
+    this.store.dispatch(new SetThemeMode(themeMode));
   }
 
   public toggleAddButtonExpanded(): void {

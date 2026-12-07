@@ -1,4 +1,9 @@
 @use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
+
+// Dark mode's page wash, from the design's dark login. The theme survives logout,
+// so this page is themed like any other.
+$dark-page-background: linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #0c1a2e 100%);
 
 app-auth-form {
   min-height: 100vh;
@@ -8,6 +13,10 @@ app-auth-form {
   align-items: center;
   justify-content: center;
   padding: variables.$spacing-lg;
+
+  @include mode.dark-global {
+    background: $dark-page-background;
+  }
 
   // Fun background elements
   &::before {
@@ -20,6 +29,11 @@ app-auth-form {
     background-image: radial-gradient(circle at 20% 80%, rgba(39, 177, 255, 0.08) 0%, transparent 50%),
     radial-gradient(circle at 80% 20%, rgba(39, 177, 255, 0.06) 0%, transparent 50%);
     pointer-events: none;
+
+    @include mode.dark-global {
+      background-image: radial-gradient(circle at 20% 80%, rgba(39, 177, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(39, 177, 255, 0.08) 0%, transparent 50%);
+    }
   }
 
   .auth-container {
@@ -30,7 +44,7 @@ app-auth-form {
   }
 
   .auth-card {
-    background: white;
+    background: var(--rw-surface);
     border-radius: variables.$border-radius-2xl;
     box-shadow: 0 8px 32px rgba(39, 177, 255, 0.12);
     padding: variables.$spacing-2xl;
@@ -66,7 +80,7 @@ app-auth-form {
     .welcome-text {
       font-size: 1.75rem;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--rw-fg-strong);
       margin-bottom: variables.$spacing-xs;
 
       .wave {
@@ -77,7 +91,7 @@ app-auth-form {
 
     .subtitle {
       font-size: 1rem;
-      color: #64748b;
+      color: var(--rw-fg-muted);
       font-weight: 400;
     }
   }
@@ -101,13 +115,13 @@ app-auth-form {
           .mat-mdc-text-field-wrapper {
             height: 56px;
             border-radius: variables.$border-radius-xl !important;
-            background-color: #f8fafc;
-            border: 2px solid #e2e8f0;
+            background-color: var(--rw-input-bg);
+            border: 2px solid var(--rw-border-input);
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
             &:hover {
               border-color: #27b1ff;
-              background-color: white;
+              background-color: var(--rw-surface);
               transform: translateY(-1px);
               box-shadow: 0 4px 12px rgba(39, 177, 255, 0.1);
             }
@@ -115,13 +129,13 @@ app-auth-form {
 
           &.mat-focused .mat-mdc-text-field-wrapper {
             border-color: #27b1ff;
-            background-color: white;
+            background-color: var(--rw-surface);
             box-shadow: 0 0 0 4px rgba(39, 177, 255, 0.12);
             transform: translateY(-1px);
           }
 
           .mat-mdc-form-field-label {
-            color: #64748b;
+            color: var(--rw-fg-muted);
             font-weight: 500;
           }
         }
@@ -148,7 +162,7 @@ app-auth-form {
           font-weight: 600;
           font-size: 1rem;
           background: linear-gradient(135deg, #27b1ff 0%, #009efa 100%);
-          color: white;
+          color: var(--rw-on-primary);
           box-shadow: 0 4px 14px rgba(39, 177, 255, 0.3);
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -221,18 +235,22 @@ app-auth-form {
     min-height: 100vh;
     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f8fafc 100%);
 
+    @include mode.dark-global {
+      background: $dark-page-background;
+    }
+
     .loading-gif {
       width: 60px;
       height: 60px;
       margin-bottom: variables.$spacing-lg;
       border-radius: 50%;
       padding: variables.$spacing-sm;
-      background: white;
+      background: var(--rw-surface);
       box-shadow: 0 4px 12px rgba(39, 177, 255, 0.1);
     }
 
     .loading-text {
-      color: #64748b;
+      color: var(--rw-fg-muted);
       font-weight: 500;
       font-size: 1rem;
     }

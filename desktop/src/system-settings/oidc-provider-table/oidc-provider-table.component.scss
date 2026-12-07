@@ -1,16 +1,31 @@
+@use "../../theme/mode" as mode;
+
 .oidc-status {
   border-radius: 1rem;
   font-size: 0.8125rem;
   padding: 0.125rem 0.625rem;
   white-space: nowrap;
 
+  // Dark mode defines no secondary-container role, and its surface-variant is the input
+  // well, so "on" and "off" would differ by label colour alone. The tint pairs keep green
+  // vs grey.
   &--on {
     background-color: var(--mat-sys-secondary-container, #e6f4ea);
     color: var(--mat-sys-on-secondary-container, #1e4620);
+
+    @include mode.dark {
+      background-color: var(--rw-tint-emerald);
+      color: var(--rw-on-tint-emerald);
+    }
   }
 
   &--off {
     background-color: var(--mat-sys-surface-variant, #eceff1);
     color: var(--mat-sys-on-surface-variant, #5f6368);
+
+    @include mode.dark {
+      background-color: var(--rw-tint-slate);
+      color: var(--rw-on-tint-slate);
+    }
   }
 }

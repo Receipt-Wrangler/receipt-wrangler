@@ -1,0 +1,251 @@
+// Receipt Wrangler colour tokens (light + dark).
+//
+// Emitted exactly once, by `@use "./theme/tokens"` in `src/styles.scss`. Every light value is the
+// literal it replaced, so light mode renders exactly as it did before the tokens existed; only
+// `html.rw-dark` (set by ThemeService and the inline script in index.html) changes anything.
+//
+// Two kinds of token:
+// - SEMANTIC (`--rw-bg`, `--rw-fg`, ...): a role. Prefer these.
+// - RAMP (`--rw-slate-500`, `--rw-primary-700`, ...): a palette stop from variables.scss, for the
+//   many places that use a stop directly. The light value IS the stop; the dark value is the stop
+//   that plays the same part on a dark surface (text stops lighten, tint stops darken).
+//
+// The mobile twin is `mobile/lib/theme/app_colors.dart` + `app_theme.dart`. Nothing ties the two
+// together mechanically: change a value in both.
+
+:root {
+  // Surfaces, from the page canvas up.
+  --rw-bg: #f8fafc;
+  --rw-chrome: #ffffff;
+  --rw-surface: #ffffff;
+  --rw-surface-raised: #ffffff;
+  --rw-input-bg: #f8fafc;
+
+  // Text.
+  --rw-fg-strong: #0f172a;
+  --rw-fg: #1e293b;
+  --rw-fg-muted: #64748b;
+
+  // Lines.
+  --rw-border: rgba(0, 0, 0, 0.06);
+  --rw-divider: #f1f5f9;
+  --rw-border-input: #e2e8f0;
+
+  // Brand and state.
+  --rw-primary: #27b1ff;
+  --rw-on-primary: #ffffff;
+  --rw-link: #009efa;
+  --rw-link-hover: #0086d4;
+  --rw-selected-bg: rgba(39, 177, 255, 0.08);
+  --rw-on-selected: #0086d4;
+  --rw-focus-ring: rgba(59, 130, 246, 0.5);
+  --rw-error: #d63333;
+  --rw-danger-fill: #d63333;
+  --rw-success: #10b981;
+
+  // Shadows (variables.scss `$shadow-*` point here).
+  --rw-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --rw-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --rw-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --rw-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+  // Slate ramp ($accent-palette).
+  --rw-slate-50: #f8fafc;
+  --rw-slate-100: #f1f5f9;
+  --rw-slate-200: #e2e8f0;
+  --rw-slate-300: #cbd5e1;
+  --rw-slate-400: #94a3b8;
+  --rw-slate-500: #64748b;
+  --rw-slate-600: #475569;
+  --rw-slate-700: #334155;
+  --rw-slate-800: #1e293b;
+  --rw-slate-900: #0f172a;
+
+  // Primary ramp ($primary-palette).
+  --rw-primary-50: #ccecff;
+  --rw-primary-100: #bbe6ff;
+  --rw-primary-200: #a4deff;
+  --rw-primary-300: #85d2ff;
+  --rw-primary-400: #5dc4ff;
+  --rw-primary-500: #27b1ff;
+  --rw-primary-600: #009efa;
+  --rw-primary-700: #0086d4;
+  --rw-primary-800: #0072b4;
+  --rw-primary-900: #006199;
+
+  // Warn ramp ($warn-palette).
+  --rw-warn-50: #f5cfcf;
+  --rw-warn-100: #f2bfbf;
+  --rw-warn-200: #eea9a9;
+  --rw-warn-300: #e88c8c;
+  --rw-warn-400: #e06666;
+  --rw-warn-500: #d63333;
+  --rw-warn-600: #bc2626;
+  --rw-warn-700: #a02020;
+  --rw-warn-800: #881b1b;
+  --rw-warn-900: #731717;
+
+  // Success ramp ($success-palette).
+  --rw-success-50: #e8f5e9;
+  --rw-success-100: #c8e6c9;
+  --rw-success-200: #a5d6a7;
+  --rw-success-300: #81c784;
+  --rw-success-400: #66bb6a;
+  --rw-success-500: #4caf50;
+  --rw-success-600: #43a047;
+  --rw-success-700: #388e3c;
+  --rw-success-800: #2e7d32;
+  --rw-success-900: #1b5e20;
+
+  // Icon-chip pairs (a pale tint behind a saturated icon), used by the role screens.
+  --rw-tint-primary: #ccecff;
+  --rw-on-tint-primary: #0086d4;
+  --rw-tint-violet: #ede9fe;
+  --rw-on-tint-violet: #6d28d9;
+  --rw-tint-emerald: #d1fae5;
+  --rw-on-tint-emerald: #10b981;
+  --rw-tint-slate: #f1f5f9;
+  --rw-on-tint-slate: #64748b;
+}
+
+html.rw-dark {
+  color-scheme: dark;
+
+  --rw-bg: #0b1120;
+  --rw-chrome: #0f172a;
+  --rw-surface: #1e293b;
+  --rw-surface-raised: #334155;
+  --rw-input-bg: #0f172a;
+
+  --rw-fg-strong: #f8fafc;
+  --rw-fg: #e2e8f0;
+  --rw-fg-muted: #94a3b8;
+
+  --rw-border: rgba(148, 163, 184, 0.12);
+  --rw-divider: #334155;
+  --rw-border-input: #64748b;
+
+  --rw-primary: #27b1ff;
+  --rw-on-primary: #0f172a;
+  --rw-link: #5dc4ff;
+  --rw-link-hover: #85d2ff;
+  --rw-selected-bg: rgba(39, 177, 255, 0.16);
+  --rw-on-selected: #85d2ff;
+  --rw-focus-ring: #5dc4ff;
+  --rw-error: #e88c8c;
+  --rw-danger-fill: #d63333;
+  --rw-success: #66bb6a;
+
+  // A black shadow on a slate surface needs more weight to read at all.
+  --rw-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --rw-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --rw-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  --rw-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+
+  // Low stops are fills and lines (they darken); high stops are text (they lighten).
+  --rw-slate-50: #0f172a;
+  --rw-slate-100: #334155;
+  --rw-slate-200: #475569;
+  --rw-slate-300: #64748b;
+  --rw-slate-400: #7e8da1;
+  --rw-slate-500: #94a3b8;
+  --rw-slate-600: #cbd5e1;
+  --rw-slate-700: #e2e8f0;
+  --rw-slate-800: #e2e8f0;
+  --rw-slate-900: #f8fafc;
+
+  --rw-primary-50: #13304c;
+  --rw-primary-100: #1a3f63;
+  --rw-primary-200: #22507a;
+  --rw-primary-300: #85d2ff;
+  --rw-primary-400: #5dc4ff;
+  --rw-primary-500: #27b1ff;
+  --rw-primary-600: #5dc4ff;
+  --rw-primary-700: #5dc4ff;
+  --rw-primary-800: #85d2ff;
+  --rw-primary-900: #a4deff;
+
+  --rw-warn-50: #3b2633;
+  --rw-warn-100: #46293a;
+  --rw-warn-200: #5a2d3f;
+  --rw-warn-300: #e88c8c;
+  --rw-warn-400: #e88c8c;
+  --rw-warn-500: #e88c8c;
+  --rw-warn-600: #eea9a9;
+  --rw-warn-700: #f2bfbf;
+  --rw-warn-800: #f2bfbf;
+  --rw-warn-900: #f5cfcf;
+
+  --rw-success-50: #1c3530;
+  --rw-success-100: #22402f;
+  --rw-success-200: #2c5236;
+  --rw-success-300: #81c784;
+  --rw-success-400: #66bb6a;
+  --rw-success-500: #66bb6a;
+  --rw-success-600: #81c784;
+  --rw-success-700: #a5d6a7;
+  --rw-success-800: #a5d6a7;
+  --rw-success-900: #c8e6c9;
+
+  --rw-tint-primary: rgba(39, 177, 255, 0.16);
+  --rw-on-tint-primary: #85d2ff;
+  --rw-tint-violet: rgba(139, 92, 246, 0.2);
+  --rw-on-tint-violet: #c4b5fd;
+  --rw-tint-emerald: rgba(16, 185, 129, 0.18);
+  --rw-on-tint-emerald: #6ee7b7;
+  --rw-tint-slate: rgba(148, 163, 184, 0.16);
+  --rw-on-tint-slate: #cbd5e1;
+}
+
+// Bootstrap. Dark mode also sets `data-bs-theme="dark"`, which switches Bootstrap to its own grey
+// dark palette; these point the variables its reboot, utilities and components read at the slate
+// tokens instead. `html.rw-dark` outranks Bootstrap's `[data-bs-theme=dark]` whatever the load
+// order (Bootstrap loads after styles.scss). Light needs nothing here: these are Bootstrap's own
+// light defaults, and Bootstrap's reboot is what actually paints `body` and the headings.
+html.rw-dark {
+  // `--rw-surface`: in light `--bs-body-bg` is #fff, the card/panel surface.
+  --bs-body-bg: var(--rw-surface);
+  --bs-body-bg-rgb: 30, 41, 59;
+  --bs-body-color: var(--rw-fg);
+  --bs-body-color-rgb: 226, 232, 240;
+  --bs-heading-color: var(--rw-fg-strong);
+  // `.text-muted` / `.text-body-secondary`.
+  --bs-secondary-color: var(--rw-fg-muted);
+  --bs-secondary-color-rgb: 148, 163, 184;
+  // `.bg-body-tertiary`: an inset, like an input well.
+  --bs-tertiary-bg: var(--rw-input-bg);
+  --bs-tertiary-bg-rgb: 15, 23, 42;
+  // Visible on both the surface and the raised surface.
+  --bs-border-color: #475569;
+  --bs-border-color-translucent: rgba(148, 163, 184, 0.16);
+  --bs-link-color: var(--rw-link);
+  --bs-link-color-rgb: 93, 196, 255;
+  --bs-link-hover-color: var(--rw-link-hover);
+  --bs-link-hover-color-rgb: 133, 210, 255;
+}
+
+// Raised surfaces (menus, dialogs, select / autocomplete / datepicker panels, the notifications
+// panel) ARE #334155 in dark, the value several dark tokens already resolve to, so dividers and
+// hover fills drawn with those tokens would vanish and muted text would drop to ~4:1. Inside one,
+// the affected tokens re-resolve a step lighter. Light needs nothing: its raised surfaces are white,
+// like every other surface. A component inside a dialog therefore uses the plain tokens and still
+// reads correctly; do not add `-raised` variants of them.
+html.rw-dark {
+  .mat-mdc-dialog-surface,
+  .mat-mdc-menu-panel,
+  .mat-mdc-select-panel,
+  .mat-mdc-autocomplete-panel,
+  .mat-datepicker-content,
+  .notifications-panel {
+    // Flush with the surface, as a white card on a white dialog is in light.
+    --rw-surface: #334155;
+    --rw-bg: #1e293b;
+    --rw-slate-50: #1e293b;
+    --rw-slate-100: #475569;
+    --rw-slate-200: #64748b;
+    --rw-divider: #475569;
+    --rw-slate-400: #94a3b8;
+    --rw-slate-500: #cbd5e1;
+    --rw-fg-muted: #cbd5e1;
+  }
+}

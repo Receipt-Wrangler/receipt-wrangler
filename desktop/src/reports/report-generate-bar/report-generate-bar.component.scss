@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 :host {
   display: block;
   flex: none;
@@ -7,15 +9,15 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  background: #fff;
-  border-top: 1px solid #e2e8f0;
+  background: var(--rw-chrome);
+  border-top: 1px solid var(--rw-slate-200);
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
   padding: 12px 24px;
 
   &__label {
     font-size: 12px;
     font-weight: 600;
-    color: #64748b;
+    color: var(--rw-fg-muted);
     letter-spacing: 0.02em;
   }
 
@@ -35,9 +37,9 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
-    background: #fff;
-    border: 1.5px solid #e2e8f0;
-    color: #64748b;
+    background: var(--rw-surface);
+    border: 1.5px solid var(--rw-border-input);
+    color: var(--rw-fg-muted);
 
     mat-icon {
       font-size: 17px;
@@ -47,8 +49,12 @@
 
     &--on {
       background: rgba(39, 177, 255, 0.1);
-      border-color: #27b1ff;
-      color: #0086d4;
+      border-color: var(--rw-primary);
+      color: var(--rw-on-selected);
+
+      @include mode.dark {
+        background: var(--rw-selected-bg);
+      }
     }
   }
 
@@ -60,7 +66,7 @@
 
   &__summary {
     font-size: 11.5px;
-    color: #94a3b8;
+    color: var(--rw-slate-400);
   }
 
   &__spacer {
@@ -68,7 +74,7 @@
   }
 
   &__spinner {
-    color: #009efa;
+    color: var(--rw-primary-600);
     animation: gen-spin 1s linear infinite;
   }
 }

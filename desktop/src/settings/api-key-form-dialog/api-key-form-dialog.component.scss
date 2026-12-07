@@ -1,5 +1,4 @@
-@use "sass:map";
-@use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 .alert {
   display: flex;
@@ -12,6 +11,13 @@
     color: #856404;
     background-color: #fff3cd;
     border-color: #ffecb5;
+
+    // Bootstrap's amber recipe, translucent so it sits on the dialog's raised slate.
+    @include mode.dark {
+      color: #ffe69c;
+      background-color: rgba(255, 193, 7, 0.14);
+      border-color: rgba(255, 193, 7, 0.34);
+    }
   }
 }
 
@@ -24,5 +30,5 @@ code {
 .hint {
   margin-top: 4px;
   font-size: 13px;
-  color: map.get(variables.$accent-palette, 500);
+  color: var(--rw-slate-500);
 }

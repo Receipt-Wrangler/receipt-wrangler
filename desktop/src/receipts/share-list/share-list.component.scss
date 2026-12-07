@@ -1,17 +1,25 @@
-@use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 app-share-list {
   .item-form-container:nth-child(even) {
     background-color: #efefef;
+
+    @include mode.dark-global {
+      background-color: rgba(148, 163, 184, 0.1);
+    }
   }
 
   .item-form-container:nth-child(odd) {
     background-color: #f6f6f6;
+
+    @include mode.dark-global {
+      background-color: rgba(148, 163, 184, 0.05);
+    }
   }
 
   .green-check {
     .mat-mdc-icon-button {
-      color: variables.$success-green !important;
+      color: var(--rw-success) !important;
     }
   }
 
@@ -21,6 +29,10 @@ app-share-list {
       font-size: 1.1rem;
       font-weight: 500;
       color: #333;
+
+      @include mode.dark-global {
+        color: var(--rw-fg);
+      }
     }
     
     .mat-expansion-panel-header-description {
@@ -32,6 +44,10 @@ app-share-list {
         span {
           font-size: 0.9rem;
           color: #666;
+
+          @include mode.dark-global {
+            color: var(--rw-fg-muted);
+          }
         }
       }
     }

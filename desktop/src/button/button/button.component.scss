@@ -1,4 +1,5 @@
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 app-button {
   width: fit-content;
@@ -9,7 +10,13 @@ app-button {
     font-weight: 600;
     font-size: 0.75rem;
     background-color: #ef4444;
-    box-shadow: variables.$shadow-sm;
+    box-shadow: var(--rw-shadow-sm);
+
+    // The design's dark count badge is the brand fill with the slate on-primary label.
+    @include mode.dark-global {
+      color: var(--rw-on-primary);
+      background-color: var(--rw-primary);
+    }
   }
   
   .mat-mdc-button,
@@ -25,15 +32,21 @@ app-button {
   }
   
   .mat-mdc-raised-button {
-    box-shadow: variables.$shadow-sm !important;
+    box-shadow: var(--rw-shadow-sm) !important;
     
     &:hover {
-      box-shadow: variables.$shadow-md !important;
+      box-shadow: var(--rw-shadow-md) !important;
     }
     
     &.mat-primary {
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       border: none;
+
+      // Dark labels primary buttons with the slate on-primary (styles.scss), which needs the
+      // lighter brand blue behind it to stay readable.
+      @include mode.dark-global {
+        background: linear-gradient(135deg, #27b1ff 0%, #009efa 100%);
+      }
     }
   }
   

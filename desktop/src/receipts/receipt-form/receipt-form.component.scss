@@ -1,6 +1,3 @@
-@use "../../variables.scss" as variables;
-@use "sass:map";
-
 // The Images pane is the same height as the Details pane beside it, so the two
 // columns move together instead of a short image box floating next to a tall
 // form. Bootstrap's .row is already display:flex with the initial
@@ -54,7 +51,7 @@ app-form-section.rw-images-pane {
 
 // Inline hint for a role-required image/comment the receipt does not have yet.
 .rw-requirement-hint {
-  color: map.get(variables.$warn-palette, 600);
+  color: var(--rw-warn-600);
   font-size: 0.875rem;
 }
 
@@ -63,6 +60,6 @@ app-form-section.rw-images-pane {
 // the host class (app-button renders its own <button>); it outranks
 // app-button's hover rule, so the state holds under the pointer too.
 app-button.rw-history-toggle--active ::ng-deep .mat-mdc-icon-button {
-  background-color: map.get(variables.$primary-palette, 100);
-  color: map.get(variables.$primary-palette, 600);
+  background-color: var(--rw-primary-100);
+  color: var(--rw-primary-600);
 }

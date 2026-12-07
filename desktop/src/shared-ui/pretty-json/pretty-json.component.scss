@@ -1,0 +1,75 @@
+@use "../../theme/mode" as mode;
+
+// pretty-print-json's stylesheet (a global `styles` entry in angular.json) paints a
+// white box with grey zebra lines and dark text. Its own dark palette hangs off a
+// `.dark-mode` ancestor this app never sets, so the dark colours are restated here,
+// one for one in the library's order. Light mode keeps the library's look.
+//
+// The JSON arrives through [innerHTML], so its elements carry no _ngcontent
+// attribute and only ::ng-deep reaches them; the host attribute ahead of it keeps
+// every rule inside this component.
+@include mode.dark-host {
+  ::ng-deep {
+    .json-container {
+      background-color: transparent;
+    }
+
+    .json-key {
+      color: var(--rw-warn-300);
+    }
+
+    .json-string {
+      color: khaki;
+    }
+
+    .json-number {
+      color: var(--rw-primary-400);
+    }
+
+    .json-boolean {
+      color: var(--rw-success-300);
+    }
+
+    .json-null {
+      color: var(--rw-fg-muted);
+    }
+
+    .json-mark {
+      color: var(--rw-fg);
+    }
+
+    a.json-link {
+      color: var(--rw-link);
+    }
+
+    a.json-link:visited {
+      color: var(--rw-fg-muted);
+    }
+
+    a.json-link:hover {
+      color: var(--rw-link-hover);
+    }
+
+    a.json-link:active {
+      color: var(--rw-fg-muted);
+    }
+
+    ol.json-lines > li::marker {
+      color: var(--rw-fg-muted);
+    }
+
+    // Translucent, so the stripes sit on whatever surface holds the JSON: a
+    // table row, an accordion panel or a raised dialog.
+    ol.json-lines > li:nth-child(odd) {
+      background-color: rgba(148, 163, 184, 0.1);
+    }
+
+    ol.json-lines > li:nth-child(even) {
+      background-color: rgba(148, 163, 184, 0.04);
+    }
+
+    ol.json-lines > li:hover {
+      background-color: rgba(255, 235, 59, 0.14);
+    }
+  }
+}

@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 :host {
   display: block;
   position: relative;
@@ -13,6 +15,13 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
+}
+
+// A black hairline vanishes on a dark surface; this one shows on the card and on
+// a raised dialog alike. The handles and the frame stay as they are: they sit on
+// the image, not on the surface.
+@include mode.dark-host {
+  border-color: rgba(148, 163, 184, 0.3);
 }
 
 :host(.rw-image-canvas--pan) {

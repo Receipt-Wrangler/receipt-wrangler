@@ -24,13 +24,13 @@
   &__title {
     font-size: 12px;
     font-weight: 600;
-    color: #475569;
+    color: var(--rw-slate-600);
     letter-spacing: 0.02em;
   }
 
   &__subtitle {
     font-size: 11.5px;
-    color: #94a3b8;
+    color: var(--rw-slate-400);
   }
 
   &__spacer {
@@ -42,23 +42,23 @@
     align-items: center;
     gap: 5px;
     font-size: 11px;
-    color: #0086d4;
-    background: #fff;
-    border: 1px solid #a4deff;
+    color: var(--rw-primary-700);
+    background: var(--rw-surface);
+    border: 1px solid var(--rw-primary-200);
     border-radius: 9999px;
     padding: 4px 10px;
     cursor: pointer;
     font-weight: 500;
 
     &:hover {
-      background: #ccecff;
+      background: var(--rw-primary-50);
     }
 
     mat-icon {
       font-size: 14px;
       width: 14px;
       height: 14px;
-      color: #009efa;
+      color: var(--rw-primary-600);
     }
   }
 
@@ -74,11 +74,11 @@
     align-items: center;
     gap: 10px;
     padding: 80px 20px;
-    color: #94a3b8;
+    color: var(--rw-slate-400);
     font-size: 13px;
     text-align: center;
-    background: #fff;
-    border: 1px dashed #cbd5e1;
+    background: var(--rw-surface);
+    border: 1px dashed var(--rw-slate-300);
     border-radius: 8px;
 
     mat-icon {
@@ -88,17 +88,19 @@
     }
 
     &--error {
-      color: #d63333;
-      border-color: #f2bfbf;
+      color: var(--rw-error);
+      border-color: var(--rw-warn-100);
     }
   }
 
+  // The "paper" the server-rendered report sits on. It stays white in dark mode,
+  // like the report HTML inside the iframe; only its drop shadow follows the theme.
   &__paper {
     position: relative;
     background: #fff;
     border: 1px solid rgba(0, 0, 0, 0.06);
     border-radius: 6px;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--rw-shadow-lg);
     overflow: hidden;
   }
 
@@ -109,6 +111,7 @@
     min-height: 320px;
   }
 
+  // Overlaid on the white paper, so it keeps its light-mode colour.
   &__loading {
     position: absolute;
     top: 12px;

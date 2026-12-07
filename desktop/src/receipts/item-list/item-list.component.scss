@@ -1,4 +1,4 @@
-@use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 app-item-list {
   .item-list-container {
@@ -10,10 +10,17 @@ app-item-list {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: white;
+    background: var(--rw-surface);
     border-bottom: 1px solid #e0e0e0;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     transition: all 0.2s ease;
+
+    // Not on .has-items: its blue accent line keeps its own colour.
+    @include mode.dark-global {
+      &:not(.has-items) {
+        border-bottom-color: var(--rw-divider);
+      }
+    }
     
     .accordion-header-content {
       display: flex;
@@ -25,6 +32,10 @@ app-item-list {
       .header-total {
         font-size: 0.9rem;
         color: #666;
+
+        @include mode.dark-global {
+          color: var(--rw-fg-muted);
+        }
       }
     }
     
@@ -33,6 +44,10 @@ app-item-list {
       font-size: 1.1rem;
       font-weight: 500;
       color: #333;
+
+      @include mode.dark-global {
+        color: var(--rw-fg);
+      }
     }
     
     .mat-expansion-panel-header-description {
@@ -48,10 +63,18 @@ app-item-list {
   // Items List
   .item-form-container:nth-child(even) {
     background-color: #efefef;
+
+    @include mode.dark-global {
+      background-color: rgba(148, 163, 184, 0.1);
+    }
   }
 
   .item-form-container:nth-child(odd) {
     background-color: #f6f6f6;
+
+    @include mode.dark-global {
+      background-color: rgba(148, 163, 184, 0.05);
+    }
   }
 
   .item-row {
@@ -60,6 +83,10 @@ app-item-list {
     &:not(:last-child) {
       border-bottom: 1px solid #e0e0e0;
       padding-bottom: 8px;
+
+      @include mode.dark-global {
+        border-bottom-color: var(--rw-divider);
+      }
     }
     
     &:not(:first-child) {

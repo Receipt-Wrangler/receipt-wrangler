@@ -1,10 +1,7 @@
-@use "sass:map";
-@use "../../variables.scss" as variables;
-
 .success-icon {
-  color: map.get(variables.$success-palette, 500);
+  color: var(--rw-success-500);
 }
 
 .error-icon {
-  color: map.get(variables.$warn-palette, 500);
+  color: var(--rw-error);
 }

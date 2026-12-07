@@ -45,11 +45,12 @@ import { DeleteButtonComponent } from "../../shared-ui/delete-button/delete-butt
 import { setDialogInputs } from "src/utils/dialog-inputs";
 
 // A role carries no icon of its own; pick a sensible default per scope. These
-// are inline style values, so the violet "group" accent is a literal (matching
-// the documented out-of-palette accent used elsewhere on this page).
+// are inline style values, so they name the colour tokens (src/theme/_tokens.scss)
+// rather than literals, which lets the tile follow the dark theme. The violet
+// "group" pair is the documented out-of-palette accent used elsewhere on this page.
 const SCOPE_ICON: Record<RoleScope, { icon: string; color: string; tint: string }> = {
-  app: { icon: "apps", color: "#27b1ff", tint: "#ccecff" },
-  group: { icon: "workspaces", color: "#6d28d9", tint: "#ede9fe" },
+  app: { icon: "apps", color: "var(--rw-primary)", tint: "var(--rw-tint-primary)" },
+  group: { icon: "workspaces", color: "var(--rw-on-tint-violet)", tint: "var(--rw-tint-violet)" },
 };
 
 @Component({

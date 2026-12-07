@@ -1,21 +1,58 @@
+@use "@angular/material" as mat;
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 @use "sass:map";
 
 // Every status is a pale tint carrying the default (dark) mat-chip text. `color: white`
 // used to be set on .needs-attention and .open, which put white on #f2bfbf / #fffacd —
 // roughly 1.2:1 and 1.6:1 contrast, i.e. an invisible label.
+//
+// Dark mode instead gives each status a translucent tint, a hairline of the same hue and a light
+// label of its own (the label and outline go through the chip's tokens). DRAFT, which has no
+// class, is the base chip.
+mat-chip {
+  @include mode.dark {
+    @include mat.chips-overrides((
+      elevated-container-color: rgba(148, 163, 184, 0.16),
+      label-text-color: #cbd5e1,
+      outline-color: rgba(148, 163, 184, 0.32),
+      outline-width: 1px,
+    ));
+  }
+}
+
 .needs-attention {
   background-color: variables.$warning-amber !important;
+
+  @include mode.dark {
+    background-color: rgba(255, 152, 0, 0.16) !important;
+    @include mat.chips-overrides((label-text-color: #ffcc80, outline-color: rgba(255, 152, 0, 0.34)));
+  }
 }
 
 .declined {
   background-color: map.get(variables.$warn-palette, 100) !important;
+
+  @include mode.dark {
+    background-color: rgba(214, 51, 51, 0.22) !important;
+    @include mat.chips-overrides((label-text-color: #f2bfbf, outline-color: rgba(214, 51, 51, 0.42)));
+  }
 }
 
 .open {
   background-color: #fffacd !important;
+
+  @include mode.dark {
+    background-color: rgba(255, 235, 59, 0.14) !important;
+    @include mat.chips-overrides((label-text-color: #fff59d, outline-color: rgba(255, 235, 59, 0.3)));
+  }
 }
 
 .resolved {
   background-color: lightgreen !important;
+
+  @include mode.dark {
+    background-color: rgba(76, 175, 80, 0.18) !important;
+    @include mat.chips-overrides((label-text-color: #a5d6a7, outline-color: rgba(76, 175, 80, 0.36)));
+  }
 }

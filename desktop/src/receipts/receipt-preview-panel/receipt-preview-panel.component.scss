@@ -1,12 +1,12 @@
-@use "sass:map";
 @use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 // Class names are prefixed rw-preview- because Bootstrap is a global stylesheet
 // (see desktop/CLAUDE.md -> "The shared badge").
 
-$muted: map.get(variables.$accent-palette, 500);
-$strong: map.get(variables.$accent-palette, 900);
-$hairline: rgba(0, 0, 0, 0.06);
+$muted: var(--rw-fg-muted);
+$strong: var(--rw-fg-strong);
+$hairline: var(--rw-border);
 
 :host {
   // Pinned to the viewport's right edge, from the bottom of the sticky app header
@@ -23,10 +23,14 @@ $hairline: rgba(0, 0, 0, 0.06);
   z-index: 1001;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--rw-surface);
   border-left: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: variables.$shadow-xl;
-  color: map.get(variables.$accent-palette, 800);
+  box-shadow: var(--rw-shadow-xl);
+  color: var(--rw-fg);
+}
+
+@include mode.dark-host {
+  border-left-color: var(--rw-divider);
 }
 
 .rw-preview__header {
@@ -158,16 +162,16 @@ $hairline: rgba(0, 0, 0, 0.06);
   gap: 6px;
   height: 32px;
   padding: 0 12px 0 10px;
-  border: 1px solid map.get(variables.$accent-palette, 200);
+  border: 1px solid var(--rw-slate-200);
   border-radius: 9999px;
-  background: map.get(variables.$accent-palette, 50);
-  color: map.get(variables.$accent-palette, 700);
+  background: var(--rw-slate-50);
+  color: var(--rw-slate-700);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 
   &:hover {
-    background: map.get(variables.$primary-palette, 50);
+    background: var(--rw-primary-50);
   }
 
   mat-icon {
@@ -218,7 +222,7 @@ $hairline: rgba(0, 0, 0, 0.06);
   overflow: hidden;
   border: 1px solid $hairline;
   border-radius: variables.$border-radius-lg;
-  background: map.get(variables.$accent-palette, 100);
+  background: var(--rw-slate-100);
   color: $muted;
   text-decoration: none;
 
@@ -239,7 +243,7 @@ $hairline: rgba(0, 0, 0, 0.06);
   &--more {
     font-size: 14px;
     font-weight: 600;
-    color: map.get(variables.$accent-palette, 700);
+    color: var(--rw-slate-700);
   }
 }
 
@@ -248,9 +252,9 @@ $hairline: rgba(0, 0, 0, 0.06);
   height: 100%;
   background: linear-gradient(
     90deg,
-    map.get(variables.$accent-palette, 100) 0%,
-    map.get(variables.$accent-palette, 200) 50%,
-    map.get(variables.$accent-palette, 100) 100%
+    var(--rw-slate-100) 0%,
+    var(--rw-slate-200) 50%,
+    var(--rw-slate-100) 100%
   );
   background-size: 200% 100%;
   animation: rw-preview-shimmer 1.2s ease-in-out infinite;
@@ -305,15 +309,15 @@ $hairline: rgba(0, 0, 0, 0.06);
 
 .rw-preview__chip {
   padding: 1px 9px;
-  border: 1px solid map.get(variables.$accent-palette, 300);
+  border: 1px solid var(--rw-slate-300);
   border-radius: 9999px;
   font-size: 13px;
   font-weight: 500;
-  color: map.get(variables.$accent-palette, 700);
+  color: var(--rw-slate-700);
 
   &--category {
     border-color: transparent;
-    background: map.get(variables.$primary-palette, 50);
+    background: var(--rw-primary-50);
     color: $strong;
   }
 }
@@ -328,12 +332,12 @@ $hairline: rgba(0, 0, 0, 0.06);
 
 .rw-preview__shares {
   overflow: hidden;
-  border: 1px solid map.get(variables.$accent-palette, 200);
+  border: 1px solid var(--rw-slate-200);
   border-radius: variables.$border-radius-lg;
 }
 
 .rw-preview__share + .rw-preview__share {
-  border-top: 1px solid map.get(variables.$accent-palette, 100);
+  border-top: 1px solid var(--rw-slate-100);
 }
 
 .rw-preview__share-row {
@@ -344,7 +348,7 @@ $hairline: rgba(0, 0, 0, 0.06);
   min-height: 56px;
   padding: 8px 8px 8px 12px;
   border: 0;
-  background: #ffffff;
+  background: var(--rw-surface);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -352,7 +356,7 @@ $hairline: rgba(0, 0, 0, 0.06);
 
   &:hover,
   &[aria-expanded="true"] {
-    background: map.get(variables.$accent-palette, 50);
+    background: var(--rw-slate-50);
   }
 
   mat-icon {
@@ -385,12 +389,16 @@ $hairline: rgba(0, 0, 0, 0.06);
   // Chosen for 4.5:1 on white and on the expanded row's tint.
   &--resolved {
     color: #047857;
+
+    @include mode.dark {
+      color: var(--rw-success);
+    }
   }
 }
 
 .rw-preview__share-items {
   padding: 2px 12px 10px 50px;
-  background: map.get(variables.$accent-palette, 50);
+  background: var(--rw-slate-50);
   font-size: 13px;
 }
 
@@ -408,7 +416,7 @@ $hairline: rgba(0, 0, 0, 0.06);
 
 .rw-preview__item {
   min-height: 44px;
-  border-bottom: 1px solid map.get(variables.$accent-palette, 100);
+  border-bottom: 1px solid var(--rw-slate-100);
   font-size: 14px;
 }
 
@@ -423,7 +431,7 @@ $hairline: rgba(0, 0, 0, 0.06);
   padding: 6px 0;
   border: 0;
   background: none;
-  color: map.get(variables.$primary-palette, 900);
+  color: var(--rw-primary-900);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

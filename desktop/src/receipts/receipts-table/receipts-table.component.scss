@@ -1,4 +1,3 @@
-@use "sass:map";
 @use "../../variables.scss" as variables;
 
 app-receipts-table {
@@ -12,8 +11,8 @@ app-receipts-table {
   // fill as the receipt page's history toggle. It outranks app-button's hover
   // rule, so the state holds under the pointer too.
   app-button.receipt-preview-toggle--active .mat-mdc-icon-button {
-    background-color: map.get(variables.$primary-palette, 100);
-    color: map.get(variables.$primary-palette, 600);
+    background-color: var(--rw-primary-100);
+    color: var(--rw-primary-600);
   }
 
   // The table scrolls sideways when it is wider than its card — as it is beside
@@ -24,7 +23,7 @@ app-receipts-table {
   }
 
   .table-container .mat-column-actions.mat-mdc-table-sticky {
-    box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.06);
+    box-shadow: inset 1px 0 0 var(--rw-border);
   }
 
   .filter-button button .mat-badge-content {
@@ -55,7 +54,7 @@ app-receipts-table {
     min-width: 0;
     padding: 0 variables.$spacing-xs 0 variables.$spacing-sm;
     border-radius: 1rem;
-    background: map.get(variables.$accent-palette, 100);
+    background: var(--rw-slate-100);
 
     // A caret, so the label reads as something you can open rather than as a
     // static description. app-button renders one leading icon only, so this
@@ -95,7 +94,7 @@ app-receipts-table {
 // The row menu renders in a CDK overlay too, so Delete is coloured out here.
 .mat-mdc-menu-item.receipt-row-menu__delete,
 .mat-mdc-menu-item.receipt-row-menu__delete .mat-icon {
-  color: map.get(variables.$warn-palette, 700);
+  color: var(--rw-warn-700);
 }
 
 // The overflow menu renders in a CDK overlay, outside app-receipts-table, so
@@ -103,10 +102,10 @@ app-receipts-table {
 .receipts-overflow-menu__label {
   padding: variables.$spacing-sm variables.$spacing-md variables.$spacing-xs;
   margin-top: variables.$spacing-xs;
-  border-top: 1px solid map.get(variables.$accent-palette, 200);
+  border-top: 1px solid var(--rw-slate-200);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: map.get(variables.$accent-palette, 400);
+  color: var(--rw-slate-400);
 }

@@ -1,3 +1,5 @@
+@use "../../theme/mode";
+
 // NOT `.badge`: Bootstrap is a global stylesheet here (angular.json) and defines
 // an unscoped `.badge` with its own line-height, text-align, white-space and a
 // white color. A component rule only overrides what it declares, so the rest
@@ -14,6 +16,11 @@
 // contrast depend on the host, which is not something a shared component can
 // know. Purple and slate are exactly the translucent fills the two hand-rolled
 // badges this replaced used, pre-composited over white, so they are unchanged.
+//
+// Dark mode is the exception, on purpose: there each tone is the matching
+// `--rw-tint-*` / `--rw-on-tint-*` pair, a translucent fill under a light label.
+// Every dark surface is a dark slate, so the light label keeps at least 4.5:1 on
+// all of them (the worst, the #334155 raised surface, still measures ~4.8:1).
 
 // The flex item is the host, not the span inside it, so the "don't shrink me"
 // rule has to live here or it silently does nothing.
@@ -39,12 +46,22 @@
   &--purple {
     color: #5b3fae;
     background: #eeeafa;
+
+    @include mode.dark {
+      color: var(--rw-on-tint-violet);
+      background: var(--rw-tint-violet);
+    }
   }
 
   // The neutral tone, for a classification that carries no warning. 6.22:1.
   &--slate {
     color: #475569;
     background: #e6e9ec;
+
+    @include mode.dark {
+      color: var(--rw-on-tint-slate);
+      background: var(--rw-tint-slate);
+    }
   }
 
   // Blue and green are DARKER than the report panel's original kind badges, which
@@ -54,10 +71,20 @@
   &--blue {
     color: #00609a;
     background: #e4f3fd;
+
+    @include mode.dark {
+      color: var(--rw-on-tint-primary);
+      background: var(--rw-tint-primary);
+    }
   }
 
   &--green {
     color: #0b6b4c;
     background: #e6f7f1;
+
+    @include mode.dark {
+      color: var(--rw-on-tint-emerald);
+      background: var(--rw-tint-emerald);
+    }
   }
 }
