@@ -91,6 +91,35 @@ describe("TokenRefreshService", () => {
       expect(navigateSpy).toHaveBeenCalledWith(["/auth/login"]);
     });
 
+    it("keeps the per-device layout settings (the Appearance choice) when it clears storage", async () => {
+      localStorage.setItem("layout", JSON.stringify({ themeMode: "dark" }));
+      localStorage.setItem("auth", JSON.stringify({ userId: "1" }));
+      vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
+        throwError(() => new Error("fail"))
+      );
+      vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
+      vi.spyOn(router, "navigate").mockResolvedValue(true);
+
+      await expect(firstValueFrom(service.refreshToken())).rejects.toThrow("fail");
+
+      expect(localStorage.getItem("auth")).toBeNull();
+      expect(JSON.parse(localStorage.getItem("layout") ?? "null")).toEqual({ themeMode: "dark" });
+      localStorage.clear();
+    });
+
+    it("leaves no layout entry behind when there was none to keep", async () => {
+      localStorage.clear();
+      vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
+        throwError(() => new Error("fail"))
+      );
+      vi.spyOn(store, "dispatch").mockReturnValue(of(undefined));
+      vi.spyOn(router, "navigate").mockResolvedValue(true);
+
+      await expect(firstValueFrom(service.refreshToken())).rejects.toThrow("fail");
+
+      expect(localStorage.getItem("layout")).toBeNull();
+    });
+
     it("should navigate to /auth/login on refresh failure", async () => {
       vi.spyOn(authService, "getNewRefreshToken").mockReturnValue(
         throwError(() => new Error("fail"))

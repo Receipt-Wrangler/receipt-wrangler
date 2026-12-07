@@ -46,11 +46,18 @@ void main() {
   testWidgets('choosing Dark re-themes the app and survives a restart', (
     tester,
   ) async {
+    // Login clears the stored choice, so the app starts on System and follows
+    // the device -- which may itself be dark. Pin it light.
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
     await loginAsAdmin(tester);
     expect(
       brightnessOf(tester, find.byType(GroupSelect)),
       Brightness.light,
-      reason: 'the run starts on the default, light, so the switch is real',
+      reason:
+          'the run starts on the default, System, with the device forced '
+          'light, so the switch to Dark is real',
     );
 
     await openAppearance(tester);

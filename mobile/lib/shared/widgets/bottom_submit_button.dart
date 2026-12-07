@@ -76,7 +76,9 @@ class _BottomSubmitButtonState extends State<BottomSubmitButton> {
                       height: 22,
                       width: 22,
                       child: CircularProgressIndicator(
-                        color: colorScheme.onPrimary,
+                        // The button is disabled while loading, so the spinner
+                        // sits on the disabled fill, not on `primary`.
+                        color: appColors.onDisabledFill,
                         strokeWidth: 2,
                       ),
                     )

@@ -3,7 +3,8 @@
 // pretty-print-json's stylesheet (a global `styles` entry in angular.json) paints a
 // white box with grey zebra lines and dark text. Its own dark palette hangs off a
 // `.dark-mode` ancestor this app never sets, so the dark colours are restated here,
-// one for one in the library's order. Light mode keeps the library's look.
+// one for one in the library's order, a step lighter where needed to keep 4.5:1 on the
+// raised dialog surface and its stripes. Light mode keeps the library's look.
 //
 // The JSON arrives through [innerHTML], so its elements carry no _ngcontent
 // attribute and only ::ng-deep reaches them; the host attribute ahead of it keeps
@@ -15,7 +16,7 @@
     }
 
     .json-key {
-      color: var(--rw-warn-300);
+      color: var(--rw-warn-600);
     }
 
     .json-string {
@@ -27,7 +28,7 @@
     }
 
     .json-boolean {
-      color: var(--rw-success-300);
+      color: var(--rw-success-700);
     }
 
     .json-null {
@@ -68,8 +69,10 @@
       background-color: rgba(148, 163, 184, 0.04);
     }
 
+    // Darkens rather than tints: a light hover would lift the surface under the text, and on a
+    // raised dialog the values would drop below 4.5:1.
     ol.json-lines > li:hover {
-      background-color: rgba(255, 235, 59, 0.14);
+      background-color: rgba(11, 17, 32, 0.3);
     }
   }
 }

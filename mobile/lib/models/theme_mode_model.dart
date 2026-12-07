@@ -11,31 +11,42 @@ class ThemeModeModel extends ChangeNotifier {
     ThemeMode Function()? read,
     Future<void> Function(ThemeMode mode)? write,
   }) : _write = write ?? writeThemeModePreference,
-       _mode = (read ?? readThemeModePreference)();
+       _mode = (read ?? readThemeModePreference)() {
+    _saved = _mode;
+  }
 
   final Future<void> Function(ThemeMode mode) _write;
 
   ThemeMode _mode;
 
+  /// The last choice the store confirmed: what a failed pick falls back to.
+  late ThemeMode _saved;
+
+  /// Numbers each pick, so a write that settles knows whether a newer pick
+  /// has been made since.
+  int _latest = 0;
+
   ThemeMode get themeMode => _mode;
 
-  /// Applies [mode] at once, then persists it. A failed write puts the
-  /// previous choice back and rethrows, so the screen can say so -- unless the
-  /// user has already picked something else meanwhile, which then stands.
+  /// Applies [mode] at once, then persists it. A failed write rethrows, so the
+  /// screen can say so. Only a failure of the newest pick rolls back, and it
+  /// rolls back to the last choice that actually saved -- never to the choice
+  /// shown before this pick, which may itself still be pending, or failed.
   Future<void> setThemeMode(ThemeMode mode) async {
     if (mode == _mode) {
       return;
     }
 
-    final previous = _mode;
+    final request = ++_latest;
     _mode = mode;
     notifyListeners();
 
     try {
       await _write(mode);
+      _saved = mode;
     } catch (_) {
-      if (_mode == mode) {
-        _mode = previous;
+      if (request == _latest && _mode != _saved) {
+        _mode = _saved;
         notifyListeners();
       }
       rethrow;

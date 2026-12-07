@@ -826,8 +826,11 @@ every token's light value is the literal it replaced, and dark is pure addition 
 - **The switch is one class on `<html>`.** Dark = `rw-dark` + `data-bs-theme="dark"`; light = neither.
   On `<html>`, CDK overlays (menus, dialogs, snackbars) are inside the dark scope too.
   - **`LayoutState.themeMode`** (`'system' | 'light' | 'dark'`) lives in the persisted `layout` slice.
-    It survives logout, so the login page is themed. The selector reads a missing or unknown stored
-    value as `'system'`, because NGXS restores an old slice wholesale, without the key.
+    It survives logout, so the login page is themed. `TokenRefreshService`'s `localStorage.clear()`
+    (the forced logout after a failed refresh) puts the `layout` key back afterwards. Without that, a
+    reload or a full-page OIDC sign-in from the login page would boot on System, because nothing
+    dispatches there to make the storage plugin rewrite it. The selector reads a missing or unknown
+    stored value as `'system'`, because NGXS restores an old slice wholesale, without the key.
   - **`ThemeService`** (`src/services/theme.service.ts`, started by `provideAppInitializer`) resolves
     the mode against a guarded `matchMedia` signal and applies it in an `effect`. Guarded because
     jsdom has no `matchMedia`. It also sets the Chart.js defaults, which CSS cannot reach (legend text
@@ -849,8 +852,15 @@ every token's light value is the literal it replaced, and dark is pure addition 
   - **Tint pairs** (`--rw-tint-primary` / `--rw-on-tint-primary`, violet, emerald, slate) serve the
     role presets and role list, which colour from TypeScript.
   - **Raised surfaces re-scope the tokens.** Inside dialogs, menus, select/autocomplete panels, the
-    datepicker and the notifications panel, `--rw-surface` is `#334155`. The divider, muted text and
-    low ramp stops move up one step there, or they vanish into the lighter surface.
+    datepicker, the notifications panel and the month stepper's panel, `--rw-surface` is `#334155`.
+    The divider, muted text and low ramp stops move up one step there, or they vanish into the lighter
+    surface; every text stop stays at 4.5:1 or more. A bare `cdkConnectedOverlay` that paints
+    `--rw-surface-raised` must join that selector list (by a class unique to its component), or its
+    text reads the page values on the raised colour.
+    - **The re-scope lifts fill stops but not every text stop**, so a fill + text pair from the same
+      ramp can still fail in a dialog: slate-200 behind slate-600 is 3.2:1 there. Small chips and
+      pills use a tint pair (`--rw-tint-slate` / `--rw-on-tint-slate`) in dark instead, as the role
+      preview's System chip and the filter bar's count pill do.
   - **Bootstrap** reads `--bs-body-bg`, `--bs-body-color`, `--bs-border-color` and friends, mapped to
     the tokens in the same `html.rw-dark` block. Use `bg-body-tertiary` / `text-body`, never
     `bg-light` / `text-dark`, which do not flip.

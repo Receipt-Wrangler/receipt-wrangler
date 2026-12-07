@@ -345,7 +345,9 @@ Text is `#F8FAFC` / `#E2E8F0`, muted `#94A3B8`. Primary stays `#27B1FF`, but `on
   raised surface, under the 3:1 floor for a field border. `#7E8DA1` gives 3.06 on raised and 4.33
   on a card, and it is already the light border.
 - **Known gap: error text on the raised surface is 4.22:1.** It clears 4.5 on card and canvas.
-  It was kept at desktop's `#E88C8C` rather than forked; the test asserts 4.0 there and says why.
+  No mobile surface shows field error text on raised today (the delete-account dialog's field has
+  none); desktop's reset-password dialog is where the pairing shows. It was kept at desktop's
+  `#E88C8C` rather than forked; the test asserts 4.0 there and says why.
 - **`ThemeData.primaryColor` is the *surface* in dark**, not the brand blue. Use
   `colorScheme.primary`; every call site was moved.
 - **Dialog and snackbar `contentTextStyle` replace the defaults rather than merging**, so dark
@@ -389,8 +391,14 @@ the choice never leaves the phone (desktop keeps its own in localStorage).
   model's constructor, so `GlobalSharedPreferences` must be initialized first, as `main()` and the
   e2e helpers already do.
 - **`setThemeMode` is optimistic.** It applies and notifies at once, then writes. A failed write
-  restores the previous mode and rethrows, unless the user has picked again meanwhile. The screen
-  catches the error into a snackbar.
+  rethrows, and the screen catches the error into a snackbar. **Only a failure of the newest pick
+  rolls back, and it rolls back to the last choice the store confirmed** (`_saved`), never to the
+  mode shown before that pick, which may itself be pending or have failed. Each pick is numbered
+  (`_latest`) so a settling write knows whether a newer one exists. The first version guarded on
+  `_mode == mode` and restored `previous`: the guard matched a *newer* pick of the same mode
+  (Light → Dark, System, Dark with the first write failing ended on Light while storage held Dark),
+  and `previous` could be a pick that never saved. Pinned by the two "with every write still
+  pending" cases in `theme_mode_model_test.dart`.
 - **The options use `RadioGroup` + `RadioListTile`**, not the deprecated per-radio `groupValue`.
   The whole row is the tap target, with the radio trailing.
 - **The preview is the real receipts-list row**, `ListItemLead` + `ListItemTrailingStatus` fed by

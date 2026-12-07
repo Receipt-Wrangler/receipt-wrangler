@@ -9,7 +9,11 @@ import 'package:receipt_wrangler_mobile/groups/widgets/group_activity_list_item.
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
 import 'package:receipt_wrangler_mobile/models/user_model.dart';
+import 'package:receipt_wrangler_mobile/shared/widgets/list_item_lead.dart';
+import 'package:receipt_wrangler_mobile/shared/widgets/list_item_trailing_status.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/slidable_widget.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
+import 'package:receipt_wrangler_mobile/theme/app_theme.dart';
 
 import '../helpers/permission_test_helpers.dart';
 
@@ -36,16 +40,31 @@ class _MockOpenapi extends Mock implements api.Openapi {}
 
 class _MockSystemTaskApi extends Mock implements api.SystemTaskApi {}
 
+/// A task status this build's generated enum does not declare, which is what
+/// the widget's fallback arm is for. The generated constructor is private, so
+/// a stand-in is the only way to reach that arm from a test.
+class _UnrecognizedStatus extends Fake implements api.SystemTaskStatus {
+  @override
+  String get name => 'QUEUED';
+}
+
 PermissionsModel _permissions(List<api.Permission> groupPerms) =>
     seededPermissions(group: {_groupId: groupPerms});
 
-api.Activity _activity({required bool canBeRestarted}) => api.Activity(
+/// [status] defaults to what [canBeRestarted] implies: only a failed task can
+/// be rerun.
+api.Activity _activity({
+  bool canBeRestarted = false,
+  api.SystemTaskStatus? status,
+}) =>
+    api.Activity(
       (b) => b
         ..id = 1
         ..type = api.SystemTaskType.QUICK_SCAN
-        ..status = canBeRestarted
-            ? api.SystemTaskStatus.FAILED
-            : api.SystemTaskStatus.SUCCEEDED
+        ..status = status ??
+            (canBeRestarted
+                ? api.SystemTaskStatus.FAILED
+                : api.SystemTaskStatus.SUCCEEDED)
         ..startedAt = '2026-06-11T00:00:00Z'
         ..endedAt = '2026-06-11T00:00:01Z'
         ..groupId = _groupId
@@ -56,6 +75,7 @@ Widget _app(
   PermissionsModel permissions,
   api.Activity activity, {
   int listingGroupId = _groupId,
+  ThemeData? theme,
 }) {
   return MultiProvider(
     providers: [
@@ -64,6 +84,9 @@ Widget _app(
       ChangeNotifierProvider<GroupModel>(create: (_) => GroupModel()),
     ],
     child: MaterialApp(
+      // Null keeps the bare MaterialApp theme, whose colours fall back to
+      // AppColors.light.
+      theme: theme,
       // ListItemLead pins a 50px-wide leading box (color block + date) and the
       // trailing column has a fixed-height status chip; with the default test
       // font those overflow by a few px. The overflow is cosmetic and unrelated
@@ -184,4 +207,61 @@ void main() {
               'activity cannot be queued twice from this list item');
     },
   );
+
+  group('the status is drawn in the receipt status tones', () {
+    // Red still means a failed task, which is why DECLINED shares its tone.
+    final statuses = [
+      (
+        name: 'SUCCEEDED',
+        status: api.SystemTaskStatus.SUCCEEDED,
+        tone: StatusTone.resolved,
+      ),
+      (
+        name: 'FAILED',
+        status: api.SystemTaskStatus.FAILED,
+        tone: StatusTone.declined,
+      ),
+      (
+        name: 'an unrecognized status',
+        status: _UnrecognizedStatus(),
+        tone: StatusTone.pending,
+      ),
+    ];
+    final themes = [
+      (name: 'light', build: buildAppTheme, colors: AppColors.light),
+      (name: 'dark', build: buildAppDarkTheme, colors: AppColors.dark),
+    ];
+
+    for (final theme in themes) {
+      for (final entry in statuses) {
+        testWidgets(
+          '${entry.name} in ${theme.name}: the ${entry.tone.name} tone on the '
+          'lead bar, the pill and its label',
+          (tester) async {
+            await tester.pumpWidget(_app(
+              _permissions(const []),
+              _activity(status: entry.status),
+              theme: theme.build(),
+            ));
+            await tester.pump();
+
+            final expected = theme.colors.tone(entry.tone);
+            final lead = tester.widget<ListItemLead>(find.descendant(
+              of: find.byKey(_itemKey),
+              matching: find.byType(ListItemLead),
+            ));
+            final pill = tester.widget<ListItemTrailingStatus>(find.descendant(
+              of: find.byKey(_itemKey),
+              matching: find.byType(ListItemTrailingStatus),
+            ));
+
+            expect(lead.color, expected.bar);
+            expect(pill.color, expected.tint);
+            // Null in light, so the pill keeps the inherited text colour.
+            expect(pill.labelColor, expected.label);
+          },
+        );
+      }
+    }
+  });
 }

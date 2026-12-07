@@ -55,4 +55,14 @@
     background: var(--rw-primary-100);
     color: var(--rw-primary-700);
   }
+
+  // Inside a dialog the raised scope lifts the pill's fill stop but not its text stop (3.2:1). The
+  // slate tint pair sits on the bar's own input-well fill, which is not re-scoped, so it reads the
+  // same on a page and in a dialog. `:not(.active)` keeps it below the active pill's blue.
+  &:not(.active) .pill {
+    @include mode.dark {
+      background: var(--rw-tint-slate);
+      color: var(--rw-on-tint-slate);
+    }
+  }
 }

@@ -36,6 +36,13 @@
     &.system {
       background: var(--rw-slate-200);
       color: var(--rw-slate-600);
+
+      // In the dialog the raised scope lifts the fill stop but not the text stop (3.2:1); the
+      // slate tint pair reads 5.4:1, like the sibling chips' tints.
+      @include mode.dark {
+        background: var(--rw-tint-slate);
+        color: var(--rw-on-tint-slate);
+      }
     }
 
     // Amber, outside the palettes: the tint recipe of the dark status chips.

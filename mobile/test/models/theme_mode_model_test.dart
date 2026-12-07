@@ -130,5 +130,57 @@ void main() {
       await expectLater(first, throwsException);
       expect(model.themeMode, ThemeMode.light);
     });
+
+    group('with every write still pending', () {
+      late List<Completer<void>> writes;
+
+      ThemeModeModel modelStartingOn(ThemeMode initial) {
+        writes = [];
+        return ThemeModeModel(
+          read: () => initial,
+          write: (_) {
+            final write = Completer<void>();
+            writes.add(write);
+            return write.future;
+          },
+        );
+      }
+
+      test(
+        'an older failure does not undo a newer pick that matches it',
+        () async {
+          final model = modelStartingOn(ThemeMode.light);
+
+          final dark = model.setThemeMode(ThemeMode.dark);
+          final system = model.setThemeMode(ThemeMode.system);
+          final darkAgain = model.setThemeMode(ThemeMode.dark);
+
+          writes[0].completeError(Exception('disk full'));
+          await expectLater(dark, throwsException);
+          writes[1].complete();
+          writes[2].complete();
+          await system;
+          await darkAgain;
+
+          // The store holds Dark, so the screen must too.
+          expect(model.themeMode, ThemeMode.dark);
+        },
+      );
+
+      test('the newest failure falls back to the last saved choice, not to '
+          'a pick that never saved', () async {
+        final model = modelStartingOn(ThemeMode.system);
+
+        final dark = model.setThemeMode(ThemeMode.dark);
+        final light = model.setThemeMode(ThemeMode.light);
+
+        writes[0].completeError(Exception('disk full'));
+        await expectLater(dark, throwsException);
+        writes[1].completeError(Exception('disk full'));
+        await expectLater(light, throwsException);
+
+        expect(model.themeMode, ThemeMode.system);
+      });
+    });
   });
 }

@@ -773,8 +773,9 @@ Both clients offer **System / Light / Dark**, defaulting to **System**. **Client
 account.
 
 - **Where the choice lives.**
-  - **Desktop:** the persisted NGXS `layout` slice (`layout.themeMode`). Logout does not clear it, so
-    the login page keeps the theme.
+  - **Desktop:** the persisted NGXS `layout` slice (`layout.themeMode`). Logout does not clear it, and
+    the forced logout after a failed token refresh keeps that one key when it clears storage, so the
+    login page keeps the theme.
   - **Mobile:** the shared_preferences key `themeMode`.
   - Both read a missing or unknown value as `system`.
 - **Where it is set.**

@@ -12,8 +12,10 @@
 // on the host rather than a dark rule per selector: a dark rule would outrank
 // `td.receipt-diff__empty`, which has to keep winning over the line tints.
 // - The removed line is mixed by Sass, which needs a real colour.
-// - The empty side is the slate-100 stop, which in dark mode is the raised
-//   dialog's own colour; one step below it keeps the side visibly empty.
+// - The empty side is the slate-100 stop in light. Inside the dark dialog the
+//   raised scope makes slate-100 lighter than the dialog and leaves --rw-surface
+//   equal to it, so dark uses slate-50, one step below the dialog's colour,
+//   which keeps the side visibly empty.
 $removed-line-light: color.mix(map.get(variables.$warn-palette, 50), white, 45%);
 $removed-line: var(--receipt-diff-removed-line);
 $removed-mark: var(--rw-warn-200);
@@ -29,7 +31,7 @@ $divider: var(--rw-slate-200);
 
 @include mode.dark-host {
   --receipt-diff-removed-line: var(--rw-warn-50);
-  --receipt-diff-empty-side: var(--rw-surface);
+  --receipt-diff-empty-side: var(--rw-slate-50);
 }
 
 // The diff scrolls in its own box rather than in mat-dialog-content, for two

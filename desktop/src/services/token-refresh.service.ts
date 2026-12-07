@@ -5,6 +5,13 @@ import { catchError, finalize, map, Observable, shareReplay, tap, throwError } f
 import { AuthService, Claims } from "../open-api";
 import { Logout, SetAuthState } from "../store";
 
+/**
+ * The persisted `layout` slice (LayoutState) holds per-device UI settings, the Appearance choice
+ * among them, not session data. Clearing it would put the login page, and the next boot, back on
+ * System until something dispatched again.
+ */
+const DEVICE_SETTINGS_STORAGE_KEY = "layout";
+
 @Injectable({
   providedIn: "root",
 })
@@ -29,7 +36,11 @@ export class TokenRefreshService {
       }),
       catchError((err) => {
         this.store.dispatch(new Logout());
+        const deviceSettings = localStorage.getItem(DEVICE_SETTINGS_STORAGE_KEY);
         localStorage.clear();
+        if (deviceSettings !== null) {
+          localStorage.setItem(DEVICE_SETTINGS_STORAGE_KEY, deviceSettings);
+        }
         this.router.navigate(["/auth/login"]);
         return throwError(() => err);
       }),
