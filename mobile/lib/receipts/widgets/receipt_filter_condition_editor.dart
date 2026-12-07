@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
-import 'package:receipt_wrangler_mobile/constants/colors.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
 import 'package:receipt_wrangler_mobile/constants/spacing.dart';
 import 'package:receipt_wrangler_mobile/enums/form_state.dart';
@@ -255,7 +255,7 @@ class ReceiptFilterConditionEditorState
                 color: WidgetStateColor.resolveWith((states) =>
                     states.contains(WidgetState.selected)
                         ? colorScheme.onPrimaryContainer
-                        : slate700),
+                        : colorScheme.onSecondaryContainer),
               ),
           shape: StadiumBorder(
             side: BorderSide(color: colorScheme.outline),
@@ -273,7 +273,7 @@ class ReceiptFilterConditionEditorState
                     selected: _operation == operation,
                     showCheckmark: false,
                     side: _operation == operation
-                        ? const BorderSide(color: selectedChipBorder)
+                        ? BorderSide(color: context.appColors.selectedChipBorder)
                         : null,
                     onSelected: (_) => _pickOperation(operation),
                   ))
@@ -589,8 +589,8 @@ class ReceiptFilterConditionEditorState
                 foregroundColor: colorScheme.onPrimary,
                 // Pinned rather than `outline`: a disabled fill as dark
                 // as a border reads as enabled. Exempt from SC 1.4.11.
-                disabledBackgroundColor: slate300,
-                disabledForegroundColor: colorScheme.onPrimary,
+                disabledBackgroundColor: context.appColors.disabledFill,
+                disabledForegroundColor: context.appColors.onDisabledFill,
                 textStyle: const TextStyle(
                   fontFamily: appFontFamily,
                   fontSize: 15,
@@ -672,11 +672,11 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.66,
-        color: slate500,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }

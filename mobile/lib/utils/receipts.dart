@@ -6,8 +6,8 @@ import 'package:built_value/json_object.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:openapi/openapi.dart';
-import 'package:receipt_wrangler_mobile/constants/colors.dart';
 import 'package:receipt_wrangler_mobile/enums/form_state.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/utils/forms.dart';
 
 String? getReceiptId(BuildContext context) {
@@ -34,7 +34,7 @@ Receipt getDefaultReceipt() {
 /// `formatStatus` rule (SNAKE_CASE -> Title Case) so the two clients degrade
 /// identically, and [ReceiptStatus.empty] — the "unset" sentinel Quick Scan
 /// submits — renders as no label rather than "Empty". Together with
-/// [receiptStatusColor] this is the single owner of receipt-status
+/// [receiptStatusTone] this is the single owner of receipt-status
 /// presentation on mobile; keep the two exhaustive over the same values.
 String receiptStatusLabel(ReceiptStatus status) {
   switch (status) {
@@ -72,25 +72,37 @@ String titleCaseStatusName(String name) {
       .join(" ");
 }
 
-/// Tint for a receipt status. Every value is a pale tint, because
-/// `ListItemTrailingStatus` paints its label in the default dark
-/// `onBackground` and `ListItemColorBlock` sits beside dark text too.
-Color receiptStatusColor(ReceiptStatus status) {
+/// Which colour family a receipt status is drawn in.
+///
+/// Split from the colours themselves so the mapping is one switch and the
+/// palette is per theme ([AppColors]). Light's tints are the pale washes the
+/// desktop chip uses; dark's are translucent washes with a light label -- see
+/// `lib/theme/app_colors.dart`.
+StatusTone receiptStatusTone(ReceiptStatus status) {
   switch (status) {
     case ReceiptStatus.OPEN:
-      return const Color.fromRGBO(255, 250, 205, 1);
+      return StatusTone.open;
     case ReceiptStatus.NEEDS_ATTENTION:
-      return warningAmber;
+      return StatusTone.attention;
     case ReceiptStatus.RESOLVED:
-      return successGreen;
+      return StatusTone.resolved;
     case ReceiptStatus.DRAFT:
-      return neutralStatusGrey;
+      return StatusTone.neutral;
     case ReceiptStatus.DECLINED:
       // The red NEEDS_ATTENTION gave up.
-      return errorRed;
+      return StatusTone.declined;
     default:
-      return neutralStatusGrey;
+      return StatusTone.neutral;
   }
+}
+
+/// The colours a receipt status is drawn in under [appColors] -- read them
+/// with `context.appColors`. In light every tint is opaque and pale, because
+/// `ListItemTrailingStatus` paints its label in the inherited dark text colour
+/// and `ListItemColorBlock` sits beside dark text too.
+StatusToneColors receiptStatusColors(
+    AppColors appColors, ReceiptStatus status) {
+  return appColors.tone(receiptStatusTone(status));
 }
 
 String getTitleText(WranglerFormState formState, String receiptName) {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:openapi/openapi.dart' as api;
 
-import '../../constants/colors.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/receipt_history.dart';
 import 'receipt_history_actor_avatar.dart';
 import 'receipt_history_change_row.dart';
@@ -44,17 +44,19 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
         _expanded || !collapsible ? rows : rows.take(historyCollapseAfter).toList();
     final notice = historyBeforeStateNotice(entry);
     final errorMessage = entry.errorMessage;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final colorScheme = Theme.of(context).colorScheme;
+    final onSurface = colorScheme.onSurface;
+    final appColors = context.appColors;
 
     return Container(
       padding: EdgeInsets.fromLTRB(16, 14, 16, collapsible ? 0 : 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        border: Border.all(color: appColors.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: appColors.cardShadow,
             blurRadius: 2,
             offset: const Offset(0, 1),
           ),
@@ -83,7 +85,8 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
                     ),
                     Text(
                       historyTime(entry.recordedAt),
-                      style: const TextStyle(fontSize: 12, color: slate500),
+                      style: TextStyle(
+                          fontSize: 12, color: colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -95,8 +98,8 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
               key: ReceiptHistoryEntryCard.failedKey,
               icon: Icons.error_outline,
               text: 'Save failed: $errorMessage',
-              surface: historyRemovedSurface,
-              foreground: historyRemovedText,
+              surface: appColors.historyRemovedSurface,
+              foreground: appColors.historyRemovedText,
               fontSize: 13,
             ),
           if (notice != null)
@@ -104,8 +107,8 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
               key: ReceiptHistoryEntryCard.noticeKey,
               icon: Icons.info,
               text: notice,
-              surface: accentTint,
-              foreground: historyNoticeText,
+              surface: appColors.historyNoticeSurface,
+              foreground: appColors.historyNoticeText,
               fontSize: 12,
             ),
           if (visibleRows.isNotEmpty) const SizedBox(height: 6),
@@ -119,8 +122,8 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
               width: double.infinity,
               height: 44,
               margin: const EdgeInsets.only(top: 4),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: slate100)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: appColors.rowDivider)),
               ),
               child: TextButton(
                 key: ReceiptHistoryEntryCard.showMoreKey,
@@ -129,10 +132,10 @@ class _ReceiptHistoryEntryCardState extends State<ReceiptHistoryEntryCard> {
                   _expanded
                       ? 'Show less'
                       : 'Show ${rows.length - historyCollapseAfter} more',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: accentBlueDark,
+                    color: appColors.accentText,
                   ),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openapi/openapi.dart';
 import 'package:receipt_wrangler_mobile/constants/colors.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/utils/receipts.dart';
 
 /// Guards the API boundary for `ReceiptStatus`, the sibling of the two
@@ -20,14 +21,14 @@ import 'package:receipt_wrangler_mobile/utils/receipts.dart';
 /// REAL generated deserializer, which is where the throw happened and which sits
 /// upstream of the presentation fallback in `receiptStatusLabel`.
 Map<String, Object?> _receiptJson(String status) => {
-      'id': 1,
-      'name': 'Test Receipt',
-      'amount': '12.34',
-      'date': '2026-01-01T00:00:00Z',
-      'paidByUserId': 1,
-      'groupId': 1,
-      'status': status,
-    };
+  'id': 1,
+  'name': 'Test Receipt',
+  'amount': '12.34',
+  'date': '2026-01-01T00:00:00Z',
+  'paidByUserId': 1,
+  'groupId': 1,
+  'status': status,
+};
 
 void main() {
   group('unknown wire status', () {
@@ -35,7 +36,9 @@ void main() {
     test('deserializes to the empty fallback instead of throwing', () {
       expect(
         standardSerializers.deserializeWith(
-            ReceiptStatus.serializer, 'AWAITING_REVIEW'),
+          ReceiptStatus.serializer,
+          'AWAITING_REVIEW',
+        ),
         ReceiptStatus.empty,
       );
     });
@@ -44,7 +47,9 @@ void main() {
     // whole enclosing object down, not just the field.
     test('does not fail the enclosing Receipt payload', () {
       final receipt = standardSerializers.deserializeWith(
-          Receipt.serializer, _receiptJson('AWAITING_REVIEW'));
+        Receipt.serializer,
+        _receiptJson('AWAITING_REVIEW'),
+      );
 
       expect(receipt, isNotNull);
       expect(receipt!.name, 'Test Receipt');
@@ -54,11 +59,18 @@ void main() {
     // Deserialization and presentation have to compose: the fallback member
     // must render as something harmless rather than crash the list item.
     test('renders through the presentation layer without throwing', () {
-      final receipt = standardSerializers.deserializeWith(
-          Receipt.serializer, _receiptJson('AWAITING_REVIEW'))!;
+      final receipt =
+          standardSerializers.deserializeWith(
+            Receipt.serializer,
+            _receiptJson('AWAITING_REVIEW'),
+          )!;
 
       expect(receiptStatusLabel(receipt.status), '');
-      expect(receiptStatusColor(receipt.status), neutralStatusGrey);
+      expect(receiptStatusTone(receipt.status), StatusTone.neutral);
+      expect(
+        receiptStatusColors(AppColors.light, receipt.status).tint,
+        neutralStatusGrey,
+      );
     });
   });
 

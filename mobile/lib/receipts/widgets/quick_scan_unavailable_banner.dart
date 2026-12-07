@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/colors.dart';
+import '../../theme/app_colors.dart';
 import '../../constants/receipt_entry.dart';
 import '../../shared/functions/receipt_entry_availability.dart';
 
@@ -64,18 +64,20 @@ class _QuickScanUnavailableBanner extends State<QuickScanUnavailableBanner> {
       return const SizedBox.shrink();
     }
 
+    final appColors = context.appColors;
+
     return Container(
       key: const ValueKey("quick-scan-unavailable-banner"),
       margin: const EdgeInsets.only(top: 12, bottom: 4),
       padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
       decoration: BoxDecoration(
-        color: noticeSurface,
+        color: appColors.noticeSurface,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 20, color: onNoticeSurface),
+          Icon(Icons.info_outline, size: 20, color: appColors.noticeIcon),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -84,14 +86,14 @@ class _QuickScanUnavailableBanner extends State<QuickScanUnavailableBanner> {
                 Text(
                   quickScanUnavailableTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: onNoticeSurface,
+                        color: appColors.onNoticeSurface,
                       ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   _message,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: onNoticeSurface,
+                        color: appColors.onNoticeSurface,
                       ),
                 ),
               ],
@@ -100,7 +102,7 @@ class _QuickScanUnavailableBanner extends State<QuickScanUnavailableBanner> {
           IconButton(
             key: const ValueKey("quick-scan-unavailable-banner-dismiss"),
             icon: const Icon(Icons.close, size: 18),
-            color: onNoticeSurface,
+            color: appColors.onNoticeSurface,
             tooltip: "Dismiss",
             onPressed: () => setState(() => _dismissed = true),
           ),

@@ -9,6 +9,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:receipt_wrangler_mobile/appearance/screens/appearance_screen.dart';
 import 'package:receipt_wrangler_mobile/auth/login/screens/auth_screen.dart';
 import 'package:receipt_wrangler_mobile/groups/nav/group/group_app_bar.dart';
 import 'package:receipt_wrangler_mobile/groups/nav/group/group_bottom_nav.dart';
@@ -29,6 +30,7 @@ import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
 import 'package:receipt_wrangler_mobile/models/receipt_model.dart';
 import 'package:receipt_wrangler_mobile/models/search_model.dart';
 import 'package:receipt_wrangler_mobile/models/tag_model.dart';
+import 'package:receipt_wrangler_mobile/models/theme_mode_model.dart';
 import 'package:receipt_wrangler_mobile/models/user_model.dart';
 import 'package:receipt_wrangler_mobile/models/user_preferences_model.dart';
 import 'package:receipt_wrangler_mobile/persistence/global_shared_preferences.dart';
@@ -119,6 +121,7 @@ Widget buildApp({Uri? initialDeepLink, Stream<Uri>? deepLinkStream}) {
       ChangeNotifierProvider(create: (_) => SearchModel()),
       ChangeNotifierProvider(create: (_) => SystemSettingsModel()),
       ChangeNotifierProvider(create: (_) => TagModel()),
+      ChangeNotifierProvider(create: (_) => ThemeModeModel()),
       ChangeNotifierProvider(create: (_) => UserModel()),
       ChangeNotifierProvider(create: (_) => UserPreferencesModel()),
     ],
@@ -214,6 +217,10 @@ GoRouter _buildAppRouter() {
       GoRoute(
         path: '/profile',
         builder: (context, state) => const UserProfileScreen(),
+      ),
+      GoRoute(
+        path: '/appearance',
+        builder: (context, state) => const AppearanceScreen(),
       ),
       GoRoute(
         path: '/reports',
@@ -436,12 +443,28 @@ class _ReceiptWrangler extends State<ReceiptWrangler>
     }
   }
 
+  // Built once: a ThemeData is not cheap, and only the mode changes at runtime.
+  late final ThemeData _lightTheme = buildAppTheme();
+  late final ThemeData _darkTheme = buildAppDarkTheme();
+
   Widget _buildMaterialApp() {
+    // Only the theme mode is selected, so choosing a theme rebuilds the
+    // MaterialApp without touching the router.
+    return Selector<ThemeModeModel, ThemeMode>(
+      selector: (_, model) => model.themeMode,
+      builder: (context, themeMode, _) => _buildRouterApp(themeMode),
+    );
+  }
+
+  Widget _buildRouterApp(ThemeMode themeMode) {
     return MaterialApp.router(
+      // The OS task-switcher colour, not a surface: left as it was.
       color: Colors.white,
       debugShowCheckedModeBanner: false,
       title: 'Receipt Wrangler',
-      theme: buildAppTheme(),
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
+      themeMode: themeMode,
       routerConfig: _router,
       // Hosts an invisible repaint pump (see [nudgeFrames]) so the app can
       // force frames after returning from an inactive state and recover from

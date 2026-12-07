@@ -23,7 +23,8 @@ class TopAppBar extends StatefulWidget implements PreferredSizeWidget {
       this.leadingArrowPop,
       this.actions,
       this.hideAvatar,
-      this.surfaceTintColor});
+      this.surfaceTintColor,
+      this.backgroundColor});
 
   final String titleText;
 
@@ -40,6 +41,10 @@ class TopAppBar extends StatefulWidget implements PreferredSizeWidget {
   final bool? hideAvatar;
 
   final Color? surfaceTintColor;
+
+  /// Overrides `appBarTheme.backgroundColor`. May be a [WidgetStateColor] to
+  /// resolve the scrolled-under state too, which `AppBar` honours.
+  final Color? backgroundColor;
 
   @override
   State<TopAppBar> createState() => _TopAppBar();
@@ -124,6 +129,11 @@ class _TopAppBar extends State<TopAppBar> {
               onTap: () => this.context.push('/profile'),
               child: const Text('User Profile'),
             ),
+            PopupMenuItem(
+              key: const ValueKey('avatar-menu-appearance'),
+              onTap: () => this.context.push('/appearance'),
+              child: const Text('Appearance'),
+            ),
             if (canViewReports)
               PopupMenuItem(
                 onTap: () => this.context.push('/reports'),
@@ -174,6 +184,7 @@ class _TopAppBar extends State<TopAppBar> {
       leading: getIconButton(),
       title: Text(widget.titleText),
       surfaceTintColor: widget.surfaceTintColor,
+      backgroundColor: widget.backgroundColor,
       bottom: _buildLoadingIndicator(),
       actions: [
         Padding(

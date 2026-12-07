@@ -159,7 +159,7 @@ change**.
 
 `dart analyze` substitutes for `flutter analyze` here (it reports the same errors) and stays scoped to
 `mobile/api` — judge a regen by the **error** count, which must be **0**. The warnings are
-pre-existing generator noise: ~78 in `mobile/api` of 111 across `mobile/`, the split recorded in
+pre-existing generator noise: ~78 in `mobile/api` of 112 across `mobile/`, the split recorded in
 `.github/workflows/ci.yml` where the analyzer is deliberately not gated. Keep those two numbers in
 sync with that comment.
 
@@ -765,6 +765,40 @@ desktop**; mobile only carries the regenerated client (it has no group email set
   - The receipt is their durable home: deleting a System Email deletes its EMAIL_READ rows.
   - Member masking clears them wherever it blanks `createdByString`.
   - Receipts created before this change have neither field.
+
+### Appearance (dark mode)
+
+Both clients offer **System / Light / Dark**, defaulting to **System**. **Client-only**: no backend,
+`swagger.yml` or generated-client involvement, and the choice is stored **per device**, never per
+account.
+
+- **Where the choice lives.**
+  - **Desktop:** the persisted NGXS `layout` slice (`layout.themeMode`). Logout does not clear it, so
+    the login page keeps the theme.
+  - **Mobile:** the shared_preferences key `themeMode`.
+  - Both read a missing or unknown value as `system`.
+- **Where it is set.**
+  - **Desktop:** a segmented control at the top of the sidebar avatar menu.
+  - **Mobile:** an **Appearance** item in the avatar menu, which opens its own screen.
+- **One palette, written twice.**
+  - **Desktop:** `desktop/src/theme/_tokens.scss` (`--rw-*` CSS custom properties).
+  - **Mobile:** `mobile/lib/theme/app_theme.dart` (the dark `ColorScheme`) and
+    `mobile/lib/theme/app_colors.dart` (a `ThemeExtension` for the status tones and one-off surfaces).
+  - Nothing ties the two together mechanically: change a value in both.
+  - **Light values are the literals they replaced**, so light mode on both clients renders exactly
+    as it did before dark mode existed. Keep it that way: a new colour goes in as a token or role
+    whose light value is the old literal.
+- **The dark palette is slate, lifted by lightness**: page `#0b1120`, chrome `#0f172a`, cards
+  `#1e293b`, raised surfaces (menus, dialogs) `#334155`, text `#e2e8f0` / `#f8fafc`, muted
+  `#94a3b8`. The brand blue `#27b1ff` is unchanged. A label on a brand fill turns slate `#0f172a`,
+  and accent text lightens to `#5dc4ff` / `#85d2ff`.
+- **Status colours keep their hue in dark mode** as a tinted fill with a light label (OPEN is yellow
+  at 14% with a `#fff59d` label, and so on). The recipe is the same on both clients. See "Receipt
+  status colors" in `desktop/CLAUDE.md` and "Receipt status presentation" in `mobile/CLAUDE.md`.
+- **Not themed:** server-rendered report HTML keeps its white "paper", in both the desktop iframes
+  and the mobile WebViews. The mobile native splash also stays white.
+
+See `desktop/CLAUDE.md` → "Theming & dark mode" and `mobile/CLAUDE.md` → "Theme & color roles".
 
 ### State Management Patterns
 - **Backend**: Service layer handles business logic, repositories handle data access

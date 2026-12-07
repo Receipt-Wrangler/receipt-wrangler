@@ -7,9 +7,9 @@ import 'package:receipt_wrangler_mobile/client/client.dart';
 import 'package:receipt_wrangler_mobile/constants/font.dart';
 import 'package:receipt_wrangler_mobile/shared/functions/activities.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/slidable_widget.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/utils/snackbar.dart';
 
-import '../../constants/colors.dart';
 import '../../extensions/duration.dart';
 import '../../models/group_model.dart';
 import '../../models/permissions_model.dart';
@@ -36,30 +36,38 @@ class _GroupActivityListItem extends State<GroupActivityListItem> {
   late final groupModel = Provider.of<GroupModel>(context, listen: false);
   var hasBeenRerun = false;
 
-  Color getActivityColor() {
+  /// Red still means a failed task here, which is why DECLINED receipts share
+  /// the tone: changing one moves both surfaces.
+  StatusTone getActivityTone() {
     switch (widget.activity.status) {
       case api.SystemTaskStatus.SUCCEEDED:
-        return successGreen;
+        return StatusTone.resolved;
       case api.SystemTaskStatus.FAILED:
-        return errorRed;
+        return StatusTone.declined;
       default:
-        return Colors.grey;
+        return StatusTone.pending;
     }
   }
+
+  StatusToneColors getActivityColors() =>
+      context.appColors.tone(getActivityTone());
 
   Widget getLeadingWidget() {
     return ListItemLead(
       date: widget.activity.startedAt,
-      color: getActivityColor(),
+      color: getActivityColors().bar,
     );
   }
 
   Widget getTrailingWidget() {
+    final colors = getActivityColors();
+
     return Column(
       children: [
         Text(widget.activity.startedAt.toDurationString()),
         ListItemTrailingStatus(
-          color: getActivityColor(),
+          color: colors.tint,
+          labelColor: colors.label,
           text: getActivityStatusDisplay(widget.activity.status),
           height: 40,
         )

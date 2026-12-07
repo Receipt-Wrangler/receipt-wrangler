@@ -22,7 +22,7 @@ import 'package:receipt_wrangler_mobile/utils/snackbar.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../client/client.dart';
-import '../../constants/colors.dart';
+import '../../theme/app_colors.dart';
 import '../../constants/receipt_entry.dart';
 import '../../enums/upload_method.dart';
 import '../../interfaces/upload_multipart_file_data.dart';
@@ -368,15 +368,17 @@ Widget _getQueuedConfirmation(BehaviorSubject<bool> isCompletedSubject) {
         return const SizedBox.shrink();
       }
 
+      final appColors = context.appColors;
+
       return Container(
         key: const ValueKey("quick-scan-queued-confirmation"),
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        color: noticeSurface,
+        color: appColors.noticeSurface,
         child: Row(
           children: [
-            const Icon(Icons.check_circle_outline,
-                size: 20, color: onNoticeSurface),
+            Icon(Icons.check_circle_outline,
+                size: 20, color: appColors.noticeIcon),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -384,7 +386,7 @@ Widget _getQueuedConfirmation(BehaviorSubject<bool> isCompletedSubject) {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
-                    ?.copyWith(color: onNoticeSurface),
+                    ?.copyWith(color: appColors.onNoticeSurface),
               ),
             ),
           ],

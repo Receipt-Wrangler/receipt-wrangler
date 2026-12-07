@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:receipt_wrangler_mobile/constants/colors.dart';
 import 'package:provider/provider.dart';
 import 'package:receipt_wrangler_mobile/models/loading_model.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/theme/app_theme.dart';
 
 /// Total height this bar occupies, including its hairline.
@@ -34,6 +34,7 @@ class _BottomSubmitButtonState extends State<BottomSubmitButton> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final appColors = context.appColors;
 
     return Container(
       // The bar is its own surface: a hairline separates it from the content it
@@ -59,8 +60,8 @@ class _BottomSubmitButtonState extends State<BottomSubmitButton> {
                 foregroundColor: colorScheme.onPrimary,
                 // Pinned rather than `outline`: a disabled fill as dark
                 // as a border reads as enabled. Exempt from SC 1.4.11.
-                disabledBackgroundColor: slate300,
-                disabledForegroundColor: colorScheme.onPrimary,
+                disabledBackgroundColor: appColors.disabledFill,
+                disabledForegroundColor: appColors.onDisabledFill,
                 // styleFrom's textStyle REPLACES the theme's labelLarge, so
                 // the font family has to be restated or the label falls back
                 // to the platform default.

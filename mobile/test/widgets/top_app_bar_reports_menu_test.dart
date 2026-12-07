@@ -53,8 +53,9 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
   });
 
-  testWidgets('shows Reports with app.reports.readAll (base absent)',
-      (tester) async {
+  testWidgets('shows Reports with app.reports.readAll (base absent)', (
+    tester,
+  ) async {
     await pumpBar(tester, [Permission.appPeriodReportsPeriodReadAll]);
     expect(find.text('Reports'), findsOneWidget);
   });
@@ -64,18 +65,23 @@ void main() {
     expect(find.text('Reports'), findsNothing);
     // The menu did open — the ungated items are present.
     expect(find.text('User Profile'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Logout'), findsOneWidget);
   });
 
-  testWidgets('renders the items in text colour, not the brand blue',
-      (tester) async {
+  testWidgets('renders the items in text colour, not the brand blue', (
+    tester,
+  ) async {
     await pumpBar(tester, [Permission.appPeriodReportsPeriodRead]);
 
     // Read the scheme actually in force rather than hardcoding colours, so the
     // assertion keeps meaning if the app's palette changes.
     final scheme = Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
-    expect(scheme.onSurface, isNot(scheme.primary),
-        reason: 'the two must differ or this test proves nothing');
+    expect(
+      scheme.onSurface,
+      isNot(scheme.primary),
+      reason: 'the two must differ or this test proves nothing',
+    );
 
     // The items were once TextButtons, which default their foreground to
     // colorScheme.primary — that is what made them render blue. They are bare
@@ -85,14 +91,18 @@ void main() {
     // Assert the colour the RenderParagraph actually paints, not the declared
     // ButtonStyle: the style is only the mechanism, and a theme or a wrapping
     // DefaultTextStyle could still override what the user ends up seeing.
-    for (final label in ['User Profile', 'Reports', 'Logout']) {
-      final painted = tester
-          .renderObject<RenderParagraph>(find.text(label))
-          .text
-          .style
-          ?.color;
-      expect(painted, scheme.onSurface,
-          reason: '"$label" is not painted in the ordinary text colour');
+    for (final label in ['User Profile', 'Appearance', 'Reports', 'Logout']) {
+      final painted =
+          tester
+              .renderObject<RenderParagraph>(find.text(label))
+              .text
+              .style
+              ?.color;
+      expect(
+        painted,
+        scheme.onSurface,
+        reason: '"$label" is not painted in the ordinary text colour',
+      );
     }
   });
 }

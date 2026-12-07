@@ -14,6 +14,7 @@ import '../../client/client.dart';
 import '../../models/receipt_model.dart';
 import '../../models/user_model.dart';
 import '../../shared/widgets/user_avatar.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/date.dart';
 
 class ReceiptComments extends StatefulWidget {
@@ -145,8 +146,8 @@ class _ReceiptComments extends State<ReceiptComments> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5),
             color: isLoggedInUsersComment
-                ? Theme.of(context).primaryColorLight
-                : Colors.grey[200],
+                ? context.appColors.commentBubbleMine
+                : context.appColors.neutralFill,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

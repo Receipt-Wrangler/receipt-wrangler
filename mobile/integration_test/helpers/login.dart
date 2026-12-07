@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:receipt_wrangler_mobile/groups/screens/group_select.dart';
 import 'package:receipt_wrangler_mobile/main.dart' show buildApp;
 import 'package:receipt_wrangler_mobile/persistence/global_shared_preferences.dart';
+import 'package:receipt_wrangler_mobile/service/theme_mode_preference.dart';
 
 import 'env.dart';
 import 'form_actions.dart';
@@ -82,10 +83,15 @@ Future<void> loginAs(
 /// always land on the SetHomeserverUrl screen first, even when multiple
 /// `testWidgets` run inside one `flutter drive` (now possible since the
 /// GoRouter is built per-State -- see `lib/main.dart:_ReceiptWrangler._router`).
+///
+/// SharedPreferences (themeMode): a spec that picks Dark must not leave every
+/// later spec rendering in dark, so the theme choice goes back to "follow the
+/// phone" too.
 Future<void> resetPersistedAppState() async {
   if (!Platform.isLinux) {
-    const secureChannel =
-        MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    const secureChannel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
     try {
       await secureChannel.invokeMethod('deleteAll', <String, dynamic>{
         'options': const <String, dynamic>{},
@@ -96,6 +102,7 @@ Future<void> resetPersistedAppState() async {
   }
   await GlobalSharedPreferences.initialize();
   await GlobalSharedPreferences.instance.remove('basePath');
+  await GlobalSharedPreferences.instance.remove(kThemeModeKey);
 }
 
 /// Waits for the login screen, enters [username]/[password], submits, and

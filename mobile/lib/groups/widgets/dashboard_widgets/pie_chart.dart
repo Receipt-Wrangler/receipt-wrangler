@@ -4,6 +4,7 @@ import 'package:receipt_wrangler_mobile/shared/widgets/pie_chart_widget.dart';
 import 'package:receipt_wrangler_mobile/utils/group.dart';
 
 import '../../../client/client.dart';
+import '../../../theme/app_colors.dart';
 import '../constants/text_styles.dart';
 
 class DashboardPieChart extends StatefulWidget {
@@ -114,7 +115,7 @@ class _DashboardPieChartState extends State<DashboardPieChart> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.grey[200],
+                    color: context.appColors.neutralFill,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(

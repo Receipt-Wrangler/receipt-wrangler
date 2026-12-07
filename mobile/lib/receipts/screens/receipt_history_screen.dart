@@ -3,7 +3,6 @@ import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
 
 import '../../client/client.dart';
-import '../../constants/colors.dart';
 import '../../models/user_model.dart';
 import '../../shared/widgets/screen_wrapper.dart';
 import '../../utils/currency.dart';
@@ -90,7 +89,7 @@ class _ReceiptHistoryScreenState extends State<ReceiptHistoryScreen> {
       builder: (context, snapshot) {
         final history = snapshot.data;
         return ScreenWrapper(
-          backgroundColor: slate50,
+          backgroundColor: Theme.of(context).colorScheme.surfaceDim,
           appBarWidget: ReceiptHistoryAppBar(
             onBack: () => Navigator.of(context).pop(),
             summary: history == null ? null : historySummary(history),
@@ -155,11 +154,11 @@ class _ReceiptHistoryScreenState extends State<ReceiptHistoryScreen> {
               child: Text(
                 day.label.toUpperCase(),
                 key: ReceiptHistoryScreen.dayKey,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.78,
-                  color: slate500,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
