@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 .column-config-content {
   min-width: 400px;
   max-width: 500px;
@@ -6,6 +8,10 @@
     margin-bottom: 16px;
     color: rgba(0, 0, 0, 0.6);
     font-size: 14px;
+
+    @include mode.dark {
+      color: var(--rw-fg-muted);
+    }
   }
 }
 
@@ -15,13 +21,19 @@
   background: #fafafa;
   padding: 8px;
   margin-bottom: 16px;
+
+  // A well in the dialog, with the items lifted back up to card level.
+  @include mode.dark {
+    border-color: var(--rw-divider);
+    background: var(--rw-input-bg);
+  }
   
   .column-item {
     display: flex;
     align-items: center;
     padding: 8px;
     margin: 4px 0;
-    background: white;
+    background: var(--rw-surface);
     border-radius: 4px;
     border: 1px solid transparent;
     transition: all 0.2s ease;
@@ -29,11 +41,19 @@
     &:hover {
       border-color: #e0e0e0;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+      @include mode.dark {
+        border-color: var(--rw-border-input);
+      }
     }
     
     &.disabled {
       opacity: 0.6;
       background: #f5f5f5;
+
+      @include mode.dark {
+        background: var(--rw-input-bg);
+      }
     }
     
     &.cdk-drag-preview {
@@ -51,6 +71,10 @@
       margin-right: 12px;
       display: flex;
       align-items: center;
+
+      @include mode.dark {
+        color: var(--rw-fg-muted);
+      }
       
       &:active {
         cursor: grabbing;

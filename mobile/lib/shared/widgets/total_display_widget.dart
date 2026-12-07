@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 
 class TotalDisplayWidget extends StatelessWidget {
   final String value;
@@ -14,12 +15,15 @@ class TotalDisplayWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
+    final colors = isValid ? appColors.totalValid : appColors.totalInvalid;
+
     return Container(
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isValid ? Colors.green.shade50 : Colors.red.shade50,
+        color: colors.surface,
         border: Border.all(
-          color: isValid ? Colors.green.shade300 : Colors.red.shade300,
+          color: colors.border,
           width: 1,
         ),
         borderRadius: BorderRadius.circular(8),
@@ -28,7 +32,7 @@ class TotalDisplayWidget extends StatelessWidget {
         children: [
           Icon(
             isValid ? Icons.check_circle : Icons.error,
-            color: isValid ? Colors.green.shade600 : Colors.red.shade600,
+            color: colors.icon,
             size: 20,
           ),
           const SizedBox(width: 8),
@@ -36,7 +40,7 @@ class TotalDisplayWidget extends StatelessWidget {
             child: Text(
               "Total: $value${errorMessage != null ? ' ($errorMessage)' : ''}",
               style: TextStyle(
-                color: isValid ? Colors.green.shade800 : Colors.red.shade800,
+                color: colors.text,
                 fontWeight: FontWeight.w600,
               ),
             ),

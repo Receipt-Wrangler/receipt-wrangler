@@ -1,9 +1,8 @@
-@use "sass:map";
 @use "../../variables.scss" as variables;
 
-$fg-muted: map.get(variables.$accent-palette, 500);
-$fg-strong: map.get(variables.$accent-palette, 900);
-$border: rgba(0, 0, 0, 0.06);
+$fg-muted: var(--rw-fg-muted);
+$fg-strong: var(--rw-fg-strong);
+$border: var(--rw-border);
 
 .report-templates-page {
   display: flex;
@@ -18,17 +17,17 @@ $border: rgba(0, 0, 0, 0.06);
   text-align: center;
   gap: variables.$spacing-sm;
   padding: variables.$spacing-2xl;
-  background: #fff;
+  background: var(--rw-surface);
   border: 1px solid $border;
   border-radius: variables.$border-radius-lg;
-  box-shadow: variables.$shadow-md;
+  box-shadow: var(--rw-shadow-md);
 
   .empty-icon {
     width: 56px;
     height: 56px;
     border-radius: variables.$border-radius-xl;
-    background: map.get(variables.$primary-palette, 50);
-    color: map.get(variables.$primary-palette, 600);
+    background: var(--rw-primary-50);
+    color: var(--rw-primary-600);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -82,8 +81,8 @@ $border: rgba(0, 0, 0, 0.06);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: map.get(variables.$primary-palette, 50);
-  color: map.get(variables.$primary-palette, 800);
+  background: var(--rw-primary-50);
+  color: var(--rw-primary-800);
 }
 
 .row-actions {

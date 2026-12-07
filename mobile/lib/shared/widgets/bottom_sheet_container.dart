@@ -21,7 +21,8 @@ class _BottomSheetContainerState extends State<BottomSheetContainer> {
           pinned: true,
           centerTitle: false,
           automaticallyImplyLeading: false,
-          surfaceTintColor: Colors.white,
+          // The sheet's own surface: scrolled-under content never tints it blue.
+          surfaceTintColor: Theme.of(context).colorScheme.surface,
           floating: false,
           actions: widget.actions,
           title: Text(widget.header),

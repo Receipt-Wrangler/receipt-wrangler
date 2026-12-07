@@ -1,4 +1,5 @@
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 app-card {
   .mat-mdc-card-header-text {
@@ -15,7 +16,16 @@ app-card {
     &:hover {
       border-color: rgba(0, 0, 0, 0.1);
       transform: translateY(-2px);
-      box-shadow: variables.$shadow-xl !important;
+      box-shadow: var(--rw-shadow-xl) !important;
+    }
+
+    @include mode.dark-global {
+      border-color: var(--rw-border);
+      background: var(--rw-surface);
+
+      &:hover {
+        border-color: rgba(148, 163, 184, 0.24);
+      }
     }
   }
   
@@ -24,6 +34,11 @@ app-card {
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     background-color: rgba(255, 255, 255, 0.7);
     backdrop-filter: blur(8px);
+
+    @include mode.dark-global {
+      border-bottom-color: var(--rw-border);
+      background-color: rgba(30, 41, 59, 0.7);
+    }
   }
   
   .mat-mdc-card-content {
@@ -34,5 +49,10 @@ app-card {
     padding: variables.$spacing-md variables.$spacing-lg;
     border-top: 1px solid rgba(0, 0, 0, 0.05);
     background-color: rgba(248, 250, 252, 0.5);
+
+    @include mode.dark-global {
+      border-top-color: var(--rw-border);
+      background-color: rgba(15, 23, 42, 0.5);
+    }
   }
 }

@@ -8,6 +8,7 @@ import 'package:receipt_wrangler_mobile/models/user_model.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/list_item_lead.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/slidable_edit_button.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/slidable_widget.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/utils/currency.dart';
 import 'package:receipt_wrangler_mobile/utils/date.dart';
 import 'package:receipt_wrangler_mobile/utils/receipts.dart';
@@ -35,18 +36,21 @@ class _ReceiptListItem extends State<ReceiptListItem> {
   late final groupModel = Provider.of<GroupModel>(context, listen: false);
 
   Widget getStatusText() {
+    final colors = getStatusColors();
+
     return ListItemTrailingStatus(
-        color: getStatusColor(),
+        color: colors.tint,
+        labelColor: colors.label,
         text: receiptStatusLabel(widget.receipt.status));
   }
 
   Widget getLeadingWidget() {
     return ListItemLead(
-        date: widget.receipt.createdAt ?? "", color: getStatusColor());
+        date: widget.receipt.createdAt ?? "", color: getStatusColors().bar);
   }
 
-  Color getStatusColor() {
-    return receiptStatusColor(widget.receipt.status);
+  StatusToneColors getStatusColors() {
+    return receiptStatusColors(context.appColors, widget.receipt.status);
   }
 
   Widget getSubtitleText() {

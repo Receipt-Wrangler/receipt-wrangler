@@ -3,17 +3,18 @@
 
 app-submit-button {
   .mat-success-icon {
-    color: map.get(variables.$success-palette, 800);
+    color: var(--rw-success-800);
   }
 
   .mat-success-icon:hover {
-    background-color: map.get(variables.$success-palette, 50);
+    background-color: var(--rw-success-50);
   }
 
   .mat-success-icon:active {
-    background-color: map.get(variables.$success-palette, 100);
+    background-color: var(--rw-success-100);
   }
 
+  // A filled button: the fill stays the same green in both modes.
   .mat-success-full {
     background-color: map.get(variables.$success-palette, 800) !important;
   }

@@ -35,18 +35,23 @@ void main() {
 
   setUp(() {
     authModel = MockAuthModel();
-    when(() => authModel.claims)
-        .thenReturn(api.Claims((b) => b..displayName = 'Admin'));
-    when(() => authModel.getRefreshToken())
-        .thenAnswer((_) async => 'refresh-token');
+    when(
+      () => authModel.claims,
+    ).thenReturn(api.Claims((b) => b..displayName = 'Admin'));
+    when(
+      () => authModel.getRefreshToken(),
+    ).thenAnswer((_) async => 'refresh-token');
     when(() => authModel.purgeTokens()).thenAnswer((_) async {});
 
     authApi = MockAuthApi();
-    when(() => authApi.logout(logoutCommand: any(named: 'logoutCommand')))
-        .thenAnswer((_) async => Response<void>(
-              requestOptions: RequestOptions(path: '/logout'),
-              statusCode: 200,
-            ));
+    when(
+      () => authApi.logout(logoutCommand: any(named: 'logoutCommand')),
+    ).thenAnswer(
+      (_) async => Response<void>(
+        requestOptions: RequestOptions(path: '/logout'),
+        statusCode: 200,
+      ),
+    );
 
     // The default client builds a real Openapi with a relative baseUrl that
     // dio rejects off-Web, so install the mock rather than saving the default.
@@ -60,12 +65,16 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, __) =>
-              const Scaffold(appBar: TopAppBar(titleText: 'Home')),
+          builder:
+              (_, __) => const Scaffold(appBar: TopAppBar(titleText: 'Home')),
         ),
         GoRoute(
           path: '/profile',
           builder: (_, __) => const Scaffold(body: Text('profile page')),
+        ),
+        GoRoute(
+          path: '/appearance',
+          builder: (_, __) => const Scaffold(body: Text('appearance page')),
         ),
         GoRoute(
           path: '/reports',
@@ -85,8 +94,10 @@ void main() {
           ChangeNotifierProvider<LoadingModel>(create: (_) => LoadingModel()),
           ChangeNotifierProvider<UserModel>(create: (_) => UserModel()),
           ChangeNotifierProvider<PermissionsModel>(
-            create: (_) =>
-                seededPermissions(app: [Permission.appPeriodReportsPeriodRead]),
+            create:
+                (_) => seededPermissions(
+                  app: [Permission.appPeriodReportsPeriodRead],
+                ),
           ),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -112,8 +123,11 @@ void main() {
     final point = rowRect.centerRight - const Offset(12, 0);
 
     expect(rowRect.contains(point), isTrue);
-    expect(tester.getRect(labelFinder).contains(point), isFalse,
-        reason: 'the tap must land on the row, clear of the "$label" label');
+    expect(
+      tester.getRect(labelFinder).contains(point),
+      isFalse,
+      reason: 'the tap must land on the row, clear of the "$label" label',
+    );
 
     await tester.tapAt(point);
     // Menu close + route push, then any awaited work in the action.
@@ -129,6 +143,35 @@ void main() {
     expect(find.text('profile page'), findsOneWidget);
   });
 
+  testWidgets('Appearance opens from anywhere on its row', (tester) async {
+    await pumpApp(tester);
+    await tapRowAwayFromLabel(tester, 'Appearance');
+
+    expect(find.text('appearance page'), findsOneWidget);
+  });
+
+  testWidgets('Appearance sits right after User Profile, ungated', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('user-avatar-menu')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final labels =
+        tester
+            .widgetList<PopupMenuItem>(
+              find.byWidgetPredicate((w) => w is PopupMenuItem),
+            )
+            .map((item) => (item.child as Text).data)
+            .toList();
+    expect(labels, ['User Profile', 'Appearance', 'Reports', 'Logout']);
+    expect(
+      find.byKey(const ValueKey('avatar-menu-appearance')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Reports opens from anywhere on its row', (tester) async {
     await pumpApp(tester);
     await tapRowAwayFromLabel(tester, 'Reports');
@@ -140,8 +183,9 @@ void main() {
     await pumpApp(tester);
     await tapRowAwayFromLabel(tester, 'Logout');
 
-    verify(() => authApi.logout(logoutCommand: any(named: 'logoutCommand')))
-        .called(1);
+    verify(
+      () => authApi.logout(logoutCommand: any(named: 'logoutCommand')),
+    ).called(1);
     verify(() => authModel.purgeTokens()).called(1);
     expect(find.text('login page'), findsOneWidget);
   });

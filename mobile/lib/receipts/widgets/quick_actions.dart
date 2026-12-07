@@ -14,6 +14,7 @@ import '../../models/receipt_model.dart';
 import '../../shared/functions/multi_select_bottom_sheet.dart';
 import '../../shared/widgets/multi-select-field.dart';
 import '../../shared/widgets/total_display_widget.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/currency.dart';
 
 class ReceiptQuickActions extends StatefulWidget {
@@ -131,7 +132,7 @@ class _ReceiptQuickActions extends State<ReceiptQuickActions> {
         fields.add(const SizedBox(height: 10));
         fields.add(Text(
           "Please select users to split the receipt evenly among them.",
-          style: TextStyle(color: Colors.grey[600]),
+          style: TextStyle(color: context.appColors.helperText),
         ));
       }
     }
@@ -267,7 +268,7 @@ class _ReceiptQuickActions extends State<ReceiptQuickActions> {
         fields.add(const SizedBox(height: 10));
         fields.add(Text(
           "Please select users to set custom portion amounts. The remaining balance will be split evenly.",
-          style: TextStyle(color: Colors.grey[600]),
+          style: TextStyle(color: context.appColors.helperText),
         ));
       }
     }
@@ -407,7 +408,7 @@ class _ReceiptQuickActions extends State<ReceiptQuickActions> {
         fields.add(const SizedBox(height: 10));
         fields.add(Text(
           "Please select users first to set their percentages.",
-          style: TextStyle(color: Colors.grey[600]),
+          style: TextStyle(color: context.appColors.helperText),
         ));
       }
     }

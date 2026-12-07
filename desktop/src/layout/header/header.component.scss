@@ -1,5 +1,5 @@
-@use "sass:map";
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 .nav-button {
   width: 56px;
@@ -31,9 +31,9 @@
   }
 
   &:hover {
-    background-color: map.get(variables.$primary-palette, 50);
+    background-color: var(--rw-primary-50);
     transform: translateY(-1px);
-    box-shadow: variables.$shadow-md;
+    box-shadow: var(--rw-shadow-md);
   }
 }
 
@@ -44,7 +44,7 @@
   transition: all 0.2s ease-in-out;
   
   &:hover {
-    background-color: map.get(variables.$primary-palette, 50);
+    background-color: var(--rw-primary-50);
     transform: translateY(-1px);
   }
 }
@@ -53,19 +53,24 @@
   background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   backdrop-filter: blur(8px);
-  box-shadow: variables.$shadow-sm;
+  box-shadow: var(--rw-shadow-sm);
   padding: variables.$spacing-md variables.$spacing-lg;
   position: sticky;
   top: 0;
   z-index: 1000;
+
+  @include mode.dark {
+    background: rgba(15, 23, 42, 0.86);
+    border-bottom-color: #1e293b;
+  }
 }
 
 .active-link {
-  background-color: map.get(variables.$primary-palette, 100) !important;
+  background-color: var(--rw-primary-100) !important;
   
   > * {
-    fill: map.get(variables.$primary-palette, 600) !important;
-    color: map.get(variables.$primary-palette, 600) !important;
+    fill: var(--rw-primary-600) !important;
+    color: var(--rw-primary-600) !important;
   }
 }
 
@@ -100,8 +105,14 @@
   }
 
   &:focus-visible {
-    outline: 2px solid map.get(variables.$primary-palette, 600);
+    outline: 2px solid var(--rw-primary-600);
     outline-offset: 2px;
+  }
+
+  // In the CDK overlay, so outside this component's host: a raised surface, like the menus.
+  @include mode.dark-overlay {
+    background-color: var(--rw-surface-raised);
+    box-shadow: var(--rw-shadow-lg);
   }
 }
 
@@ -137,5 +148,9 @@ $notifications-bell-half-width: 24px;
   &::after {
     top: var(--bs-border-width);
     border-bottom-color: var(--bs-body-bg);
+
+    @include mode.dark-overlay {
+      border-bottom-color: var(--rw-surface-raised);
+    }
   }
 }

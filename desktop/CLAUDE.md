@@ -817,6 +817,108 @@ gated by `appPermissionGuard` requiring `app.roles.read` (see **Permission-based
     `e2e/group-delete-any.spec.ts`.
 
 
+### Theming & dark mode
+
+**System / Light / Dark**, default System, stored per device. See the root `CLAUDE.md` →
+"Appearance (dark mode)" for the cross-client contract. **Light mode must stay pixel-identical**:
+every token's light value is the literal it replaced, and dark is pure addition under one class.
+
+- **The switch is one class on `<html>`.** Dark = `rw-dark` + `data-bs-theme="dark"`; light = neither.
+  On `<html>`, CDK overlays (menus, dialogs, snackbars) are inside the dark scope too.
+  - **`LayoutState.themeMode`** (`'system' | 'light' | 'dark'`) lives in the persisted `layout` slice.
+    It survives logout, so the login page is themed. `TokenRefreshService`'s forced logout after a
+    failed refresh empties storage by removing every key **except** `layout`. Without that, a reload
+    or a full-page OIDC sign-in from the login page would boot on System, because nothing dispatches
+    there to make the storage plugin rewrite it. It removes rather than `clear()`s and writes the key
+    back, because a write that failed would leave the choice already deleted. The selector reads a missing or unknown
+    stored value as `'system'`, because NGXS restores an old slice wholesale, without the key.
+  - **`ThemeService`** (`src/services/theme.service.ts`, started by `provideAppInitializer`) resolves
+    the mode against a guarded `matchMedia` signal and applies it in an `effect`. Guarded because
+    jsdom has no `matchMedia`. It also sets the Chart.js defaults, which CSS cannot reach (legend text
+    and slice gaps), and redraws live charts. It forces light between `beforeprint` and `afterprint`,
+    synchronously, because paper is white.
+  - **An inline `<head>` script in `src/index.html`** makes the same decision from `localStorage.layout`
+    before Angular boots, so there is no light flash. **The script and the service must agree**; each
+    points at the other.
+- **The control** is the Appearance group at the top of the sidebar avatar menu: three
+  `role="menuitemradio"` items with `aria-checked` (`data-testid="appearance-system|light|dark"`).
+  The click stops propagation, so the menu stays open. It is ungated. The design drew `aria-pressed`
+  buttons, but those are invalid inside `role="menu"` and unreachable by arrow keys.
+- **`src/theme/_tokens.scss` is the palette.** `:root` holds the light values, `html.rw-dark` the dark.
+  - **Semantic tokens** (`--rw-bg`, `--rw-surface`, `--rw-fg-muted`, `--rw-divider`, `--rw-on-primary`,
+    …) come from the design's table.
+  - **Ramp tokens** (`--rw-slate-50..900`, `--rw-primary-*`, `--rw-warn-*`, `--rw-success-*`) equal
+    the `variables.scss` palette stops in light and are inverted in dark. They keep the sweep
+    mechanical: `map.get($slate, 500)` used as text becomes `var(--rw-slate-500)`.
+  - **Tint pairs** (`--rw-tint-primary` / `--rw-on-tint-primary`, violet, emerald, slate) serve the
+    role presets and role list, which colour from TypeScript.
+  - **Raised surfaces re-scope the tokens.** Inside dialogs, menus, select/autocomplete panels, the
+    datepicker, the notifications panel and the month stepper's panel, `--rw-surface` is `#334155`.
+    The divider, muted text and low ramp stops move up one step there, or they vanish into the lighter
+    surface; every text stop stays at 4.5:1 or more. A bare `cdkConnectedOverlay` that paints
+    `--rw-surface-raised` must join that selector list (by a class unique to its component), or its
+    text reads the page values on the raised colour.
+    - **The re-scope lifts fill stops but not every text stop**, so a fill + text pair from the same
+      ramp can still fail in a dialog: slate-200 behind slate-600 is 3.2:1 there. Small chips and
+      pills use a tint pair (`--rw-tint-slate` / `--rw-on-tint-slate`) in dark instead, as the role
+      preview's System chip and the filter bar's count pill do.
+    - **`--rw-error` becomes `#eea9a9` there**, because the page value `#e88c8c` is 4.22:1 on
+      `#334155` and it is used as text (the column picker's error row).
+  - **Bootstrap** reads `--bs-body-bg`, `--bs-body-color`, `--bs-border-color` and friends, mapped to
+    the tokens in the same `html.rw-dark` block. Use `bg-body-tertiary` / `text-body`, never
+    `bg-light` / `text-dark`, which do not flip.
+  - The palette maps in `variables.scss` stay literal: `m2-define-palette` and `rgba()` need real
+    colours, and Sass colour functions fail on `var()`.
+- **`src/theme/_material-dark.scss` is the Material half.** It keeps **M2**:
+  `m2-define-dark-theme` + `all-component-colors` under `html.rw-dark`. M3's `mat.theme()` was
+  rejected because it changes every component's light look.
+  - M2 dark is grey. Every component token derives from the theme's internal `_mat-system` map, so
+    merging slate values into that map recolours them all at once. Overlays that sit on the raised
+    surface get explicit `*-overrides`, which fail the build on a misspelled token.
+  - **The map has to carry `error` too.** M2 otherwise keeps the warn palette's `#d63333` for every
+    error token in dark. That was 3.1:1 on a card and 2.2:1 in a dialog, and it shipped that way at
+    first. With `error: #e88c8c` merged in, error borders, carets and the select's invalid arrow use
+    the dark error colour. **Error text is a step lighter**, `#eea9a9` (5.37:1 raised, 7.58:1 on a
+    card), set by `form-field-overrides`: the message under a field, and the label while the field
+    is in error. Mobile's dark `errorStyle` is the same value.
+  - **Not `mat.m2-theme`.** It would define every `--mat-sys-*` role, but it also emits
+    `.mat-mdc-icon-button { color: var(--mat-icon-button-icon-color) }` at a specificity that beats a
+    component's own icon-button colour, in dark only. The file defines just the `--mat-sys-*` roles
+    the app reads (`var(--mat-sys-*, <light fallback>)` in five stylesheets). It resets
+    `--mat-sys-on-surface-variant` on icon buttons so they still inherit, as in light.
+  - Hex only, never `var(--rw-*)`: the values pass through Material's Sass colour handling. They are
+    the dark column of `_tokens.scss`, so keep the two in step.
+- **`src/theme/_mode.scss`: pick the mixin by where the rule lives.** The file's header has examples.
+  - **`mode.dark`**: nested in an emulated component's rule → `:host-context(.rw-dark) &`. Works in a
+    dialog component's own stylesheet too.
+  - **`mode.dark-host`**: the same for `:host` itself, used at top level.
+  - **`mode.dark-global`**: `styles.scss` and `ViewEncapsulation.None` components. **Never in an
+    emulated component**: Angular scopes the `html` compound too, and it never matches.
+  - **`mode.dark-overlay`**: an emulated component styling an element its template renders into a CDK
+    overlay (`::ng-deep html.rw-dark &`). It is unscoped, so the target class must be unique to the
+    component.
+- **Sweep rules for a new or changed stylesheet**, in order:
+  1. A literal that equals a semantic token's light value and plays the same role → that token.
+  2. A palette stop used for text, borders or tints → the ramp token.
+  3. Brand fills (buttons, FABs, avatars, chart slices) stay literal. White on the brand fill →
+     `var(--rw-on-primary)`, which is slate `#0f172a` in dark.
+  4. Anything else keeps its light literal and gets a `mode.*` override **of the same specificity**,
+     repeating `!important` where the original has it.
+- **Not themed:** the server-rendered report HTML in the builder's iframes keeps its white paper.
+- **Tests:** `layout.state.spec.ts` (default, action, fallback), `theme.service.spec.ts` (a stubbed
+  `matchMedia` with change events, the html class and attribute per mode, no `matchMedia`, Chart.js,
+  print), `sidebar.component.spec.ts` (the three items, menu stays open, `aria-checked`), and
+  `e2e/appearance.spec.ts` (pick Dark → the page background is `rgb(11, 17, 32)` and survives a
+  reload; OS dark with no choice follows the OS live; explicit Light under OS dark stays light; a
+  required field left empty, on the receipt form and in the Add Category dialog, has its message,
+  label and underline at the dark error colours, and at `#d63333` in light).
+  - **Theme colours are asserted in e2e, never in a unit spec.** The `unit-test` build drops the
+    global stylesheets and jsdom never loads them, so nothing under `src/theme/` reaches Vitest.
+- **Light identity is checked by screenshot, not by tests.** Build the base commit and the branch,
+  serve both against one API, capture the same routes in light with Playwright, and diff the pixels.
+  Two things are noise there: the login card's 👋 runs an infinite animation, and the dashboard pie's
+  slice order comes from a Go map iteration (sort `body.data` in a `page.route` before diffing).
+
 ### Receipt status colors
 
 Everything visual for a receipt status is the ~20 lines of
@@ -829,17 +931,22 @@ has to be authored.
 
 The convention is a **pale tint carrying the default (dark) `mat-chip` text**:
 
-| Status | Background |
-|---|---|
-| `NEEDS_ATTENTION` | `variables.$warning-amber` (`#ffe0b2`) |
-| `DECLINED` | `map.get(variables.$warn-palette, 100)` (`#f2bfbf`) — the red NEEDS_ATTENTION gave up |
-| `OPEN` | `#fffacd` |
-| `RESOLVED` | `lightgreen` |
-| `DRAFT` | *(no rule — the default chip surface)* |
+| Status | Background | Dark mode (fill / label) |
+|---|---|---|
+| `NEEDS_ATTENTION` | `variables.$warning-amber` (`#ffe0b2`) | orange at 16% / `#ffcc80` |
+| `DECLINED` | `map.get(variables.$warn-palette, 100)` (`#f2bfbf`) — the red NEEDS_ATTENTION gave up | red at 22% / `#f2bfbf` |
+| `OPEN` | `#fffacd` | yellow at 14% / `#fff59d` |
+| `RESOLVED` | `lightgreen` | green at 18% / `#a5d6a7` |
+| `DRAFT` | *(no rule — the default chip surface)* | slate at 16% / `#cbd5e1` (on the base `mat-chip`) |
 
-**Do not set an explicit `color` on these rules.** `.needs-attention` and `.open` used to declare
-`color: white`, i.e. white on `#f2bfbf` / `#fffacd` — about 1.6:1 and 1.2:1, an effectively invisible
-label. The tints are chosen to be legible under the dark default.
+**Do not set an explicit `color` on these rules in light.** `.needs-attention` and `.open` used to
+declare `color: white`, i.e. white on `#f2bfbf` / `#fffacd` — about 1.6:1 and 1.2:1, an effectively
+invisible label. The tints are chosen to be legible under the dark default.
+
+**Dark mode is the opposite recipe**: a translucent fill of the same hue, a hairline outline of it, and
+a light label. The label and outline go through `mat.chips-overrides` inside `mode.dark`, never a
+`color` declaration, so the light rules stay exactly as above. Mobile uses the same recipe
+(`AppColors` status tones).
 
 The chip is also driven by an unrelated `customStatusColor` input (`"red" | "green" | "gray" |
 "yellow"`) for **system-task** status in the activity list; `'red'` maps to `.declined`, so red still

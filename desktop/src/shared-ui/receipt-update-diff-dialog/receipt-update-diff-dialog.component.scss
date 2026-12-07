@@ -1,16 +1,38 @@
 @use "sass:color";
 @use "sass:map";
 @use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 // Tints carry the default dark text. The line tints are the palettes' 50 shade
 // lightened further so a long diff stays readable; the stronger inline mark is
 // the 200 shade, which still gives the dark text well over 4.5:1.
-$removed-line: color.mix(map.get(variables.$warn-palette, 50), white, 45%);
-$removed-mark: map.get(variables.$warn-palette, 200);
-$added-line: map.get(variables.$success-palette, 50);
-$added-mark: map.get(variables.$success-palette, 200);
-$empty-side: map.get(variables.$accent-palette, 100);
-$divider: map.get(variables.$accent-palette, 200);
+//
+// Dark mode reads the same ramp stops, which turn into dark tints under the light
+// text. Two values need more than a token, so they go through a custom property
+// on the host rather than a dark rule per selector: a dark rule would outrank
+// `td.receipt-diff__empty`, which has to keep winning over the line tints.
+// - The removed line is mixed by Sass, which needs a real colour.
+// - The empty side is the slate-100 stop in light. Inside the dark dialog the
+//   raised scope makes slate-100 lighter than the dialog and leaves --rw-surface
+//   equal to it, so dark uses slate-50, one step below the dialog's colour,
+//   which keeps the side visibly empty.
+$removed-line-light: color.mix(map.get(variables.$warn-palette, 50), white, 45%);
+$removed-line: var(--receipt-diff-removed-line);
+$removed-mark: var(--rw-warn-200);
+$added-line: var(--rw-success-50);
+$added-mark: var(--rw-success-200);
+$empty-side: var(--receipt-diff-empty-side);
+$divider: var(--rw-slate-200);
+
+:host {
+  --receipt-diff-removed-line: #{$removed-line-light};
+  --receipt-diff-empty-side: var(--rw-slate-100);
+}
+
+@include mode.dark-host {
+  --receipt-diff-removed-line: var(--rw-warn-50);
+  --receipt-diff-empty-side: var(--rw-slate-50);
+}
 
 // The diff scrolls in its own box rather than in mat-dialog-content, for two
 // reasons: a sticky header pins to its scroll container's padding edge, and
@@ -43,7 +65,7 @@ $divider: map.get(variables.$accent-palette, 200);
     top: 0;
     z-index: 1;
     padding: 0.5rem;
-    background: white;
+    background: var(--rw-surface-raised);
     border-bottom: 1px solid $divider;
     font-family: inherit;
     font-weight: 600;
@@ -61,7 +83,7 @@ $divider: map.get(variables.$accent-palette, 200);
 
 .receipt-diff__number {
   padding: 0 0.5rem;
-  color: variables.$basic-gray;
+  color: var(--rw-slate-500);
   text-align: right;
   user-select: none;
 }
@@ -78,7 +100,7 @@ $divider: map.get(variables.$accent-palette, 200);
 
 .receipt-diff__timestamp {
   margin-left: 0.5rem;
-  color: variables.$basic-gray;
+  color: var(--rw-slate-500);
   font-weight: 400;
 }
 
@@ -114,7 +136,7 @@ $divider: map.get(variables.$accent-palette, 200);
 .receipt-diff__collapsed td {
   padding: 0.25rem 0.5rem;
   background: $empty-side;
-  color: variables.$basic-gray;
+  color: var(--rw-slate-500);
   font-style: italic;
   text-align: center;
 }
@@ -128,9 +150,9 @@ $divider: map.get(variables.$accent-palette, 200);
 
 .receipt-diff__stats-added {
   margin-right: 0.5rem;
-  color: map.get(variables.$success-palette, 800);
+  color: var(--rw-success-800);
 }
 
 .receipt-diff__stats-removed {
-  color: map.get(variables.$warn-palette, 700);
+  color: var(--rw-warn-700);
 }

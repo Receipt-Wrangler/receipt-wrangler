@@ -1,5 +1,12 @@
+@use "../theme/mode";
+
 .warning-background {
   background-color: #FFF9C4;
+
+  // A pale yellow under the dark theme's light text would be unreadable; tint the surface instead.
+  @include mode.dark {
+    background-color: rgba(255, 235, 59, 0.12);
+  }
 }
 
 .warning-header {

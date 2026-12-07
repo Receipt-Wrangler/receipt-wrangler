@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:openapi/openapi.dart' as api;
 
+import '../../theme/app_colors.dart';
 import '../../utils/currency.dart';
 import '../../utils/receipt_summary.dart';
 import '../../utils/receipts.dart';
@@ -119,13 +120,14 @@ class ReceiptSummaryBar extends StatelessWidget {
     );
   }
 
-  /// The status tint, ringed.
+  /// The status marker, ringed.
   ///
-  /// `receiptStatusColor` returns a pale *background* tint -- it is designed to sit
-  /// behind dark text, which is how `ListItemTrailingStatus` and `ListItemColorBlock`
-  /// use it. Painted as a bare dot on white, OPEN (#FFFACD) lands near 1.1:1 and is
-  /// effectively invisible, so the ring is what makes the marker readable at every
-  /// status while staying quieter than a chip.
+  /// It takes the tone's `bar`, which in light is the pale *background* tint -- built
+  /// to sit behind dark text, which is how `ListItemTrailingStatus` and
+  /// `ListItemColorBlock` use it. Painted as a bare dot on white, OPEN (#FFFACD) lands
+  /// near 1.1:1 and is effectively invisible, so the ring is what makes the marker
+  /// readable at every status while staying quieter than a chip. (Dark's `bar` is the
+  /// solid label colour, since its translucent tint would vanish at this size.)
   Widget _buildStatusDot(
     ThemeData theme,
     api.ReceiptSummaryRow row, {
@@ -141,7 +143,7 @@ class ReceiptSummaryBar extends StatelessWidget {
       width: _dotSize,
       height: _dotSize,
       decoration: BoxDecoration(
-        color: receiptStatusColor(row.status),
+        color: receiptStatusColors(theme.appColors, row.status).bar,
         shape: BoxShape.circle,
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
@@ -336,10 +338,10 @@ class ReceiptSummaryBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+          border: Border.all(color: context.appColors.cardBorder),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: context.appColors.cardShadow,
               offset: const Offset(0, 1),
               blurRadius: 2,
             ),

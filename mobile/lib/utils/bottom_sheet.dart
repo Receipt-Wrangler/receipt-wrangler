@@ -34,13 +34,25 @@ showFullscreenBottomSheet(BuildContext context, Widget child, String label,
     builder: (BuildContext context) {
       return StatefulBuilder(builder:
           (BuildContext context, void Function(void Function()) setState) {
+        final colorScheme = Theme.of(context).colorScheme;
         return ScreenWrapper(
             bodyPadding: bodyPadding,
+            // The sheet's surface, so the body reads as one sheet in dark
+            // too (the scaffold's own default is the page canvas there).
+            backgroundColor: colorScheme.surface,
             appBarWidget: TopAppBar(
               titleText: label,
               actions: actions,
               hideAvatar: true,
-              surfaceTintColor: Colors.white,
+              // The sheet's surface rather than the page chrome the dark
+              // app bar theme names, so handle, bar and body read as one
+              // layer. Scrolled-under keeps M3's own `surfaceContainer`,
+              // which is exactly what light resolved to before.
+              backgroundColor: WidgetStateColor.resolveWith((states) =>
+                  states.contains(WidgetState.scrolledUnder)
+                      ? colorScheme.surfaceContainer
+                      : colorScheme.surface),
+              surfaceTintColor: colorScheme.surface,
             ),
             bottomSheetWidget: bodyFillsSheet ? null : bottomSheetWidget,
             bottomNavigationBarWidget:

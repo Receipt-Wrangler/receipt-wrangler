@@ -180,8 +180,9 @@ taps**: the first usually closed the menu, and the user had to reopen it and aim
 - A bare `Text` child also takes the menu's own text colour and padding, which is what the buttons had
   to restyle themselves to imitate.
 
-Pinned by `test/widgets/top_app_bar_avatar_menu_test.dart` (each entry, tapped at the row's far edge)
-and `integration_test/logout_test.dart`.
+Pinned by `test/widgets/top_app_bar_avatar_menu_test.dart` (each entry, tapped at the row's far edge,
+plus the order: User Profile, **Appearance**, Reports when permitted, Logout) and
+`integration_test/logout_test.dart`. Appearance is ungated; see "Appearance (System / Light / Dark)".
 
 The idle **child** is still swapped to `SizedBox.shrink()`: a permanently mounted
 `LinearProgressIndicator` animates forever and `pumpAndSettle` would never return (its default timeout
@@ -193,8 +194,10 @@ every screen's body on every network call. Pinned by
 
 ### Theme & color roles — every neutral role is spelled out on purpose
 
-The app's `ThemeData` lives in **`lib/theme/app_theme.dart`** (`buildAppTheme()`), extracted from
-`main.dart` so it can be asserted on and so a harness can render a screen exactly as the app does.
+The app's `ThemeData` lives in **`lib/theme/app_theme.dart`** (`buildAppTheme()` for light,
+`buildAppDarkTheme()` for dark), extracted from `main.dart` so it can be asserted on and so a harness
+can render a screen exactly as the app does. Everything below describes the light scheme; the dark
+one is under "Dark theme" at the end of this section.
 
 **`ColorScheme` silently falls back for any role it is not given, and in this scheme every fallback
 lands on pure black or pure white.** The getters are, verbatim from
@@ -305,8 +308,8 @@ and **nothing would fail to compile** -- `app_theme_test.dart` resolves all four
 reason. Focused is `accentBlueDark` at 2px rather than M3's `primary`, which is 2.38:1.
 
 **`BottomSubmitButton` is the app-wide bottom action bar** — the receipt form, Quick Scan, the
-multi-select picker and the receipt filter all mount it. It is a white bar with a hairline top
-border holding an inset 48px stadium `FilledButton`. Its total height is exported as
+multi-select picker and the receipt filter all mount it. It is a `surface` bar (white in light)
+with a hairline top border holding an inset 48px stadium `FilledButton`. Its total height is exported as
 `bottomSubmitBarHeight`, and `submitButtonSpacing` (`lib/constants/spacing.dart`) is **derived from
 it**: where the bar floats as a `Scaffold.bottomSheet` rather than a bottom bar, the scrollable
 above has to reserve at least that much or its last field sits underneath and cannot be scrolled
@@ -315,6 +318,111 @@ clear. Keep the two tied together rather than restating a number.
 A known rough edge left alone: Material's `Card` still renders its elevation-1 black shadow as a
 hard ring. It has exactly one call site in the app (`receipt_form.dart`'s add-shares card), so it
 was out of scope here; the filter's condition cards are hand-built containers instead.
+
+#### Dark theme
+
+`buildAppDarkTheme()` and `buildAppTheme()` share one `_buildTheme(scheme, tweaks, appColors)`.
+`_ThemeTweaks` carries the knobs that differ (toolbar icons, focus border, nav colours, sheet
+background, plus nullable ones for the canvas, app bar, raised surfaces and text). **The nullable
+knobs are null in light**, so light builds exactly the `ThemeData` it did before dark existed.
+`app_theme_test.dart`'s "light stays exactly as it was" group pins that, down to each replaced
+literal, so a dark-only tweak that leaks into light fails there.
+
+The dark `ColorScheme` writes **every** role, for the same fallback reason as light. It is the
+desktop dark palette (`desktop/src/styles.scss`), in four layers:
+
+| layer | value | roles / consumers |
+|---|---|---|
+| canvas | `#0B1120` | `scaffoldBackgroundColor`, `surfaceDim`, `surfaceContainerLowest` |
+| chrome | `#0F172A` | `surfaceContainer`: app bar, bottom nav |
+| card | `#1E293B` | `surface`, `surfaceContainerLow`, bottom sheets |
+| raised | `#334155` | `surfaceContainerHigh`: dialogs, snackbars, popup menus |
+
+Text is `#F8FAFC` / `#E2E8F0`, muted `#94A3B8`. Primary stays `#27B1FF`, but `onPrimary` is
+`#0F172A`, so filled buttons get dark labels in dark. Error is `#E88C8C`.
+
+- **`outline` is `#7E8DA1` (`borderSlate`), not the design's `#64748B`.** That is 2.18:1 on the
+  raised surface, under the 3:1 floor for a field border. `#7E8DA1` gives 3.06 on raised and 4.33
+  on a card, and it is already the light border.
+- **Error text is a step lighter than the error red: `#EEA9A9`**, through
+  `inputDecorationTheme.errorStyle` (`_ThemeTweaks.errorText`, null in light). The red `#E88C8C` is
+  4.22:1 on the raised surface, and a date picker's text entry puts "Invalid format" right there;
+  `#EEA9A9` is 5.37:1 on raised and 7.58:1 on a card. Borders and icons keep the red, which clears
+  their 3:1. Desktop's dark `mat-error` is the same value.
+  - **It has to be the app theme, not `datePickerTheme`.** `showDateRangePicker`'s text fields build
+    a plain `InputDecoration` and ignore `datePickerTheme.inputDecorationTheme`; both pickers do read
+    the app's. Pinned by `test/theme/date_picker_error_text_test.dart`, which opens each in text
+    entry and reads the rendered colour.
+  - The style is **colour only**, so it merges into M3's `bodySmall`. A field in error also takes it
+    for its floating label (`InputDecorator` copies `errorStyle.color` there).
+- **`ThemeData.primaryColor` is the *surface* in dark**, not the brand blue. Use
+  `colorScheme.primary`; every call site was moved.
+- **Dialog and snackbar `contentTextStyle` replace the defaults rather than merging**, so dark
+  restates `bodyMedium` with only the colour changed.
+- **The dark app bar's `surfaceTintColor` is transparent**, so scrolling does not wash the chrome blue.
+- **The full-screen sheet's app bar takes the sheet's own surface** (`TopAppBar.backgroundColor`, a
+  `WidgetStateColor` that falls back to `surfaceContainer` when content scrolls under). Otherwise
+  the chrome colour bands across the middle of the sheet. Light resolves to the same two colours it
+  always did. Pinned by `test/utils/fullscreen_bottom_sheet_colors_test.dart`.
+
+**App colours that are not M3 roles live in `ThemeExtension<AppColors>`**
+(`lib/theme/app_colors.dart`). It holds status tones, notice surfaces, card hairline and shadow, row
+dividers, history chips, total boxes, comment bubbles, the split icon and disabled fills. Read it
+with `context.appColors` or `theme.appColors`, which falls back to `AppColors.light` for a theme
+built without the extension. **`AppColors.light` equals the literals it replaced** (the
+`colors.dart` constants, `Colors.grey[200]`, `Colors.black.withValues(alpha: 0.06)` and so on).
+
+**In a widget, colour a surface from the scheme or `appColors`, never from `Colors.white` or a
+`colors.dart` constant**; those stay white in dark. Deliberately kept:
+- the red delete icons, snackbar colours and pie-chart slices
+- the QR scanner's camera overlay
+- avatar initials on their own colour
+- the report WebViews' white background (the report HTML is light-only)
+- `MaterialApp.router(color: Colors.white)`
+
+### Appearance (System / Light / Dark)
+
+The avatar menu's **Appearance** entry (key `avatar-menu-appearance`, ungated) pushes `/appearance`,
+which opens `AppearanceScreen` (`lib/appearance/screens/appearance_screen.dart`). The screen has a
+Theme card with Match system / Light / Dark, and a Preview card. It follows the design project's
+`MobileAppearance.dc.html`. **Client-only and device-local**: no API or `swagger.yml` change, and
+the choice never leaves the phone (desktop keeps its own in localStorage).
+
+- **`ThemeModeModel`** (`lib/models/theme_mode_model.dart`) holds the choice and is registered in
+  `buildApp()`. `MaterialApp.router` takes `theme`, `darkTheme` and `themeMode` through a
+  `Selector<ThemeModeModel, ThemeMode>`, so a change re-themes the app without rebuilding the
+  router. Both `ThemeData`s are built once, as `late final` fields.
+- **Stored under the shared_preferences key `themeMode`** as `system` / `light` / `dark`, the
+  `ThemeMode` names (`lib/service/theme_mode_preference.dart`). **A missing or unknown value reads
+  as `system`**, which is what the app did before the setting existed. The key is read in the
+  model's constructor, so `GlobalSharedPreferences` must be initialized first, as `main()` and the
+  e2e helpers already do.
+- **`setThemeMode` is optimistic.** It applies and notifies at once, then writes. A failed write
+  rethrows, and the screen catches the error into a snackbar. **Only a failure of the newest pick
+  rolls back, and it rolls back to the last choice the store confirmed** (`_saved`), never to the
+  mode shown before that pick, which may itself be pending or have failed. Each pick is numbered
+  (`_latest`) so a settling write knows whether a newer one exists. The first version guarded on
+  `_mode == mode` and restored `previous`: the guard matched a *newer* pick of the same mode
+  (Light → Dark, System, Dark with the first write failing ended on Light while storage held Dark),
+  and `previous` could be a pick that never saved. Pinned by the two "with every write still
+  pending" cases in `theme_mode_model_test.dart`.
+- **The options use `RadioGroup` + `RadioListTile`**, not the deprecated per-radio `groupValue`.
+  The whole row is the tap target, with the radio trailing.
+- **The preview is the real receipts-list row**, `ListItemLead` + `ListItemTrailingStatus` fed by
+  `receiptStatusColors`, not the design's thumbnail-and-chip mock. If the list's colours regress,
+  the preview shows it. It shows OPEN / RESOLVED / DECLINED, because "Needs Attention" overflows
+  the fixed 100px pill under the test font.
+- **`resetPersistedAppState()`** (`integration_test/helpers/login.dart`) also removes `themeMode`,
+  so a spec that chose Dark cannot leave the next spec in it.
+- **Tests:** `test/models/theme_mode_model_test.dart` (parsing, the shared_preferences round trip,
+  optimistic set and revert), `test/appearance/appearance_screen_test.dart` (the three options,
+  re-theming, whole-row taps, system following `platformBrightnessTestValue`, a failed save, the
+  preview's colours in both themes), and the avatar-menu tests. **E2E:**
+  `integration_test/appearance_test.dart`. It checks that Dark re-themes, persists `'dark'`,
+  survives a re-pump of `buildApp()`, and that Light comes back afterwards.
+- **Stills:** `tool/demo_capture/appearance_shot_test.dart` renders the login screen, the receipts
+  list (one receipt per status), the avatar menu, this screen and the Quick Scan sheet, each as a
+  light | dark pair. See "Recording a demo GIF" → Route 2.
 
 ### Permission-based UI gating
 
@@ -665,7 +773,7 @@ must not fail the template), and `test/models/report_split_ingest_test.dart` (th
 options survive the same round trip and are not invented when absent).
 
 Two consequences worth knowing. An unknown status deserializes to `empty`, which
-`receiptStatusLabel` / `receiptStatusColor` render as a blank neutral chip rather than crashing —
+`receiptStatusLabel` / `receiptStatusTone` render as a blank neutral chip rather than crashing —
 degraded, not broken. And on the **write** path `empty` serializes back to `""`, which
 `UpsertReceiptCommand.Validate` rejects with a 400 "Status is required": an old build editing a
 receipt whose status it cannot represent gets a visible error instead of silently downgrading it.
@@ -1242,26 +1350,35 @@ when changing them. **Demo:** `tool/quick-scan-keyboard.gif`, `tool/multi-select
 
 ### Receipt status presentation
 
-`receiptStatusLabel` / `receiptStatusColor` (`lib/utils/receipts.dart`) are the **single owner** of
-receipt-status presentation; `ReceiptListItem.getStatusText` / `getStatusColor` are thin delegates,
+`receiptStatusLabel` / `receiptStatusTone` (`lib/utils/receipts.dart`) are the **single owner** of
+receipt-status presentation; `ReceiptListItem.getStatusText` / `getStatusColors` are thin delegates,
 and `buildReceiptStatusDropDownMenuItems` (`lib/utils/forms.dart`) carries the same labels for the
 form dropdown — the two label lists must stay in sync.
 
-Every status is a **pale tint**, because `ListItemTrailingStatus` paints its label in the default
-dark `onBackground` and `ListItemColorBlock` sits beside dark text. The tints match the desktop chip
-(`desktop/CLAUDE.md` → "Receipt status colors"):
+**A status maps to a `StatusTone`, and the theme maps the tone to colours.**
+`receiptStatusColors(appColors, status)` returns that tone's `StatusToneColors` from
+`AppColors.tone()` (see "Theme & color roles" → "Dark theme"):
+- **`tint`** fills the `ListItemTrailingStatus` pill.
+- **`bar`** is the `ListItemLead` marker and the summary bar's dot.
+- **`label`** colours the pill's text. It is `null` in light, so the pill keeps the theme's default
+  text.
 
-| Status | Tint |
-|---|---|
-| `NEEDS_ATTENTION` | `warningAmber` `#FFE0B2` |
-| `DECLINED` | `errorRed` `#F2BFBF` — the red NEEDS_ATTENTION gave up |
-| `OPEN` | `#FFFACD` |
-| `RESOLVED` | `successGreen` |
-| `DRAFT` (and the fallback) | `neutralStatusGrey` |
+In light every tone is a **pale tint**, matching the desktop chip (`desktop/CLAUDE.md` → "Receipt
+status colors"), with `bar == tint`. In dark the tint is a low-alpha wash, and the bar and label are
+light, so the label reads on the wash. `ListItemTrailingStatus` blends the wash over the row's
+background (`backgroundColor`, default the scaffold) rather than painting it raw.
 
-**`errorRed` / `successGreen` are shared with the activity list**
-(`group_activity_list_item.dart`), where red still means a failed system task — so DECLINED reusing
-`errorRed` keeps both meanings intact, and changing either constant moves both surfaces.
+| Status | Tone | Light tint |
+|---|---|---|
+| `NEEDS_ATTENTION` | `attention` | `warningAmber` `#FFE0B2` |
+| `DECLINED` | `declined` | `errorRed` `#F2BFBF` — the red NEEDS_ATTENTION gave up |
+| `OPEN` | `open` | `#FFFACD` |
+| `RESOLVED` | `resolved` | `successGreen` |
+| `DRAFT` (and the fallback) | `neutral` | `neutralStatusGrey` |
+
+**The activity list shares the tones** (`group_activity_list_item.dart`): SUCCEEDED → `resolved`,
+FAILED → `declined`, anything else → `pending`. Red still means a failed system task, so DECLINED
+reusing it keeps both meanings intact, and changing a tone moves both surfaces.
 
 **Neither function throws on an unrecognized status.** Both used to end in
 `throw Exception("Unknown status: …")`, which was already reachable via `ReceiptStatus.empty` (the
@@ -1280,8 +1397,8 @@ here on degrades to a blank neutral chip rather than losing the whole receipts l
 `titleCaseStatusName` is split out because a `ReceiptStatus` the generated enum does not declare
 **cannot be constructed from a test** (the constructor is private to the openapi package), so the
 fallback rule is otherwise unpinnable. Tests:
-`test/utils/receipt_status_presentation_test.dart` (both maps, exhaustive over
-`ReceiptStatus.values`, plus the fallback rule); the mapping is deliberately **not** asserted through
+`test/utils/receipt_status_presentation_test.dart` (the label and tone maps, exhaustive over
+`ReceiptStatus.values`, the colours in both themes, plus the fallback rule); the mapping is deliberately **not** asserted through
 `ReceiptListItem`, whose trailing pill is a fixed 100px wide — "Needs Attention" reports a render
 overflow that has nothing to do with the mapping. **E2E:**
 `integration_test/receipt_status_lifecycle_test.dart` drives every status through the real API.
@@ -1897,11 +2014,11 @@ cross-client contract and `api/CLAUDE.md` for the wire one.
   `Card` is Material's elevated one, far heavier than this wants (see "Theme & color roles").
   Height is capped at 35% of the viewport with an inner vertical scroll, or five broken-out
   statuses on a short phone starve the `Expanded` list and overflow the `Column`.
-- **The status dot is RINGED, and that is not decoration.** `receiptStatusColor` returns a pale
-  *background* tint -- it is built to sit behind dark text, which is how `ListItemTrailingStatus`
-  and `ListItemColorBlock` use it. Painted as a bare dot on white, OPEN (`#FFFACD`) lands near
-  1.1:1 and is invisible; the 1px `outlineVariant` ring is what makes it read at every status while
-  staying quieter than a chip. The overall row takes an empty gutter of the same width, so every
+- **The status dot is RINGED, and that is not decoration.** It paints the status's `bar` colour
+  (`receiptStatusColors(...).bar`), which in light is the pale *background* tint, built to sit
+  behind dark text. Painted as a bare dot on white, OPEN (`#FFFACD`) lands near 1.1:1 and is
+  invisible; the 1px `outlineVariant` ring is what makes it read at every status while staying
+  quieter than a chip. In dark the `bar` is a solid light marker. The overall row takes an empty gutter of the same width, so every
   label starts on the same x.
 - **`_money` wraps `formatCurrency`**, which parses the wire string with `double.parse` and
   **throws**. From inside this bar that takes down the receipts screen, not just the block.
@@ -2206,6 +2323,18 @@ frames are captured inside a widget test and encoded to GIF in pure Dart.
   twice across a `debugDisable*` seam because they document *fixes*. A new control has no seam and
   nothing to compare against, so `writeGif` takes frames that each carry their own hold time (in
   1/100 s) instead of reading durations off `demoInsetRamp()`.
+- **`appearance_shot_test.dart` writes light | dark PNG pairs** for theme review:
+  `APPEARANCE_SHOT_DIR=<dir> flutter test tool/demo_capture/appearance_shot_test.dart` (default
+  `build/appearance-shots`). It hit three capture traps, each of which looks like a theme bug in
+  the still:
+  - **The test binding draws every elevation as a hard black ring** (`debugDisableShadows`), which
+    reads as a border on menus, sheets and cards. Set it to `false` for the capture and back to
+    `true` **before the test body returns**, since the binding checks it there and fails the test
+    otherwise.
+  - **`CupertinoButton` text renders as boxes.** Its text theme names the `CupertinoSystemText` and
+    `CupertinoSystemDisplay` families, which `loadDemoFonts` does not register.
+  - **`Image.memory` is blank until decoded for real.** Run `precacheImage` inside
+    `tester.runAsync`, then pump.
 - **`numColors: 128` is for flat UI art; a real screen may need 256.** `ListItemTrailingStatus`
   paints a `LinearGradient` in every receipt row, which a short palette bands into visible vertical
   stripes with dithering off. 256 (the GIF maximum) clears it, and also cleans up the antialiased

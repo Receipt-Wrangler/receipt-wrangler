@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:receipt_wrangler_mobile/models/loading_model.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/bottom_submit_button.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/theme/app_theme.dart';
 
 /// The bar is shared by the receipt form, Quick Scan, the multi-select picker
@@ -15,6 +16,7 @@ void main() {
     VoidCallback? onPressed,
     bool? disabled,
     String? buttonText,
+    ThemeData? theme,
   }) async {
     final loadingModel = LoadingModel();
 
@@ -22,7 +24,7 @@ void main() {
       ChangeNotifierProvider<LoadingModel>.value(
         value: loadingModel,
         child: MaterialApp(
-          theme: buildAppTheme(),
+          theme: theme ?? buildAppTheme(),
           home: Scaffold(
             bottomNavigationBar: BottomSubmitButton(
               key: buttonKey,
@@ -98,6 +100,31 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text("Apply Filter"), findsOneWidget);
     expect(buttonOf(tester).onPressed, isNotNull);
+  });
+
+  group("the spinner is drawn for the disabled fill it sits on", () {
+    Future<Color?> spinnerColor(WidgetTester tester, ThemeData theme) async {
+      final loadingModel = await pumpBar(tester, theme: theme);
+      loadingModel.setIsLoading(true);
+      await tester.pump();
+
+      return tester
+          .widget<CircularProgressIndicator>(
+              find.byType(CircularProgressIndicator))
+          .color;
+    }
+
+    testWidgets("white in light, as it always was", (tester) async {
+      expect(await spinnerColor(tester, buildAppTheme()),
+          const Color(0xFFFFFFFF));
+    });
+
+    testWidgets("muted slate in dark, not the near-black onPrimary",
+        (tester) async {
+      // onPrimary is #0F172A in dark: 1.72:1 on the #334155 disabled fill.
+      expect(await spinnerColor(tester, buildAppDarkTheme()),
+          AppColors.dark.onDisabledFill);
+    });
   });
 
   testWidgets("reserves exactly the height submitButtonSpacing clears",

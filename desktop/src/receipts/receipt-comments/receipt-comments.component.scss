@@ -1,7 +1,5 @@
-@use "../../variables.scss" as variables;
-
 .reply-button {
-  color: variables.$basic-gray !important;
+  color: var(--rw-slate-500) !important;
 }
 
 .content-margin {

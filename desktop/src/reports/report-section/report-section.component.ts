@@ -29,10 +29,10 @@ import { MatIcon } from "@angular/material/icon";
   styles: [
     `
       .report-section {
-        background: #fff;
-        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: var(--rw-surface);
+        border: 1px solid var(--rw-border);
         border-radius: 12px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        box-shadow: var(--rw-shadow-sm);
         padding: 15px 17px;
         margin-bottom: 13px;
       }
@@ -52,11 +52,15 @@ import { MatIcon } from "@angular/material/icon";
         justify-content: center;
         flex: none;
       }
+      /* Inline styles cannot @use the mode mixins; this is what mode.dark expands to. */
+      :host-context(.rw-dark) .report-section__icon {
+        background: var(--rw-tint-primary);
+      }
       .report-section__icon mat-icon {
         font-size: 18px;
         width: 18px;
         height: 18px;
-        color: #009efa;
+        color: var(--rw-primary-600);
       }
       .report-section__heading {
         flex: 1;
@@ -65,11 +69,11 @@ import { MatIcon } from "@angular/material/icon";
       .report-section__title {
         font-size: 13.5px;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--rw-fg-strong);
       }
       .report-section__subtitle {
         font-size: 11.5px;
-        color: #94a3b8;
+        color: var(--rw-slate-400);
       }
     `,
   ],

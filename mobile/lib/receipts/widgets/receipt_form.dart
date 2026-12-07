@@ -12,6 +12,7 @@ import 'package:receipt_wrangler_mobile/receipts/widgets/quick_actions_submit_bu
 import 'package:receipt_wrangler_mobile/receipts/widgets/receipt_item_list.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/amount_field.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/tag_select_field.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/utils/bottom_sheet.dart';
 import 'package:receipt_wrangler_mobile/utils/date.dart';
 import 'package:receipt_wrangler_mobile/utils/forms.dart';
@@ -370,10 +371,10 @@ class _ReceiptForm extends State<ReceiptForm> {
             builder: (context) => buildCustomFieldSelectionSheet(availableCustomFields),
           );
         },
-        icon: Icon(Icons.add, color: Theme.of(context).primaryColor),
+        icon: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
         label: Text(
           'Add Custom Field',
-          style: TextStyle(color: Theme.of(context).primaryColor),
+          style: TextStyle(color: Theme.of(context).colorScheme.primary),
         ),
       ),
     );
@@ -672,7 +673,7 @@ class _ReceiptForm extends State<ReceiptForm> {
       rowChildren.add(Row(
         children: [
           IconButton(
-            icon: Icon(Icons.add, color: Theme.of(context).primaryColor),
+            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
             onPressed: (isAddingShare || groupId == 0)
                 ? null
                 : () {
@@ -687,6 +688,11 @@ class _ReceiptForm extends State<ReceiptForm> {
                 "assets/icons/split.svg",
                 width: 24,
                 height: 24,
+                // The asset has no fill of its own, so it draws black.
+                colorFilter: switch (context.appColors.splitIcon) {
+                  null => null,
+                  final color => ColorFilter.mode(color, BlendMode.srcIn),
+                },
               ))
         ],
       ));
@@ -721,9 +727,12 @@ class _ReceiptForm extends State<ReceiptForm> {
 
   Widget buildAddSharesCard() {
     if (isAddingShare) {
+      final cardColor = Theme.of(context).colorScheme.surfaceContainerLow;
+
       return Card(
-        color: Colors.white,
-        surfaceTintColor: Colors.white,
+        color: cardColor,
+        // Matches the fill so elevation never tints the card blue.
+        surfaceTintColor: cardColor,
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Column(

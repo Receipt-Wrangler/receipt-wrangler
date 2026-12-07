@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/colors.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/receipt_history.dart';
 
 /// One field-level change: its label above the old value (red, struck through),
@@ -16,21 +17,23 @@ class ReceiptHistoryChangeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: slate100)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: appColors.rowDivider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             row.label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: slate500,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 4),
@@ -43,8 +46,8 @@ class ReceiptHistoryChangeRow extends StatelessWidget {
                 _Chip(
                   key: fromKey,
                   text: row.from!,
-                  surface: historyRemovedSurface,
-                  foreground: historyRemovedText,
+                  surface: appColors.historyRemovedSurface,
+                  foreground: appColors.historyRemovedText,
                   struckThrough: true,
                 ),
               if (row.arrow)
@@ -53,8 +56,8 @@ class ReceiptHistoryChangeRow extends StatelessWidget {
                 _Chip(
                   key: toKey,
                   text: row.to!,
-                  surface: historyAddedSurface,
-                  foreground: historyAddedText,
+                  surface: appColors.historyAddedSurface,
+                  foreground: appColors.historyAddedText,
                 ),
             ],
           ),

@@ -1,5 +1,6 @@
 @use "sass:map";
 @use "../../../variables.scss" as variables;
+@use "../../../theme/mode" as mode;
 
 // Every class is prefixed rw-history- on purpose: Bootstrap is a global
 // stylesheet here, and a bare .notice / .alert / .badge would pick up its rules.
@@ -8,7 +9,8 @@
 // moves to 700, as the design does.
 $link-color: #0079c0;
 // The design's pale red for the failure box and the "from" chip. The palette's
-// lightest red ($warn-palette 50) is too strong behind 13px text.
+// lightest red ($warn-palette 50) is too strong behind 13px text. In dark mode
+// the warn-50 token's dark stop takes over (see the dark blocks below).
 $failure-surface: #fdecec;
 
 :host {
@@ -35,7 +37,7 @@ $failure-surface: #fdecec;
   flex: 1;
   width: 2px;
   margin: 6px 0;
-  background: map.get(variables.$accent-palette, 200);
+  background: var(--rw-slate-200);
 }
 
 .rw-history-entry__body {
@@ -55,18 +57,18 @@ $failure-surface: #fdecec;
 
 .rw-history-entry__actor {
   font-size: 14px;
-  color: map.get(variables.$accent-palette, 900);
+  color: var(--rw-fg-strong);
 }
 
 .rw-history-entry__verb {
   font-size: 14px;
-  color: map.get(variables.$accent-palette, 700);
+  color: var(--rw-slate-700);
 }
 
 .rw-history-entry__time {
   margin-left: auto;
   font-size: 12px;
-  color: map.get(variables.$accent-palette, 500);
+  color: var(--rw-fg-muted);
 }
 
 .rw-history-entry__meta {
@@ -75,7 +77,7 @@ $failure-surface: #fdecec;
   gap: 6px;
   margin-top: 2px;
   font-size: 11px;
-  color: map.get(variables.$accent-palette, 400);
+  color: var(--rw-slate-400);
 }
 
 .rw-history-link {
@@ -89,13 +91,23 @@ $failure-surface: #fdecec;
   cursor: pointer;
 
   &:hover {
-    color: map.get(variables.$primary-palette, 700);
+    color: var(--rw-link-hover);
   }
 
   &:focus-visible {
-    outline: 2px solid map.get(variables.$primary-palette, 600);
+    outline: 2px solid var(--rw-primary-600);
     outline-offset: 2px;
     border-radius: variables.$border-radius-sm;
+  }
+
+  // $link-color has no token, so dark restates the link and, because this rule
+  // outranks the :hover above, its hover too.
+  @include mode.dark {
+    color: var(--rw-link);
+
+    &:hover {
+      color: var(--rw-link-hover);
+    }
   }
 }
 
@@ -117,8 +129,12 @@ $failure-surface: #fdecec;
 
 .rw-history-failed {
   background: $failure-surface;
-  color: map.get(variables.$warn-palette, 700);
+  color: var(--rw-warn-700);
   font-size: 13px;
+
+  @include mode.dark {
+    background: var(--rw-warn-50);
+  }
 }
 
 .rw-history-failed__icon {
@@ -129,8 +145,8 @@ $failure-surface: #fdecec;
 }
 
 .rw-history-notice {
-  background: rgba(map.get(variables.$primary-palette, 500), 0.08);
-  color: map.get(variables.$primary-palette, 800);
+  background: var(--rw-selected-bg);
+  color: var(--rw-primary-800);
   font-size: 12px;
 }
 
@@ -142,6 +158,7 @@ $failure-surface: #fdecec;
   font-size: 16px;
 }
 
+// Already a dark panel in light mode, so it keeps its literal colours in dark.
 .rw-history-json {
   max-height: 220px;
   margin: 8px 0 0;
@@ -160,7 +177,7 @@ $failure-surface: #fdecec;
 .rw-history-json-status {
   margin-top: 8px;
   font-size: 12px;
-  color: map.get(variables.$accent-palette, 500);
+  color: var(--rw-fg-muted);
 }
 
 .rw-history-changes {
@@ -180,7 +197,7 @@ $failure-surface: #fdecec;
 }
 
 .rw-history-change__label {
-  color: map.get(variables.$accent-palette, 500);
+  color: var(--rw-fg-muted);
   overflow-wrap: anywhere;
 }
 
@@ -200,14 +217,20 @@ $failure-surface: #fdecec;
 
 .rw-history-chip--from {
   background: $failure-surface;
-  color: map.get(variables.$warn-palette, 700);
+  color: var(--rw-warn-700);
   text-decoration: line-through;
   text-decoration-color: rgba(map.get(variables.$warn-palette, 700), 0.5);
+
+  // The strike at half the dark label colour (warn-700's dark stop, #f2bfbf).
+  @include mode.dark {
+    background: var(--rw-warn-50);
+    text-decoration-color: rgba(242, 191, 191, 0.5);
+  }
 }
 
 .rw-history-chip--to {
-  background: map.get(variables.$success-palette, 50);
-  color: map.get(variables.$success-palette, 900);
+  background: var(--rw-success-50);
+  color: var(--rw-success-900);
   // <ins> underlines by default; the green fill already says "added".
   text-decoration: none;
 }
@@ -216,7 +239,7 @@ $failure-surface: #fdecec;
   width: 14px;
   height: 14px;
   font-size: 14px;
-  color: map.get(variables.$accent-palette, 400);
+  color: var(--rw-slate-400);
 }
 
 // Lines up under the values column: the 112px label column plus the 10px gap.

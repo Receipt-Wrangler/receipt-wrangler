@@ -1,3 +1,5 @@
+@use "../../theme/mode" as mode;
+
 .danger-zone {
   margin-top: 1.5rem;
   padding: 1rem;
@@ -7,6 +9,12 @@
 
   strong {
     color: var(--bs-danger);
+
+    // Bootstrap keeps --bs-danger in its dark theme, which is too dark for text
+    // on a slate card.
+    @include mode.dark {
+      color: var(--rw-error);
+    }
   }
 
   p {

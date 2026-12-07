@@ -10,6 +10,7 @@ import { withNgxsReduxDevtoolsPlugin } from "@ngxs/devtools-plugin";
 import { withNgxsStoragePlugin } from "@ngxs/storage-plugin";
 import { provideStore } from "@ngxs/store";
 import { AppInitService, initAppData } from "src/services";
+import { ThemeService } from "../services/theme.service";
 import { httpInterceptor } from "../interceptors/http-interceptor";
 import { MatIconRegistry } from "@angular/material/icon";
 import { MatSnackBarModule } from "@angular/material/snack-bar";
@@ -111,6 +112,10 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const initializerFn = (initAppData)(inject(AppInitService));
       return initializerFn();
+    }),
+    // Starts applying the Appearance choice; index.html's inline script covered the first paint.
+    provideAppInitializer(() => {
+      inject(ThemeService);
     }),
     provideStore(
       ngxsStates,

@@ -1,12 +1,13 @@
 @use "sass:map";
 @use "../../variables.scss" as variables;
+@use "../../theme/mode";
 
 app-sidebar {
   height: 100%;
 
   .drawer-content {
     max-width: 100%;
-    background-color: #f8fafc;
+    background-color: var(--rw-bg);
   }
 
   // Opt-in full-height frame: turns the content area into a bounded flex column so
@@ -25,9 +26,13 @@ app-sidebar {
   }
 
   .drawer-container {
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    background: linear-gradient(180deg, var(--rw-chrome) 0%, var(--rw-bg) 100%);
     border-right: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: variables.$shadow-sm;
+    box-shadow: var(--rw-shadow-sm);
+
+    @include mode.dark-global {
+      border-right-color: #1e293b;
+    }
   }
 
   .cursor-pointer {
@@ -38,8 +43,8 @@ app-sidebar {
     transform: rotate(45deg) !important;
     border-radius: variables.$border-radius-xl !important;
     background-color: map.get(variables.$primary-palette, 500) !important;
-    color: white !important;
-    box-shadow: variables.$shadow-lg !important;
+    color: var(--rw-on-primary) !important;
+    box-shadow: var(--rw-shadow-lg) !important;
 
     .mat-mdc-button-persistent-ripple {
       border-radius: variables.$border-radius-lg !important;
@@ -48,18 +53,18 @@ app-sidebar {
 
   .add-button {
     background: linear-gradient(135deg, map.get(variables.$primary-palette, 500) 0%, map.get(variables.$primary-palette, 600) 100%);
-    color: white;
+    color: var(--rw-on-primary);
     height: 56px;
     width: 56px;
     z-index: 1;
     border-radius: variables.$border-radius-xl !important;
-    box-shadow: variables.$shadow-lg !important;
+    box-shadow: var(--rw-shadow-lg) !important;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     will-change: transform, box-shadow;
     
     &:hover {
       transform: scale(1.05);
-      box-shadow: variables.$shadow-xl !important;
+      box-shadow: var(--rw-shadow-xl) !important;
     }
   }
 
@@ -96,10 +101,15 @@ app-sidebar {
     border: 1px solid rgba(0, 0, 0, 0.08);
     border-bottom-left-radius: variables.$border-radius-xl;
     border-bottom-right-radius: variables.$border-radius-xl;
-    box-shadow: variables.$shadow-md;
+    box-shadow: var(--rw-shadow-md);
     padding: variables.$spacing-sm 0;
     transform-origin: top center;
     will-change: transform, opacity;
+
+    @include mode.dark-global {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-color: rgba(148, 163, 184, 0.16);
+    }
   }
 
   .add-button-close {
@@ -147,7 +157,7 @@ app-sidebar {
   }
 
   .add-sub-button {
-    color: variables.$basic-gray;
+    color: var(--rw-slate-500);
     border-radius: variables.$border-radius-lg !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     margin: variables.$spacing-xs;
@@ -155,8 +165,8 @@ app-sidebar {
     backface-visibility: hidden;
     
     &:hover {
-      background-color: map.get(variables.$primary-palette, 50);
-      color: map.get(variables.$primary-palette, 600);
+      background-color: var(--rw-primary-50);
+      color: var(--rw-primary-600);
       transform: translateY(-1px);
     }
   }
@@ -210,8 +220,8 @@ app-sidebar {
   }
 
   .active-sub-button {
-    color: map.get(variables.$primary-palette, 600) !important;
-    background-color: map.get(variables.$primary-palette, 100) !important;
+    color: var(--rw-primary-600) !important;
+    background-color: var(--rw-primary-100) !important;
   }
 
   @keyframes active-dot-active {
@@ -254,7 +264,7 @@ app-sidebar {
     height: 20px;
     background: linear-gradient(135deg, map.get(variables.$primary-palette, 500) 0%, map.get(variables.$primary-palette, 600) 100%);
     border-radius: 0 4px 4px 0;
-    box-shadow: variables.$shadow-lg;
+    box-shadow: var(--rw-shadow-lg);
     transition: all 0.3s ease-in-out;
     opacity: 0;
     transform: scaleY(0);
@@ -274,8 +284,13 @@ app-sidebar {
 
     // Selected group gets subtle background
     &:has(.active-group) {
-      background-color: rgba(map.get(variables.$primary-palette, 500), 0.08);
-      box-shadow: variables.$shadow-sm;
+      background-color: var(--rw-selected-bg);
+      box-shadow: var(--rw-shadow-sm);
+
+      // A shadow is lost on the dark rail; a thin brand ring marks the selection instead.
+      @include mode.dark-global {
+        box-shadow: inset 0 0 0 1px rgba(39, 177, 255, 0.28);
+      }
     }
   }
 
@@ -293,5 +308,76 @@ app-sidebar {
     animation-name: active-dot-active !important;
     animation-duration: 0.3s;
     animation-fill-mode: forwards;
+  }
+}
+
+// The avatar menu renders in the CDK overlay, outside `app-sidebar`, so these rules are top level
+// (this stylesheet is ViewEncapsulation.None). `rw-account-menu` is the `mat-menu`'s panel class.
+.rw-account-menu {
+  .rw-appearance {
+    padding: 6px 16px 12px;
+  }
+
+  .rw-appearance__label {
+    margin-bottom: variables.$spacing-sm;
+    color: var(--rw-slate-600);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rw-appearance__segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    min-width: 236px;
+    padding: 3px;
+    border: 1px solid var(--rw-border-input);
+    border-radius: variables.$border-radius-lg;
+    background-color: var(--rw-input-bg);
+  }
+
+  // A `mat-menu-item`, so the menu's arrow keys and focus handling reach it. Material's item rules
+  // read these variables, so setting them here restyles the item without out-ranking its selectors;
+  // its hover and focus state layers still paint `background-color` underneath.
+  .rw-appearance__segment {
+    --mat-menu-item-label-text-color: var(--rw-slate-600);
+    --mat-menu-item-icon-color: currentColor;
+    --mat-menu-item-label-text-size: 13px;
+    --mat-menu-item-label-text-weight: 500;
+    --mat-menu-item-icon-size: 16px;
+    --mat-menu-item-spacing: 5px;
+    --mat-menu-item-with-icon-leading-spacing: 4px;
+    --mat-menu-item-with-icon-trailing-spacing: 4px;
+
+    justify-content: center;
+    min-height: 36px;
+    height: 36px;
+    border-radius: variables.$border-radius-md;
+
+    .mat-icon {
+      font-size: 16px;
+    }
+
+    .mat-mdc-menu-item-text {
+      flex: 0 1 auto;
+      white-space: nowrap;
+    }
+  }
+
+  // `background-image`, not `background-color`, so the hover / keyboard-focus state layer still shows.
+  // The label is a step darker than --rw-on-selected: at 13px it needs 4.5:1 on the blue tint
+  // (4.6:1 in light; in dark the stop is the same #85d2ff as --rw-on-selected).
+  .rw-appearance__segment--selected {
+    --mat-menu-item-label-text-color: var(--rw-primary-800);
+    --mat-menu-item-label-text-weight: 600;
+
+    background-image: linear-gradient(var(--rw-selected-bg), var(--rw-selected-bg));
+    box-shadow: inset 0 0 0 1px rgba(39, 177, 255, 0.4);
+  }
+
+  .rw-appearance + .mat-divider {
+    margin-bottom: variables.$spacing-sm;
   }
 }

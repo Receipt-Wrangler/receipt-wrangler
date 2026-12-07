@@ -61,6 +61,10 @@ Widget pumpReceiptEntryApp({
   /// is just noise across a recorded screenshot. Defaults to the framework's
   /// own behaviour so no existing test changes.
   bool showDebugBanner = true,
+  /// The app theme, for the demo harnesses in `tool/demo_capture/` that render
+  /// a screen as the app does. Null keeps Material's default, so no existing
+  /// test changes.
+  ThemeData? theme,
 }) {
   return MultiProvider(
     providers: [
@@ -87,6 +91,7 @@ Widget pumpReceiptEntryApp({
     child: MaterialApp.router(
       routerConfig: router,
       debugShowCheckedModeBanner: showDebugBanner,
+      theme: theme,
     ),
   );
 }

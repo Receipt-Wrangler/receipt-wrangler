@@ -13,7 +13,7 @@
     align-items: center;
     gap: variables.$spacing-sm;
     margin-bottom: variables.$spacing-md;
-    color: #64748b;
+    color: var(--rw-fg-muted);
     font-size: 0.85rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -24,7 +24,7 @@
       content: "";
       flex: 1;
       height: 1px;
-      background: #e2e8f0;
+      background: var(--rw-slate-200);
     }
   }
 
@@ -32,8 +32,9 @@
     width: 180px;
     height: 180px;
     border-radius: variables.$border-radius-xl;
-    border: 2px solid #e2e8f0;
+    border: 2px solid var(--rw-slate-200);
     padding: variables.$spacing-xs;
+    // White in both modes: a scanner needs the light quiet zone around the code.
     background: white;
   }
 
@@ -41,6 +42,6 @@
     margin-top: variables.$spacing-sm;
     margin-bottom: 0;
     font-size: 0.85rem;
-    color: #64748b;
+    color: var(--rw-fg-muted);
   }
 }

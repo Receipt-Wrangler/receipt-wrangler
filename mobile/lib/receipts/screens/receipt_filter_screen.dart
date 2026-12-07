@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:receipt_wrangler_mobile/constants/colors.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
@@ -118,7 +117,7 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
     return ScreenWrapper(
       // A slate canvas is what makes the white condition cards read as raised
       // rather than as outlined boxes on the same sheet of paper.
-      backgroundColor: slate50,
+      backgroundColor: Theme.of(context).colorScheme.surfaceDim,
       appBarWidget: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
@@ -150,12 +149,14 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (activeFields.isEmpty)
-              const Padding(
-                key: ValueKey("receipt-filter-empty"),
-                padding: EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+              Padding(
+                key: const ValueKey("receipt-filter-empty"),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
                 child: Text("No conditions yet — everything is showing.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: slate500)),
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
               )
             else ...[
               Padding(
@@ -165,11 +166,11 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
                   activeFields.length == 1
                       ? "1 CONDITION"
                       : "${activeFields.length} CONDITIONS",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.72,
-                    color: slate500,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -206,9 +207,10 @@ class _AddFilterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The app's normal blue, not the darker accent: `receipt_form.dart` colours
-    // its add icons `primaryColor` and M3 gives every text / outlined button
+    // its add icons `colorScheme.primary` and M3 gives every text / outlined button
     // label `colorScheme.primary`, so this is the convention already in place.
-    final accent = Theme.of(context).colorScheme.primary;
+    final colorScheme = Theme.of(context).colorScheme;
+    final accent = colorScheme.primary;
 
     return SizedBox(
       height: 52,
@@ -218,8 +220,8 @@ class _AddFilterButton extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
-            painter: const _DashedBorderPainter(
-              color: borderSlate,
+            painter: _DashedBorderPainter(
+              color: colorScheme.outline,
               radius: 14,
               strokeWidth: 1.5,
               dash: 6,

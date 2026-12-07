@@ -1,3 +1,5 @@
+@use "../../theme/mode";
+
 .pie-chart-ui-container {
   position: relative;
 }
@@ -8,4 +10,9 @@
   align-items: center;
   height: 100%;
   color: var(--bs-secondary);
+
+  // `--bs-secondary` is a theme colour Bootstrap does not change for dark (#6c757d, ~3:1 there).
+  @include mode.dark {
+    color: var(--rw-fg-muted);
+  }
 }

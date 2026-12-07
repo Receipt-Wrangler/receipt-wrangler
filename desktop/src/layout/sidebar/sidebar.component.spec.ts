@@ -10,6 +10,7 @@ import { Router } from "@angular/router";
 import { RouterTestingModule } from "@angular/router/testing";
 import { NgxsModule, Store } from "@ngxs/store";
 import { LayoutState } from "src/store/layout.state";
+import { SetThemeMode } from "src/store/layout.state.actions";
 import { ApiModule, Permission } from "../../open-api";
 import { AuthState, FeatureConfigState, GroupState, SetSelectedGroupId } from "../../store";
 import { SetAuthState, SetPermissions } from "../../store/auth.state.actions";
@@ -40,6 +41,14 @@ describe("SidebarComponent", () => {
 
   const queryTestId = (id: string) =>
     fixture.debugElement.query(By.css(`[data-testid="${id}"]`));
+
+  const menuTrigger = () =>
+    fixture.debugElement.query(By.directive(MatMenuTrigger)).injector.get(MatMenuTrigger);
+
+  const appearanceSegment = (mode: string) =>
+    overlayContainer
+      .getContainerElement()
+      .querySelector<HTMLButtonElement>(`[data-testid="appearance-${mode}"]`);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -125,6 +134,67 @@ describe("SidebarComponent", () => {
     await openMenu();
 
     expect(menuText()).toContain("User Settings");
+  });
+
+  describe("Appearance", () => {
+    const modes = ["system", "light", "dark"];
+
+    it("offers System, Light and Dark as radio items without any permission", async () => {
+      login();
+      store.dispatch(new SetPermissions([], {}));
+      await openMenu();
+
+      const group = overlayContainer
+        .getContainerElement()
+        .querySelector('[role="group"][aria-labelledby="rw-appearance-label"]');
+      expect(group?.textContent).toContain("Appearance");
+      for (const mode of modes) {
+        const segment = appearanceSegment(mode);
+        expect(segment).toBeTruthy();
+        expect(segment!.getAttribute("role")).toBe("menuitemradio");
+      }
+      expect(appearanceSegment("system")!.textContent).toContain("System");
+      expect(appearanceSegment("light")!.textContent).toContain("Light");
+      expect(appearanceSegment("dark")!.textContent).toContain("Dark");
+    });
+
+    it("checks the stored mode, System by default", async () => {
+      login();
+      await openMenu();
+
+      expect(modes.map((mode) => appearanceSegment(mode)!.getAttribute("aria-checked"))).toEqual([
+        "true",
+        "false",
+        "false",
+      ]);
+    });
+
+    it("stores the picked mode and keeps the menu open", async () => {
+      login();
+      await openMenu();
+
+      appearanceSegment("dark")!.click();
+      await fixture.whenStable();
+
+      expect(store.selectSnapshot(LayoutState.themeMode)).toBe("dark");
+      expect(menuTrigger().menuOpen).toBe(true);
+      expect(appearanceSegment("dark")!.getAttribute("aria-checked")).toBe("true");
+      expect(appearanceSegment("system")!.getAttribute("aria-checked")).toBe("false");
+      expect(
+        appearanceSegment("dark")!.classList.contains("rw-appearance__segment--selected")
+      ).toBe(true);
+    });
+
+    it("follows a mode changed elsewhere", async () => {
+      login();
+      await openMenu();
+
+      store.dispatch(new SetThemeMode("light"));
+      await fixture.whenStable();
+
+      expect(appearanceSegment("light")!.getAttribute("aria-checked")).toBe("true");
+      expect(appearanceSegment("system")!.getAttribute("aria-checked")).toBe("false");
+    });
   });
 
   it("gates the Add Receipt FAB on the selected group's create permission", async () => {

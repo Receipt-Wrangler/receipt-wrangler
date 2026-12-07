@@ -1,0 +1,55 @@
+// Dark-mode selector mixins. They emit nothing on their own; each wraps its @content in the
+// selector that only matches while `<html>` carries `rw-dark` (see ThemeService).
+//
+// Pick by where the rule lives:
+//
+// - A component stylesheet with the default (emulated) encapsulation, nested inside a selector:
+//     .card { background: #fff; @include mode.dark { background: #1e293b; } }
+//   -> `:host-context(.rw-dark) .card`, which Angular rewrites to match the dark ancestor.
+//   This also works inside a DIALOG component's own stylesheet: the dialog's host sits in the
+//   overlay container, which is still under `<html>`.
+//
+// - The same, for a rule on the component's own host element (`:host { ... }`). `dark` cannot be
+//   nested inside `:host` (it would produce `:host-context(...) :host`), so use this at top level:
+//     @include mode.dark-host { border-color: #334155; }
+//
+// - Global styles (styles.scss) and `ViewEncapsulation.None` components:
+//     .rw-account-menu { @include mode.dark-global { background: #334155; } }
+//   -> `html.rw-dark .rw-account-menu`.
+//   NOT in an emulated component: Angular scopes every compound selector, `html` included, so it
+//   compiles to `html.rw-dark[_ngcontent-x] .rw-account-menu[_ngcontent-x]`, which never matches.
+//
+// - An emulated component's rule for an element ITS TEMPLATE renders into a CDK overlay (a
+//   `mat-menu` panel, a `cdkConnectedOverlay`, a select's `panelClass`). `dark` cannot reach it
+//   (the overlay is not inside the host) and `dark-global` is scoped away, so this escapes the
+//   encapsulation with `::ng-deep`:
+//     .notifications-panel { @include mode.dark-overlay { background: #334155; } }
+//   -> `html.rw-dark .notifications-panel`, UNSCOPED. Give the target a class unique to the
+//   component, or it restyles every element of that class in dark mode.
+//
+// Prefer a `var(--rw-*)` token (src/theme/_tokens.scss) over a dark override whenever one plays
+// the same role: a token needs no second rule and cannot drift out of step with light mode.
+
+@mixin dark {
+  :host-context(.rw-dark) & {
+    @content;
+  }
+}
+
+@mixin dark-host {
+  :host-context(.rw-dark) {
+    @content;
+  }
+}
+
+@mixin dark-global {
+  html.rw-dark & {
+    @content;
+  }
+}
+
+@mixin dark-overlay {
+  ::ng-deep html.rw-dark & {
+    @content;
+  }
+}

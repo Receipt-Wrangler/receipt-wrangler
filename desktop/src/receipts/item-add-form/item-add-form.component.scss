@@ -1,4 +1,4 @@
-@use "../../variables.scss" as variables;
+@use "../../theme/mode" as mode;
 
 app-item-add-form {
   // Inline Add Form
@@ -29,6 +29,12 @@ app-item-add-form {
       border: 1px solid #dee2e6;
       border-radius: 8px;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
+      // A notice on the card, so the raised slate step.
+      @include mode.dark-global {
+        background: var(--rw-surface-raised);
+        border-color: var(--rw-border);
+      }
       
       .legend-title {
         display: flex;
@@ -39,6 +45,10 @@ app-item-add-form {
         font-size: 0.9rem;
         font-weight: 600;
         color: #495057;
+
+        @include mode.dark-global {
+          color: var(--rw-fg);
+        }
         
         .legend-icon {
           font-size: 1rem;
@@ -67,6 +77,12 @@ app-item-add-form {
             border: 1px solid #ccc;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
             transition: all 0.2s ease;
+
+            @include mode.dark-global {
+              background: var(--rw-input-bg);
+              color: var(--rw-link);
+              border-color: var(--rw-border-input);
+            }
             
             &:hover {
               transform: translateY(-1px);
@@ -79,6 +95,10 @@ app-item-add-form {
             font-size: 0.85rem;
             font-weight: 500;
             white-space: nowrap;
+
+            @include mode.dark-global {
+              color: var(--rw-fg);
+            }
           }
         }
       }

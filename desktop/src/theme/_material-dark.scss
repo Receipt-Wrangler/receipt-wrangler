@@ -1,0 +1,154 @@
+// The Angular Material half of dark mode. Emits nothing outside `html.rw-dark`, so the light theme
+// (`all-component-themes` in styles.scss) is untouched.
+//
+// It stays on M2: `m2-define-dark-theme` + `all-component-colors`, the dark twin of the light theme.
+// Material's M2 dark theme is grey; every M2 component token is derived from the theme's internal
+// `_mat-system` map, so recolouring that map to the app's slate surfaces recolours every component
+// at once. The few components whose container should sit on a different surface than `surface`
+// (the design's "raised" overlays) get explicit `*-overrides`, each of which validates its token
+// names and fails the build on a typo.
+//
+// Hex only, never `var(--rw-*)`: these values pass through Material's Sass colour handling.
+// The values are the dark column of src/theme/_tokens.scss; keep the two in step.
+
+@use "sass:map";
+@use "@angular/material" as mat;
+@use "../variables.scss" as variables;
+
+$_slate-system: (
+  // The page canvas (app background, drawer content).
+  background: #0b1120,
+  on-background: #f8fafc,
+  // Cards, tables, paginators, expansion panels.
+  surface: #1e293b,
+  // The filled form field's container: the design's input well.
+  surface-variant: #0f172a,
+  surface-container: #0f172a,
+  surface-container-high: #334155,
+  surface-container-highest: #334155,
+  on-surface: #f8fafc,
+  on-surface-variant: #94a3b8,
+  // Dividers and table row lines (--rw-divider) ...
+  outline: #334155,
+  // ... and the outlined form field's border (--rw-border-input, 3:1 on the well).
+  outline-variant: #64748b,
+  // Tooltips, snackbars, the slider's value label.
+  inverse-surface: #334155,
+  inverse-on-surface: #f8fafc,
+  // Text and icons on the brand blue (--rw-on-primary).
+  on-primary: #0f172a,
+  // Error borders, carets and icons (--rw-error). M2 otherwise keeps the warn palette's #d63333,
+  // which is 3.1:1 on a card and 2.2:1 in a dialog.
+  error: #e88c8c,
+);
+
+// Error TEXT is a step lighter than the error border: #e88c8c is 4.22:1 on the raised surface, where
+// dialogs put their fields, and #eea9a9 is 5.37:1 there and 7.58:1 on a card. The mobile dark theme
+// uses the same value for its error text (`errorStyle`).
+$_error-text: #eea9a9;
+
+// Slate 400 rather than 500 as the accent's default, so `color="accent"` icon buttons (the header
+// nav, the sidebar's speed dial) read as the design's #94a3b8 on the dark chrome.
+$_base: mat.m2-define-dark-theme(
+  (
+    color: (
+      primary: mat.m2-define-palette(variables.$primary-palette),
+      accent: mat.m2-define-palette(variables.$accent-palette, 400),
+      warn: mat.m2-define-palette(variables.$warn-palette),
+    ),
+  )
+);
+
+$_theme: map.set($_base, _mat-system, map.merge(map.get($_base, _mat-system), $_slate-system));
+
+// The design's "raised" surface for anything that floats over the page.
+$_raised: #334155;
+
+@mixin theme {
+  html.rw-dark {
+    @include mat.all-component-colors($_theme);
+
+    // The `--mat-sys-*` roles the app's own stylesheets read as `var(--mat-sys-*, <light fallback>)`
+    // (auth-form, user-profile, the OIDC provider form and table, and `mat.app-background`). Light
+    // never defines them, so those fallbacks apply there; dark defines exactly these.
+    //
+    // Deliberately NOT `mat.m2-theme`, which would define all of them: it also emits
+    // `.mat-mdc-icon-button { color: var(--mat-icon-button-icon-color) }` at a specificity that
+    // beats any component's own `color` on an icon button, so a coloured toggle would lose its
+    // colour in dark only.
+    --mat-sys-background: #{map.get($_slate-system, background)};
+    --mat-sys-on-background: #{map.get($_slate-system, on-background)};
+    --mat-sys-surface-variant: #{map.get($_slate-system, surface-variant)};
+    --mat-sys-on-surface-variant: #{map.get($_slate-system, on-surface-variant)};
+    --mat-sys-outline-variant: #334155;
+    --mat-sys-error: #e88c8c;
+
+    // Material's icon button falls back to `--mat-sys-on-surface-variant` when its colour token is
+    // `inherit` (M2's value), so defining that role above would turn every plain icon button slate
+    // in dark while light lets it inherit. Undefine it on icon buttons to keep light's behaviour.
+    .mat-mdc-icon-button {
+      --mat-sys-on-surface-variant: initial;
+    }
+
+    @include mat.menu-overrides(
+      (
+        container-color: $_raised,
+        divider-color: #475569,
+      )
+    );
+    @include mat.dialog-overrides(
+      (
+        container-color: $_raised,
+        // Muted #94a3b8 is only 4.04:1 on the raised surface; body copy needs 4.5.
+        supporting-text-color: #cbd5e1,
+      )
+    );
+    @include mat.select-overrides(
+      (
+        panel-background-color: $_raised,
+      )
+    );
+    @include mat.autocomplete-overrides(
+      (
+        background-color: $_raised,
+      )
+    );
+    @include mat.datepicker-overrides(
+      (
+        calendar-container-background-color: $_raised,
+        calendar-header-divider-color: #475569,
+      )
+    );
+    @include mat.sidenav-overrides(
+      (
+        container-background-color: #0f172a,
+        container-divider-color: #1e293b,
+        content-background-color: #0b1120,
+      )
+    );
+    @include mat.snack-bar-overrides(
+      (
+        button-color: #5dc4ff,
+      )
+    );
+    // The message under a field, and the field's label while it is in error, are text.
+    @include mat.form-field-overrides(
+      (
+        error-text-color: $_error-text,
+        filled-error-label-text-color: $_error-text,
+        filled-error-hover-label-text-color: $_error-text,
+        filled-error-focus-label-text-color: $_error-text,
+        outlined-error-label-text-color: $_error-text,
+        outlined-error-hover-label-text-color: $_error-text,
+        outlined-error-focus-label-text-color: $_error-text,
+      )
+    );
+    // One step above the raised surface, so a tooltip over a dialog still stands out. Matches
+    // the `.mat-mdc-tooltip` rule in styles.scss.
+    @include mat.tooltip-overrides(
+      (
+        container-color: #475569,
+      )
+    );
+  }
+}

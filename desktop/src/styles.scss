@@ -2,6 +2,9 @@
 @use "sass:map";
 @use "@angular/material" as mat;
 @use "./variables.scss" as variables;
+@use "./theme/tokens";
+@use "./theme/material-dark";
+@use "./theme/mode";
 @use "./animations/fade";
 @use "material-icons/iconfont/filled.css";
 @use "material-icons/iconfont/outlined.css";
@@ -38,6 +41,7 @@ $my-theme: mat.m2-define-light-theme(
 );
 
 @include mat.all-component-themes($my-theme);
+@include material-dark.theme();
 
 .mat-typography {
   font-family: $font-family !important;
@@ -51,8 +55,8 @@ body {
 
 body {
   margin: 0;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--rw-bg);
+  color: var(--rw-fg);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -92,61 +96,66 @@ body {
 hr {
   color: variables.$mat-drawer-background-color;
   width: 100%;
+
+  // As faint against the dark chrome as the light one is against white.
+  @include mode.dark-global {
+    color: #475569;
+  }
 }
 
 // Modern Material Design component styling
 .mat-mdc-card {
-  box-shadow: variables.$shadow-md !important;
+  box-shadow: var(--rw-shadow-md) !important;
   border-radius: variables.$border-radius-lg !important;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  background-color: #ffffff;
+  border: 1px solid var(--rw-border);
+  background-color: var(--rw-surface);
   transition: all 0.2s ease-in-out;
   
   &:hover {
-    box-shadow: variables.$shadow-lg !important;
+    box-shadow: var(--rw-shadow-lg) !important;
     transform: translateY(-1px);
   }
 }
 
 .mat-mdc-raised-button {
-  box-shadow: variables.$shadow-sm !important;
+  box-shadow: var(--rw-shadow-sm) !important;
   border-radius: variables.$border-radius-md !important;
   font-weight: 500;
   transition: all 0.2s ease-in-out;
   
   &:hover {
-    box-shadow: variables.$shadow-md !important;
+    box-shadow: var(--rw-shadow-md) !important;
     transform: translateY(-1px);
   }
 }
 
 .mat-mdc-dialog-container .mdc-dialog__surface {
-  box-shadow: variables.$shadow-xl !important;
+  box-shadow: var(--rw-shadow-xl) !important;
   border-radius: variables.$border-radius-xl !important;
 }
 
 .mat-datepicker-content {
-  box-shadow: variables.$shadow-lg !important;
+  box-shadow: var(--rw-shadow-lg) !important;
   border-radius: variables.$border-radius-lg !important;
 }
 
 .mdc-switch__shadow {
-  box-shadow: variables.$shadow-sm !important;
+  box-shadow: var(--rw-shadow-sm) !important;
 }
 
 
 .mat-mdc-fab {
-  box-shadow: variables.$shadow-lg !important;
+  box-shadow: var(--rw-shadow-lg) !important;
   transition: all 0.2s ease-in-out;
   
   &:hover {
-    box-shadow: variables.$shadow-xl !important;
+    box-shadow: var(--rw-shadow-xl) !important;
     transform: scale(1.05);
   }
 }
 
 .mat-mdc-raised-button.mat-primary {
-  color: white !important;
+  color: var(--rw-on-primary) !important;
 }
 
 .json-string {
@@ -158,7 +167,7 @@ h1, h2, h3, h4, h5, h6 {
   margin: 0 !important;
   font-weight: 600;
   letter-spacing: -0.025em;
-  color: #0f172a;
+  color: var(--rw-fg-strong);
 }
 
 h1 {
@@ -224,13 +233,19 @@ h3 {
     background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
     border: 1px solid rgba(0, 0, 0, 0.05);
     backdrop-filter: blur(8px);
+
+    // Dialogs are the design's raised surface.
+    @include mode.dark-global {
+      background: var(--rw-surface-raised);
+      border-color: rgba(148, 163, 184, 0.16);
+    }
   }
 }
 
 // Modern snackbar styling  
 .mat-mdc-snack-bar-container {
   border-radius: variables.$border-radius-lg !important;
-  box-shadow: variables.$shadow-xl !important;
+  box-shadow: var(--rw-shadow-xl) !important;
   backdrop-filter: blur(8px);
   
   .mdc-snackbar__surface {
@@ -258,14 +273,20 @@ h3 {
   color: white !important;
   font-size: 0.875rem !important;
   font-weight: 500 !important;
-  box-shadow: variables.$shadow-lg !important;
+  box-shadow: var(--rw-shadow-lg) !important;
+
+  // #1e293b is the dark card surface; one step above the raised surface stays visible over a
+  // dialog too. Matches the tooltip-overrides in theme/_material-dark.scss.
+  @include mode.dark-global {
+    background-color: #475569 !important;
+  }
 }
 
 // Enhanced focus states
 .mat-mdc-button:focus,
 .mat-mdc-raised-button:focus,
 .mat-mdc-icon-button:focus {
-  outline: 2px solid rgba(59, 130, 246, 0.5) !important;
+  outline: 2px solid var(--rw-focus-ring) !important;
   outline-offset: 2px !important;
 }
 
@@ -278,6 +299,10 @@ h3 {
 ::-webkit-scrollbar-track {
   background: rgba(248, 250, 252, 0.5);
   border-radius: variables.$border-radius-md;
+
+  @include mode.dark-global {
+    background: rgba(15, 23, 42, 0.5);
+  }
 }
 
 ::-webkit-scrollbar-thumb {
@@ -287,6 +312,14 @@ h3 {
   
   &:hover {
     background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+  }
+
+  @include mode.dark-global {
+    background: linear-gradient(135deg, #334155 0%, #475569 100%);
+
+    &:hover {
+      background: linear-gradient(135deg, #475569 0%, #64748b 100%);
+    }
   }
 }
 

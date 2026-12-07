@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/colors.dart';
 
 /// "Receipt History" with the summary line under it once loaded. A plain
 /// `AppBar`, like `ReceiptCommentAppBar`: `TopAppBar` has no subtitle.
@@ -33,7 +32,10 @@ class ReceiptHistoryAppBar extends StatelessWidget implements PreferredSizeWidge
             Text(
               summary!,
               key: summaryKey,
-              style: const TextStyle(fontSize: 12, color: slate500),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),

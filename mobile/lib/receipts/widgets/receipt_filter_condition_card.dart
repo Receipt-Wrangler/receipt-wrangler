@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:receipt_wrangler_mobile/constants/colors.dart';
+import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
@@ -48,10 +48,10 @@ class ReceiptFilterConditionCard extends StatelessWidget {
               // the card's interior and greys it out.
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+              border: Border.all(color: theme.appColors.cardBorder),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: theme.appColors.cardShadow,
                   offset: const Offset(0, 1),
                   blurRadius: 2,
                 ),
@@ -93,16 +93,19 @@ class ReceiptFilterConditionCard extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainer,
+                        // `surfaceContainerHigh`, not `surfaceContainer`: the
+                        // two are both slate-100 in light, but in dark the
+                        // latter is the chrome tone, darker than the card.
+                        color: theme.colorScheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Text(
                         filterOperationLabels[condition.operation] ??
                             condition.operation.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: slate700,
+                          color: theme.colorScheme.onSecondaryContainer,
                         ),
                       ),
                     ),
