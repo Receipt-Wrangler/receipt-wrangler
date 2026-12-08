@@ -145,6 +145,21 @@ type ReceiptPagedRequestFilter struct {
 	Group        PagedRequestField `json:"group"`
 	ResolvedDate PagedRequestField `json:"resolvedDate"`
 	CreatedAt    PagedRequestField `json:"createdAt"`
+	// CustomFields are AND-ed conditions on a receipt's custom field values.
+	// omitempty keeps an empty list off the wire: report templates store this
+	// struct verbatim and serve it back to the generated Dart client, which has
+	// no null guard. See ReceiptCustomFieldFilter.
+	CustomFields []ReceiptCustomFieldFilter `json:"customFields,omitempty"`
+}
+
+// ReceiptCustomFieldFilter is one condition on a custom field's value. Which
+// operations and value shapes are allowed depends on the field's type, so it is
+// validated against the stored field (repositories.ParseCustomFieldFilter), never
+// on its own. Using one requires app.custom-fields.read.
+type ReceiptCustomFieldFilter struct {
+	CustomFieldId uint            `json:"customFieldId"`
+	Operation     FilterOperation `json:"operation"`
+	Value         interface{}     `json:"value,omitempty"`
 }
 
 // The ReceiptPagedRequestFilter keys that hold a receipt date. A report period
@@ -198,6 +213,18 @@ const (
 	BETWEEN              FilterOperation = "BETWEEN"
 	WITHIN_CURRENT_MONTH FilterOperation = "WITHIN_CURRENT_MONTH"
 )
+
+// IsKnownFilterOperation reports whether operation is one of the operations
+// above. The empty operation, which the existing filter fields read as "no
+// filter", is not one.
+func IsKnownFilterOperation(operation FilterOperation) bool {
+	switch operation {
+	case CONTAINS, EQUALS, GREATER_THAN, LESS_THAN, BETWEEN, WITHIN_CURRENT_MONTH:
+		return true
+	default:
+		return false
+	}
+}
 
 func (self *FilterOperation) Scan(value string) error {
 	*self = FilterOperation(value)

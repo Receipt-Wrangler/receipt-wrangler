@@ -339,6 +339,51 @@ Each package typically has:
 
 Tests use dependency injection patterns and mock implementations for external services.
 
+### Testing against Postgres and MySQL
+
+Every package's tests run on SQLite. A test that exercises SQL whose meaning differs per engine can
+also run on Postgres and MySQL: wrap its body in `testdb.ForEachEngine` (`internal/testdb`), and it
+runs once per engine as a subtest named `sqlite`, `postgresql` or `mysql`.
+
+```go
+func TestSomething(t *testing.T) {
+	testdb.ForEachEngine(t, engineTarget, func(t *testing.T) {
+		// the test, unchanged
+	})
+}
+```
+
+- **The engines are in-process Go packages, no Docker.**
+  - Postgres is `embedded-postgres`, which downloads the **real** PostgreSQL 16 server on first use
+    and caches it.
+  - MySQL is `go-mysql-server`, an in-memory engine that **emulates MySQL 8**. It is not MariaDB.
+    Its transactions are no-ops, so a rollback undoes nothing: a test that depends on rollback stays
+    SQLite-only.
+  - Both are reached through `repositories.OpenTestDb`, which uses the same connection strings as
+    `Connect()`, so the production drivers are what get tested.
+- **They are behind the `dbengines` build tag.** A plain `go test ./...` downloads nothing, and the
+  extra subtests skip with a note saying how to run them. CI and the release workflow both run this
+  (keep `ci.yml` and `release.yml` in step):
+  ```bash
+  RW_TEST_POSTGRES_USER=<user> go test -tags dbengines,gms_pure_go ./...
+  ```
+  - **`gms_pure_go`** builds go-mysql-server without cgo or `libicu`. It only changes how `REGEXP`
+    works.
+  - **`RW_TEST_POSTGRES_USER`** is needed when the tests run as root, which PostgreSQL refuses to do.
+    CI's container is root, so CI creates a `rwpgtest` account for it; in the cloud sandbox the
+    `postgres` account exists.
+- **An engine that fails to start fails the test**, never skips it, so CI cannot pass by not
+  running one.
+- **Opting a package in** takes an `engineTarget` (see `repositories/main_test.go`) and
+  `testdb.Stop()` in its TestMain teardown. The target is passed in, rather than imported, so that
+  `repositories`' own tests can use the package without an import cycle.
+- **Fixtures must work on every engine:**
+  - **Never insert an explicit primary key.** Postgres does not advance its id sequence past one, so
+    the next insert collides.
+  - **`TruncateTestDb` must stay engine-aware.** It switches on `Dialector.Name()` and restarts ids
+    at 1 everywhere, which the fixtures rely on.
+- **Opted in so far:** `repositories/receipt_custom_field_filter_test.go`.
+
 ## Testing Guidelines for Claude
 
 When working with tests in this codebase, follow these critical requirements:
@@ -3742,7 +3787,9 @@ separate gate would just produce a table whose own totals 403), not `group.widge
 a dashboard widget), and **no `app.custom-fields.read` gate**: that permission covers the catalog
 endpoints and `enforceReceiptCustomFieldSelection`, which explicitly lets a non-holder read the
 values of fields already on a receipt, and `FULL_RECEIPT_ASSOCIATIONS` already ships those names to
-any receipt reader.
+any receipt reader. **One exception:** a request whose `filter.customFields` carries a condition
+needs `app.custom-fields.read`, like every route that takes the shared filter. See "Filtering
+receipts by custom fields".
 
 `ReceiptSummaryCommand` carries the filter and an optional `ConfigurationGroupId`, **not** the field
 or status list — the configuration is the group's and applies to everyone, so a client must not be
@@ -3867,9 +3914,13 @@ its `orderBy` and direction both being allow-listed against literals by `isTrust
   a bind var — gorm expands a `*gorm.DB` var into its own built SQL (`gorm/statement.go`), so this
   stays in the query builder.
 - **Which duplicate wins matches reporting**: lowest id among the values that actually resolve. Hence
-  the `IS NOT NULL` clause, and hence a SELECT **inner**-joins `custom_field_options` — an
-  unresolvable option id is skipped, not preferred. Drop either and the table sorts a receipt as "no
-  value" while a report shows one for it.
+  the `IS NOT NULL` clause, and hence a SELECT **inner**-joins `custom_field_options` **on the option's
+  own field** (`custom_field_options.custom_field_id = custom_field_values.custom_field_id`) — an
+  unresolvable option id, or another field's option, is skipped, not preferred. `receiptsource`
+  resolves an option per field, so before the ownership condition a dangling cross-field id sorted as
+  a value that no report showed. Drop any of these and the table sorts a receipt as "no value" while a
+  report shows one for it. The rule lives in one place, `customFieldValueCandidates`, which the
+  custom-field **filter** uses too.
 - **`currency_value` is a TEXT column, so CURRENCY sorts through a cast.**
   `CustomFieldValue.CurrencyValue` is a `*decimal.Decimal` with **no `gorm:"type:"` tag**, unlike
   `Receipt.Amount` (`gorm:"type:decimal(10,2)"`). gorm types an untagged `driver.Valuer` by what
@@ -3961,6 +4012,184 @@ list only preloads `Comments` under `fullReceipts`, so the value rides a separat
     works through the handler, and an isolated member never receives a peer's text, neither as the
     value nor through the sort order. That last test was checked to fail when the handler passes a
     `nil` resolver.
+
+## Filtering receipts by custom fields
+
+`ReceiptPagedRequestFilter.customFields` is a list of conditions on a receipt's custom field values:
+`{customFieldId, operation, value}`. It is the shared filter, so it reaches every route that takes it:
+the paged list, the summary, the export, the pie chart and the reports. Code:
+`repositories/receipt_custom_field_filter.go` (parser + SQL), `services/receipt_custom_field_filter.go`
+(authorization + validation), `handlers/receipt_custom_field_filter_enforcement.go` (the response).
+
+| Type | Operations | `value` |
+|---|---|---|
+| TEXT | CONTAINS, EQUALS | non-empty string, at most 255 characters |
+| SELECT | CONTAINS | non-empty list of the field's option ids (matches any) |
+| CURRENCY | EQUALS, GREATER_THAN, LESS_THAN, BETWEEN | number or numeric string; `[low, high]` for BETWEEN |
+| DATE | EQUALS, GREATER_THAN, LESS_THAN, BETWEEN, WITHIN_CURRENT_MONTH | `yyyy-MM-dd` (RFC 3339 read as written); `[start, end]` for BETWEEN; ignored for this month |
+| BOOLEAN | EQUALS | JSON `true` / `false` only |
+
+**Semantics.**
+- Conditions AND with each other and with the rest of the filter.
+- A receipt with no value for the field never matches, for every type: "Reimbursed EQUALS false" does
+  not match a receipt that does not carry the field.
+- At most one condition per field, and at most 50 (`MaxReceiptCustomFieldFilters`).
+- BETWEEN is inclusive and needs low ≤ high.
+- TEXT behaves as the Name filter does: plain `LIKE` / `=`, so case sensitivity is the engine's
+  (SQLite's `LIKE` ignores ASCII case, Postgres's does not).
+- CURRENCY rejects NaN/Inf, a magnitude of 1e14 or more, and more than 6 places, so every value fits
+  the `DECIMAL(20,6)` it is compared as without rounding. Postgres and MySQL compare it exactly.
+  **SQLite has no decimal type**: the cast gives a REAL for any non-integer, exact to about 15
+  significant digits, so two values that differ only past that compare equal there. The receipt
+  amount filter and the custom-field sort already compare the same way.
+- CURRENCY also **bounds the exponent before any comparison**. `decimal.NewFromString` accepts
+  exponent form, and comparing `"1e1000000000"` with anything rescales to a common exponent:
+  shopspring builds a power of ten a billion digits long, about 415 MB and seconds of CPU, from a
+  14-byte string. Only a string can carry such a value; a JSON number decodes to float64 first.
+  - **A positive exponent is capped at 32** (`maxCustomFieldFilterCurrencyExponent`). A nonzero value
+    past it is at least 1e33, so "too large" is exact.
+  - **A negative exponent is bounded by the value's own digits**: past `-(6 + NumDigits())` it has
+    more than 6 places whatever its digits are. A fixed bound would be wrong here, because
+    `NewFromString` keeps trailing zeros: `"1."` and 33 zeros has exponent -33 and is 1. Bounded by
+    the digits, every later rescale costs no more than the value as written. `NumDigits` is the
+    one shopspring method whose cost ignores the exponent.
+  - **Zero becomes `decimal.Zero` first**, since it is zero at any exponent. So `"0e1000000000"` is 0.
+- A JSON number is read through float64, so past about 15 significant digits only a **string** keeps
+  a CURRENCY value exact. `99999999999999.999999` sent as a number arrives as 1e14 and is rejected.
+  This is deliberate: the generated clients send float64 numbers anyway, and decoding with
+  `UseNumber` would change every untyped value on the shared filter, SELECT ids and stored report
+  templates included.
+- DATE values are calendar days stored as midnight UTC, so their bounds are UTC days whatever the app
+  zone; "this month" is the app zone's month.
+- DATE accepts years 1 to 9999, and **the last day works**: the day after 9999-12-31 is year 10000,
+  which MySQL's driver refuses and SQLite, comparing timestamps as text, sorts before every
+  `9999-...` value. `BuildDayFilterQuery` therefore leaves out a bound that excludes nothing and
+  matches nothing when the whole range lies outside (`whereDayRange`), for every date filter it
+  serves, not only custom fields. **A range left with neither bound adds `column IS NOT NULL`**
+  (`BETWEEN 0001-01-01..9999-12-31` in UTC, or `GREATER_THAN` a year-0000 day, which
+  `CalendarDayOf` accepts): the comparisons it replaces never matched NULL, so without it every
+  unresolved receipt (`resolved_date`) and running task (`ended_at`) would match.
+
+**The gate.** A request with at least one condition needs **`app.custom-fields.read`**, else **403**
+"You do not have permission to filter by custom fields". It runs **before** validation, so a caller
+without it learns nothing from the errors about which fields or options exist. A request without
+conditions (absent or `[]`) is unaffected. Then a **400** keyed `filter.customFields` (the cap),
+`filter.customFields.<i>.customFieldId` (zero, or a field named twice), `.operation` or `.value`.
+
+**A deleted field matches nothing**, and is not a 400: saved filters (desktop localStorage, dashboard
+widgets, report templates) must never break a load. Its operation must still be one of the six known
+values.
+
+**Which value row counts.** A receipt can hold several value rows for one field. Each condition
+judges the one the sort and the reports use: the lowest id among the rows that resolve
+(`customFieldValueCandidates`, shared with the sort). So the filter, the table column and a report can
+never disagree. The condition is a correlated subquery, never a join, which would multiply rows and
+corrupt `Count` and paging:
+
+```sql
+EXISTS (SELECT matched.id FROM custom_field_values AS matched
+        WHERE matched.id = (SELECT MIN(custom_field_values.id) FROM custom_field_values [JOIN options]
+                            WHERE custom_field_values.receipt_id = receipts.id AND ... IS NOT NULL)
+          AND <predicate>)
+```
+
+The conditions are added at the end of `BuildGormFilterQuery`, before the group scope, paid-by
+visibility and the count, so they cannot reach a hidden receipt. The All view's filter copy blanks only
+categories and tags, so they apply there unchanged.
+
+**SQL injection.** Nothing from the request is written into the SQL text.
+- Operators and column names are literals, picked by switching on the parsed type and a validated
+  operation constant.
+- Every value is a bind parameter. A TEXT term is escaped with
+  `strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")` and matched with `LIKE ? ESCAPE '!'`, so `%`
+  and `_` match themselves. `!` rather than a backslash because a backslash escape cannot be written
+  portably (MySQL needs `'\\'`, Postgres and SQLite `'\'`).
+- CURRENCY compares `CAST(matched.currency_value AS DECIMAL(20,6))` with `CAST(? AS DECIMAL(20,6))`:
+  the column is TEXT (see "Sorting by `custom_<id>`"), and MySQL would compare a bare string with a
+  DECIMAL as a double. The bound value is `decimal.String()`, never exponent form.
+- Anything unexpected falls through to `1 = 0`.
+
+**One parser, two callers.** `ParseCustomFieldFilter` is pure and is called by both the validator and
+the SQL builder, so a condition the validator accepts is exactly one the builder can express. Every
+unwrap is comma-ok: a wrong-typed value is a 400, never a panic. SELECT ids are read by hand rather
+than with `utils.FilterValueToUint`, which truncates `1.5` and wraps `-1`.
+
+**The builder re-parses rather than trusting the caller.** A stored report template reaches it
+without passing the handler check. A condition that no longer parses is an **error**, failing the
+query closed. Dropping it would widen the result to every receipt. DATE is the sharp case:
+`BuildDayFilterQuery` adds **no** predicate for a value it cannot read, which inside the EXISTS would
+mean "has any value". So the parser canonicalises every day to `yyyy-MM-dd`, and
+`customFieldDaysFitOperation` checks the day count matches the operation before the call.
+
+**Where it is checked** (`checkReceiptCustomFieldFilters`, inside each `HandlerFunction`, after
+`HandleRequest`'s group and app checks):
+
+| Handler | Where |
+|---|---|
+| `GetPagedReceiptsForGroup`, `ExportAllReceiptsFromGroup`, `GetReceiptSummaryForGroup`, `GetPieChartData` | after `Validate`, before the query |
+| `GenerateReport`, `PreviewReport`, `GetReportReceipts` | top of the `HandlerFunction`; **not** in `loadReportCommand`, which runs before `HandleRequest`'s checks |
+| `CreateReportTemplate`, `UpdateReportTemplate` | after their in-body permission checks, before the write: a template is validated when saved |
+| `GenerateReportFromTemplate`, `RenderReportTemplate` | **none** — the caller wrote none of the conditions, anyone who can read the template can already read its configuration, and render must stay a 200 for the dashboard widget. The builder's fail-closed rules cover them |
+
+The four non-report handlers also map a body that will not decode (`json.SyntaxError` /
+`json.UnmarshalTypeError`, `isMalformedJsonError`) to **400**, as `loadReportCommand` already did.
+Without it a string or negative `customFieldId` was a 500. API-key scopes need nothing: the routes
+are unchanged and each is already a read POST.
+
+**Contract.** `customFields` and `value` are `omitempty`, which is the null guard: a template is
+stored as `json.Marshal(command)` and served back verbatim inside `ReportTemplate.configuration`,
+which mobile deserializes with no null guard. In `swagger.yml`, `operation` is a **plain string**, not
+`$ref: FilterOperation` (a closed Dart enum would fail the template list whenever an operation is
+added; `ReportPeriod.dateField` is the precedent), and `value` has no `type`. Pinned by
+`commands/receipt_custom_field_filter_contract_test.go`.
+
+**Clients** (not built yet): omit an incomplete row rather than sending it, and drop custom-field rows
+entirely for a user without `app.custom-fields.read`. Otherwise a persisted filter 403s the page.
+
+**Known risks.**
+- On Postgres, a stored `currency_value` that is not numeric makes the `CAST` error the whole query.
+  The custom-field sort already has this; a CURRENCY condition widens it.
+- The cast also bounds the **stored** side, which nothing else bounds: `currency_value` is untyped
+  TEXT, and saving a receipt accepts any precision. On Postgres and MySQL a stored value with more
+  than 6 places is rounded to 6 before comparing, so `1.0000004` EQUALS `1`. On Postgres a stored
+  value of 1e14 or more overflows `DECIMAL(20,6)` and fails the query, as sorting by that field
+  already does. Both need the column retyped, which is deferred.
+- The gate is policy, not confidentiality: values and definitions already ship with every receipt,
+  and sorting by `custom_<id>` stays ungated.
+- The repository tests run on real PostgreSQL 16, but the MySQL family only on go-mysql-server, an
+  emulation of MySQL 8. MariaDB itself is not exercised (see "Testing against Postgres and MySQL").
+
+**Tests.**
+- `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven, including the
+  exponent bounds. Without them the `"1e1000000000"` and `"1e-1000000000"` rows run past a 30-second
+  test timeout, and a fixed negative bound fails the 33- and 40-trailing-zero rows.
+- `repositories/app_time_zone_test.go` → `TestBuildDayFilterQueryAtTheEdgesOfTheCalendar`: the
+  bounds dropped or turned into `1 = 0` at years 0 and 10000, and `IS NOT NULL` when none is left.
+  `system_task_test.go` → `TestGetPagedSystemTasksWholeCalendarOnEndedAtExcludesRunningTasks` proves
+  that last case on a real NULL `ended_at`.
+- `repositories/receipt_custom_field_filter_test.go`: real rows, on SQLite, Postgres and MySQL,
+  covering
+  - every type and operation;
+  - LIKE escaping;
+  - injection strings appearing only among the bind variables;
+  - numeric CURRENCY;
+  - DATE bounds by dry run, and the last calendar day (9999-12-31) matching on every engine;
+  - the value-row rule, with the sort agreeing on a cross-field option;
+  - a deleted field;
+  - AND semantics;
+  - paid-by;
+  - the All view;
+  - an unparseable condition failing the query.
+- `services/receipt_custom_field_filter_test.go`: permission before validation, the keys and the cap.
+- `services/receipt_custom_field_filter_consumers_test.go`:
+  - summary, pie chart and reports;
+  - the period ANDed with a DATE condition;
+  - stored templates naming a deleted field, or holding an unparseable condition.
+- `handlers/receipt_custom_field_filter_test.go`: the 403/400/200 matrix across all nine routes, no
+  template written on a refusal, and no `null` stored.
+
+Each guard was mutation-checked: permission-first, the escaper, `1 = 0` for a deleted field, option
+ownership, DATE canonicalisation, the day-count guard, and the builder's parse error.
 
 ## Reporting Engine (`internal/reporting`)
 

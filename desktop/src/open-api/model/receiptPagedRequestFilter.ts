@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ReceiptCustomFieldFilter } from './receiptCustomFieldFilter';
 
 
 export interface ReceiptPagedRequestFilter { 
@@ -50,5 +51,9 @@ export interface ReceiptPagedRequestFilter {
      * Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
      */
     createdAt?: object;
+    /**
+     * Conditions on the receipt\'s custom field values, AND-ed with each other and with the fields above. Omit the key (or send an empty array) for no conditions. Any condition requires app.custom-fields.read (403 otherwise). At most 50, and at most one per custom field. A receipt with no value for a field never matches a condition on it. A condition on a custom field that no longer exists matches no receipts.
+     */
+    customFields?: Array<ReceiptCustomFieldFilter>;
 }
 

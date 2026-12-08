@@ -929,6 +929,10 @@ paths:
               schema:
                 type: string
                 format: binary
+        400:
+          $ref: "#/components/responses/BadRequest"
+        403:
+          $ref: "#/components/responses/Forbidden"
         500:
           $ref: "#/components/responses/Internal"
       security:
@@ -1788,6 +1792,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PagedData"
+        400:
+          $ref: "#/components/responses/BadRequest"
+        403:
+          $ref: "#/components/responses/Forbidden"
         500:
           $ref: "#/components/responses/Internal"
       security:
@@ -1828,6 +1836,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReceiptSummary"
+        400:
+          $ref: "#/components/responses/BadRequest"
         403:
           $ref: "#/components/responses/Forbidden"
         500:
@@ -5918,6 +5928,44 @@ components:
           $ref: "#/components/schemas/PagedRequestField"
         createdAt:
           $ref: "#/components/schemas/PagedRequestField"
+        customFields:
+          type: array
+          description: >-
+            Conditions on the receipt's custom field values, AND-ed with each other and with
+            the fields above. Omit the key (or send an empty array) for no conditions. Any
+            condition requires app.custom-fields.read (403 otherwise). At most 50, and at most
+            one per custom field. A receipt with no value for a field never matches a
+            condition on it. A condition on a custom field that no longer exists matches no
+            receipts.
+          items:
+            $ref: "#/components/schemas/ReceiptCustomFieldFilter"
+    ReceiptCustomFieldFilter:
+      type: object
+      required:
+        - customFieldId
+        - operation
+      properties:
+        customFieldId:
+          type: integer
+          description: Id of the custom field the condition applies to.
+        operation:
+          type: string
+          description: >-
+            A FilterOperation, limited by the field's type. TEXT: CONTAINS, EQUALS. SELECT:
+            CONTAINS. CURRENCY: EQUALS, GREATER_THAN, LESS_THAN, BETWEEN. DATE: EQUALS,
+            GREATER_THAN, LESS_THAN, BETWEEN, WITHIN_CURRENT_MONTH. BOOLEAN: EQUALS. A plain
+            string rather than an enum on purpose: this rides inside
+            ReportTemplate.configuration, and a value added to a closed enum would fail that
+            whole payload on already-released mobile builds.
+        value:
+          description: >-
+            Shape depends on the field's type. TEXT: a non-empty string of at most 255
+            characters, matched case as the Name filter is. SELECT: a non-empty array of the
+            field's option ids, matching any of them. CURRENCY: a number or numeric string
+            (absolute value under 1e14, at most 6 decimal places), or [low, high] for BETWEEN.
+            DATE: a calendar day as yyyy-MM-dd, or [start, end] for BETWEEN; ignored for
+            WITHIN_CURRENT_MONTH. BOOLEAN: true or false. BETWEEN is inclusive and needs low <=
+            high.
     PagedRequestField:
       type: object
       description: "Contains two keys: operation of type FilterOperation and value which can a different type depending on the field."

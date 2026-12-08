@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:openapi/src/model/receipt_custom_field_filter.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -22,6 +24,7 @@ part 'receipt_paged_request_filter.g.dart';
 /// * [group] - Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
 /// * [resolvedDate] - Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
 /// * [createdAt] - Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
+/// * [customFields] - Conditions on the receipt's custom field values, AND-ed with each other and with the fields above. Omit the key (or send an empty array) for no conditions. Any condition requires app.custom-fields.read (403 otherwise). At most 50, and at most one per custom field. A receipt with no value for a field never matches a condition on it. A condition on a custom field that no longer exists matches no receipts.
 @BuiltValue()
 abstract class ReceiptPagedRequestFilter implements Built<ReceiptPagedRequestFilter, ReceiptPagedRequestFilterBuilder> {
   /// Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
@@ -63,6 +66,10 @@ abstract class ReceiptPagedRequestFilter implements Built<ReceiptPagedRequestFil
   /// Contains two keys: operation of type FilterOperation and value which can a different type depending on the field.
   @BuiltValueField(wireName: r'createdAt')
   JsonObject? get createdAt;
+
+  /// Conditions on the receipt's custom field values, AND-ed with each other and with the fields above. Omit the key (or send an empty array) for no conditions. Any condition requires app.custom-fields.read (403 otherwise). At most 50, and at most one per custom field. A receipt with no value for a field never matches a condition on it. A condition on a custom field that no longer exists matches no receipts.
+  @BuiltValueField(wireName: r'customFields')
+  BuiltList<ReceiptCustomFieldFilter>? get customFields;
 
   ReceiptPagedRequestFilter._();
 
@@ -157,6 +164,13 @@ class _$ReceiptPagedRequestFilterSerializer implements PrimitiveSerializer<Recei
         specifiedType: const FullType(JsonObject),
       );
     }
+    if (object.customFields != null) {
+      yield r'customFields';
+      yield serializers.serialize(
+        object.customFields,
+        specifiedType: const FullType(BuiltList, [FullType(ReceiptCustomFieldFilter)]),
+      );
+    }
   }
 
   @override
@@ -249,6 +263,13 @@ class _$ReceiptPagedRequestFilterSerializer implements PrimitiveSerializer<Recei
             specifiedType: const FullType(JsonObject),
           ) as JsonObject;
           result.createdAt = valueDes;
+          break;
+        case r'customFields':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(ReceiptCustomFieldFilter)]),
+          ) as BuiltList<ReceiptCustomFieldFilter>;
+          result.customFields.replace(valueDes);
           break;
         default:
           unhandled.add(key);

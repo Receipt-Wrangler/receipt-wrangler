@@ -30,7 +30,10 @@ import (
 // non-holder read and edit the values of fields already on a receipt — and
 // FULL_RECEIPT_ASSOCIATIONS already ships those field names to any receipt reader.
 // Gating here would reproduce the "silent no-op for a hand-built role" trap documented
-// for default custom fields while protecting nothing.
+// for default custom fields while protecting nothing. The one exception is a FILTER on
+// custom fields (filter.customFields): using one needs app.custom-fields.read on every
+// route that carries the receipt filter, this one included - see
+// checkReceiptCustomFieldFilters. A filter without custom field conditions is unaffected.
 func GetReceiptSummaryForGroup(w http.ResponseWriter, r *http.Request) {
 	groupId := chi.URLParam(r, "groupId")
 
@@ -45,7 +48,7 @@ func GetReceiptSummaryForGroup(w http.ResponseWriter, r *http.Request) {
 			command := commands.ReceiptSummaryCommand{}
 			err := command.LoadDataFromRequest(w, r)
 			if err != nil {
-				return http.StatusInternalServerError, stacktrace.WithStack(err)
+				return receiptFilterLoadError(w, err)
 			}
 
 			vErr := command.Validate()
@@ -55,6 +58,15 @@ func GetReceiptSummaryForGroup(w http.ResponseWriter, r *http.Request) {
 			}
 
 			token := structs.GetClaims(r)
+
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
+
 			receiptSummaryService := services.NewReceiptSummaryService(nil)
 
 			summary, err := receiptSummaryService.GetReceiptSummary(token.UserId, groupId, command)

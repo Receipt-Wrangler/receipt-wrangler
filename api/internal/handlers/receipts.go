@@ -36,11 +36,19 @@ func GetPagedReceiptsForGroup(w http.ResponseWriter, r *http.Request) {
 			pagedRequest := commands.ReceiptPagedRequestCommand{}
 			err := pagedRequest.LoadDataFromRequest(w, r)
 			if err != nil {
-				return http.StatusInternalServerError, stacktrace.WithStack(err)
+				return receiptFilterLoadError(w, err)
 			}
 
 			pagedData := structs.PagedData{}
 			token := structs.GetClaims(r)
+
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, pagedRequest.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
 
 			// The receipts table can show a column per custom field, so the list
 			// always carries the values (and their definitions - see

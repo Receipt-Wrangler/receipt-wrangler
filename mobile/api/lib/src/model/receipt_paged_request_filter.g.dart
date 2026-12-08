@@ -27,6 +27,8 @@ class _$ReceiptPagedRequestFilter extends ReceiptPagedRequestFilter {
   final JsonObject? resolvedDate;
   @override
   final JsonObject? createdAt;
+  @override
+  final BuiltList<ReceiptCustomFieldFilter>? customFields;
 
   factory _$ReceiptPagedRequestFilter(
           [void Function(ReceiptPagedRequestFilterBuilder)? updates]) =>
@@ -42,7 +44,8 @@ class _$ReceiptPagedRequestFilter extends ReceiptPagedRequestFilter {
       this.status,
       this.group,
       this.resolvedDate,
-      this.createdAt})
+      this.createdAt,
+      this.customFields})
       : super._();
   @override
   ReceiptPagedRequestFilter rebuild(
@@ -66,7 +69,8 @@ class _$ReceiptPagedRequestFilter extends ReceiptPagedRequestFilter {
         status == other.status &&
         group == other.group &&
         resolvedDate == other.resolvedDate &&
-        createdAt == other.createdAt;
+        createdAt == other.createdAt &&
+        customFields == other.customFields;
   }
 
   @override
@@ -82,6 +86,7 @@ class _$ReceiptPagedRequestFilter extends ReceiptPagedRequestFilter {
     _$hash = $jc(_$hash, group.hashCode);
     _$hash = $jc(_$hash, resolvedDate.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
+    _$hash = $jc(_$hash, customFields.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -98,7 +103,8 @@ class _$ReceiptPagedRequestFilter extends ReceiptPagedRequestFilter {
           ..add('status', status)
           ..add('group', group)
           ..add('resolvedDate', resolvedDate)
-          ..add('createdAt', createdAt))
+          ..add('createdAt', createdAt)
+          ..add('customFields', customFields))
         .toString();
   }
 }
@@ -149,6 +155,12 @@ class ReceiptPagedRequestFilterBuilder
   JsonObject? get createdAt => _$this._createdAt;
   set createdAt(JsonObject? createdAt) => _$this._createdAt = createdAt;
 
+  ListBuilder<ReceiptCustomFieldFilter>? _customFields;
+  ListBuilder<ReceiptCustomFieldFilter> get customFields =>
+      _$this._customFields ??= ListBuilder<ReceiptCustomFieldFilter>();
+  set customFields(ListBuilder<ReceiptCustomFieldFilter>? customFields) =>
+      _$this._customFields = customFields;
+
   ReceiptPagedRequestFilterBuilder() {
     ReceiptPagedRequestFilter._defaults(this);
   }
@@ -166,6 +178,7 @@ class ReceiptPagedRequestFilterBuilder
       _group = $v.group;
       _resolvedDate = $v.resolvedDate;
       _createdAt = $v.createdAt;
+      _customFields = $v.customFields?.toBuilder();
       _$v = null;
     }
     return this;
@@ -185,19 +198,33 @@ class ReceiptPagedRequestFilterBuilder
   ReceiptPagedRequestFilter build() => _build();
 
   _$ReceiptPagedRequestFilter _build() {
-    final _$result = _$v ??
-        _$ReceiptPagedRequestFilter._(
-          date: date,
-          amount: amount,
-          name: name,
-          paidBy: paidBy,
-          categories: categories,
-          tags: tags,
-          status: status,
-          group: group,
-          resolvedDate: resolvedDate,
-          createdAt: createdAt,
-        );
+    _$ReceiptPagedRequestFilter _$result;
+    try {
+      _$result = _$v ??
+          _$ReceiptPagedRequestFilter._(
+            date: date,
+            amount: amount,
+            name: name,
+            paidBy: paidBy,
+            categories: categories,
+            tags: tags,
+            status: status,
+            group: group,
+            resolvedDate: resolvedDate,
+            createdAt: createdAt,
+            customFields: _customFields?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'customFields';
+        _customFields?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'ReceiptPagedRequestFilter', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

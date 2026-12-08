@@ -118,6 +118,7 @@ export 'package:openapi/src/model/prompt.dart';
 export 'package:openapi/src/model/queue_name.dart';
 export 'package:openapi/src/model/quick_scan_default_paid_by_type.dart';
 export 'package:openapi/src/model/receipt.dart';
+export 'package:openapi/src/model/receipt_custom_field_filter.dart';
 export 'package:openapi/src/model/receipt_history.dart';
 export 'package:openapi/src/model/receipt_history_actor.dart';
 export 'package:openapi/src/model/receipt_history_change.dart';

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -166,6 +167,73 @@ func TestBuildDayFilterQueryBoundsPerOperationAndZone(t *testing.T) {
 				assertBounds(t, bounds, sql, test.want...)
 			})
 		}
+	}
+}
+
+// A bound outside UTC years 1-9999 reaches no driver: the day after 9999-12-31
+// is year 10000, which MySQL's driver refuses and SQLite sorts as text before
+// "9999-...". A bound that excludes nothing is left out, and a range lying
+// wholly outside matches nothing. A range left with neither bound still
+// requires a value, as the comparisons it replaced did.
+func TestBuildDayFilterQueryAtTheEdgesOfTheCalendar(t *testing.T) {
+	newYork := mustLoadLocation(t, "America/New_York")
+	// A fixed offset: tzdata gives Tokyo its local mean time (+09:18:59) in year 1.
+	tokyo := time.FixedZone("UTC+9", 9*60*60)
+
+	tests := map[string]struct {
+		zone           *time.Location
+		operation      commands.FilterOperation
+		value          interface{}
+		want           []time.Time
+		matchesNothing bool
+		requiresValue  bool
+	}{
+		"equals the last day has no upper bound": {
+			time.UTC, commands.EQUALS, "9999-12-31", []time.Time{time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)}, false, false,
+		},
+		"between ending on the last day has no upper bound": {
+			time.UTC, commands.BETWEEN, []interface{}{"9999-12-30", "9999-12-31"},
+			[]time.Time{time.Date(9999, 12, 30, 0, 0, 0, 0, time.UTC)}, false, false,
+		},
+		"greater than the last day matches nothing": {
+			time.UTC, commands.GREATER_THAN, "9999-12-31", nil, true, false,
+		},
+		"less than the last day is unchanged": {
+			time.UTC, commands.LESS_THAN, "9999-12-31", []time.Time{time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)}, false, false,
+		},
+		"west of UTC the last day's end is past the edge too": {
+			newYork, commands.EQUALS, "9999-12-31", []time.Time{time.Date(9999, 12, 31, 5, 0, 0, 0, time.UTC)}, false, false,
+		},
+		"east of UTC the first day starts in year 0, so it has no lower bound": {
+			tokyo, commands.EQUALS, "0001-01-01", []time.Time{time.Date(1, 1, 1, 15, 0, 0, 0, time.UTC)}, false, false,
+		},
+		"east of UTC less than the first day matches nothing": {
+			tokyo, commands.LESS_THAN, "0001-01-01", nil, true, false,
+		},
+		"less than the first day in UTC matches nothing": {
+			time.UTC, commands.LESS_THAN, "0001-01-01", nil, true, false,
+		},
+		"between the first and last days has no bound but requires a value": {
+			time.UTC, commands.BETWEEN, []interface{}{"0001-01-01", "9999-12-31"}, nil, false, true,
+		},
+		"greater than a day in year 0 has no bound but requires a value": {
+			time.UTC, commands.GREATER_THAN, "0000-12-31", nil, false, true,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			bounds, sql := dryRunBounds(t, func(query *gorm.DB) *gorm.DB {
+				return BaseRepository{}.BuildDayFilterQuery(query, test.value, test.operation, "created_at", test.zone, test.zone)
+			})
+			assertBounds(t, bounds, sql, test.want...)
+			if matchesNothing := strings.Contains(sql, "1 = 0"); matchesNothing != test.matchesNothing {
+				t.Errorf("matches nothing = %v, want %v -- SQL: %s", matchesNothing, test.matchesNothing, sql)
+			}
+			if requiresValue := strings.Contains(sql, "created_at IS NOT NULL"); requiresValue != test.requiresValue {
+				t.Errorf("requires a value = %v, want %v -- SQL: %s", requiresValue, test.requiresValue, sql)
+			}
+		})
 	}
 }
 

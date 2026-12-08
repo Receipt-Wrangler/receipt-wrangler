@@ -56,29 +56,9 @@ func Connect() error {
 		return err
 	}
 
-	dbEngine := dbConfig.Engine
-
-	var dialector gorm.Dialector
-
-	// Network-backed engines can be transiently unreachable at startup, so they
-	// get connection retries. Sqlite is file-based — failures there are
-	// configuration problems, not races, and should surface immediately.
-	maxAttempts := dbConnectMaxAttempts
-
-	switch dbEngine {
-	case "mariadb", "mysql":
-		dialector = mysql.Open(BuildMariaDbConnectionString(dbConfig))
-	case "postgresql":
-		dialector = postgres.Open(BuildPostgresqlConnectionString(dbConfig))
-	case "sqlite":
-		connectionString, sqliteErr := BuildSqliteConnectionString(dbConfig)
-		if sqliteErr != nil {
-			return sqliteErr
-		}
-		dialector = sqlite.Open(connectionString)
-		maxAttempts = 1
-	default:
-		return fmt.Errorf("database engine of: %s! check your config to make sure it is correct", dbEngine)
+	dialector, maxAttempts, err := dialectorFor(dbConfig)
+	if err != nil {
+		return err
 	}
 
 	connectedDb, err := openWithRetry(dialector, maxAttempts)
@@ -88,6 +68,29 @@ func Connect() error {
 
 	db = connectedDb
 	return nil
+}
+
+// dialectorFor returns the dialector for dbConfig's engine, and how many
+// attempts opening it gets.
+//
+// Network-backed engines can be transiently unreachable at startup, so they
+// get connection retries. Sqlite is file-based — failures there are
+// configuration problems, not races, and should surface immediately.
+func dialectorFor(dbConfig structs.DatabaseConfig) (gorm.Dialector, int, error) {
+	switch dbConfig.Engine {
+	case "mariadb", "mysql":
+		return mysql.Open(BuildMariaDbConnectionString(dbConfig)), dbConnectMaxAttempts, nil
+	case "postgresql":
+		return postgres.Open(BuildPostgresqlConnectionString(dbConfig)), dbConnectMaxAttempts, nil
+	case "sqlite":
+		connectionString, err := BuildSqliteConnectionString(dbConfig)
+		if err != nil {
+			return nil, 0, err
+		}
+		return sqlite.Open(connectionString), 1, nil
+	default:
+		return nil, 0, fmt.Errorf("database engine of: %s! check your config to make sure it is correct", dbConfig.Engine)
+	}
 }
 
 // openWithRetry opens the database connection, retrying transient failures so the
@@ -232,6 +235,30 @@ func InitTestDb() {
 	}
 
 	db = sqlite
+}
+
+// OpenTestDb opens the database dbConfig describes exactly as Connect would,
+// with the same connection string, but makes one attempt and leaves the
+// package database alone. It lets tests run against an engine other than the
+// package's SQLite test database (see internal/testdb). Tests only.
+func OpenTestDb(dbConfig structs.DatabaseConfig) (*gorm.DB, error) {
+	dialector, _, err := dialectorFor(dbConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	return gorm.Open(dialector, &gorm.Config{})
+}
+
+// UseDbForTests points the package database at testDb and returns a function
+// restoring the original. Tests only (see internal/testdb).
+func UseDbForTests(testDb *gorm.DB) (restore func()) {
+	previous := db
+	db = testDb
+
+	return func() {
+		db = previous
+	}
 }
 
 // UseTestDbWithoutForeignKeysForTests points the package database at a second

@@ -11,7 +11,13 @@ import { FormArray, FormBuilder, FormGroup } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { EMPTY, catchError, debounceTime, finalize, startWith, switchMap, take, tap } from "rxjs";
-import { Permission, ReportPeriod, ReportRequestCommand, ReportTemplate } from "../../open-api";
+import {
+  Permission,
+  ReceiptCustomFieldFilter,
+  ReportPeriod,
+  ReportRequestCommand,
+  ReportTemplate,
+} from "../../open-api";
 import {
   enabledReportColumns,
   ReportBuilderValue,
@@ -64,6 +70,13 @@ export class ReportBuilderComponent {
   // configuration synchronously — the constructor's preview subscription then fires
   // once and previews the loaded template (no post-construction patch/rebuild).
   private readonly loadedTemplate: ReportTemplate | null = this.route.snapshot.data["template"] ?? null;
+
+  // The builder has no UI for custom field conditions, and its filter form keeps
+  // only the fields it can edit, so a template's conditions (set through the API)
+  // are carried around the form: without this, preview and generate would run
+  // without them, and Save would overwrite the stored configuration without them.
+  private readonly carriedCustomFields: ReceiptCustomFieldFilter[] =
+    this.loadedTemplate?.configuration.filter?.customFields ?? [];
 
   /** The opened template's name for the breadcrumb, or null when starting fresh. */
   public readonly loadedTemplateName: string | null = this.loadedTemplate?.name ?? null;
@@ -209,14 +222,26 @@ export class ReportBuilderComponent {
   }
 
   private currentCommand(): ReportRequestCommand {
-    return toReportRequestCommand(this.form.getRawValue() as ReportBuilderValue);
+    return this.withCarriedCustomFields(
+      toReportRequestCommand(this.form.getRawValue() as ReportBuilderValue)
+    );
   }
 
   // The command persisted on save keeps every column, including currently-disabled
   // ones, so they round-trip into the builder and self-heal; preview and generate
   // still send enabled-only columns via currentCommand().
   private commandForSave(): ReportRequestCommand {
-    return toReportRequestCommandForSave(this.form.getRawValue() as ReportBuilderValue);
+    return this.withCarriedCustomFields(
+      toReportRequestCommandForSave(this.form.getRawValue() as ReportBuilderValue)
+    );
+  }
+
+  /** Puts the opened template's custom field conditions back on a built command. */
+  private withCarriedCustomFields(command: ReportRequestCommand): ReportRequestCommand {
+    if (this.carriedCustomFields.length === 0) {
+      return command;
+    }
+    return { ...command, filter: { ...command.filter, customFields: this.carriedCustomFields } };
   }
 
   private isRunnable(): boolean {

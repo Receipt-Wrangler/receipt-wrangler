@@ -1029,6 +1029,13 @@ func (repository ReceiptRepository) BuildGormFilterQuery(pagedRequest commands.R
 		appLocation,
 	)
 
+	// Custom fields. Added here, with the rest of the filter, so they land before
+	// the group scope, paid-by visibility and the count.
+	query, err := repository.applyCustomFieldFilters(query, pagedRequest.Filter.CustomFields, appLocation)
+	if err != nil {
+		return nil, err
+	}
+
 	return query, nil
 }
 
@@ -1105,7 +1112,7 @@ func (repository ReceiptRepository) orderByCustomField(
 	customFieldId uint,
 	sortDirection commands.SortDirection,
 ) (*gorm.DB, error) {
-	customFieldRepository := NewCustomFieldRepository(nil)
+	customFieldRepository := NewCustomFieldRepository(repository.TX)
 	customFields, err := customFieldRepository.GetCustomFieldsByIds([]uint{customFieldId})
 	if err != nil {
 		return nil, err
@@ -1115,27 +1122,57 @@ func (repository ReceiptRepository) orderByCustomField(
 		return repository.defaultReceiptOrder(query, sortDirection), nil
 	}
 
-	sortExpression, notNullColumn, ok := customFieldSortExpressions(customFields[0].Type)
+	candidates, ok := repository.customFieldValueCandidates(customFieldId, customFields[0].Type)
 	if !ok {
 		return repository.defaultReceiptOrder(query, sortDirection), nil
 	}
+	sortExpression, _, _ := customFieldSortExpressions(customFields[0].Type)
 
-	valueQuery := repository.GetDB().
-		Model(&models.CustomFieldValue{}).
+	valueQuery := candidates.
 		Select(sortExpression).
-		Where("custom_field_values.receipt_id = receipts.id").
-		Where("custom_field_values.custom_field_id = ?", customFieldId).
-		Where(notNullColumn + " IS NOT NULL").
 		Order("custom_field_values.id").
 		Limit(1)
 
-	if customFields[0].Type == models.SELECT {
-		valueQuery = valueQuery.Joins(
-			"JOIN custom_field_options ON custom_field_options.id = custom_field_values.select_value",
+	return repository.orderBySubquery(query, valueQuery, sortDirection), nil
+}
+
+// customFieldValueCandidates returns the value rows that can stand for the
+// outer receipts row's value of one custom field, as a correlated query on
+// custom_field_values. The lowest id among them is THE value: the sort takes it
+// with ORDER BY id LIMIT 1, the custom field filter with MIN(id), and the
+// reporting engine (receiptsource.addCustomFields) the same way, so the three
+// can never disagree about a receipt holding several values for one field.
+//
+// A row is a candidate only if it actually resolves: its typed column is set,
+// and for a SELECT its option exists and belongs to this field - receiptsource
+// resolves an option by (field, option), so an option of another field is no
+// value there either. ok is false for a type that has no value column.
+//
+// Every call returns a fresh chain; a gorm chain is mutated in place, so two
+// queries must never be derived from one.
+func (repository ReceiptRepository) customFieldValueCandidates(
+	customFieldId uint,
+	customFieldType models.CustomFieldType,
+) (*gorm.DB, bool) {
+	_, notNullColumn, ok := customFieldSortExpressions(customFieldType)
+	if !ok {
+		return nil, false
+	}
+
+	candidates := repository.GetDB().
+		Model(&models.CustomFieldValue{}).
+		Where("custom_field_values.receipt_id = receipts.id").
+		Where("custom_field_values.custom_field_id = ?", customFieldId).
+		Where(notNullColumn + " IS NOT NULL")
+
+	if customFieldType == models.SELECT {
+		candidates = candidates.Joins(
+			"JOIN custom_field_options ON custom_field_options.id = custom_field_values.select_value" +
+				" AND custom_field_options.custom_field_id = custom_field_values.custom_field_id",
 		)
 	}
 
-	return repository.orderBySubquery(query, valueQuery, sortDirection), nil
+	return candidates, true
 }
 
 // orderByFirstComment orders query by the text of each receipt's first comment

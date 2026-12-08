@@ -292,6 +292,7 @@ Class | Method | HTTP request | Description
  - [QueueName](doc/QueueName.md)
  - [QuickScanDefaultPaidByType](doc/QuickScanDefaultPaidByType.md)
  - [Receipt](doc/Receipt.md)
+ - [ReceiptCustomFieldFilter](doc/ReceiptCustomFieldFilter.md)
  - [ReceiptHistory](doc/ReceiptHistory.md)
  - [ReceiptHistoryActor](doc/ReceiptHistoryActor.md)
  - [ReceiptHistoryChange](doc/ReceiptHistoryChange.md)

@@ -3407,6 +3407,14 @@ endpoint); the builder's own ad-hoc generate still gates on `app.reports.generat
     the backend resolves it to whoever generates the report — User A running User B's saved report filters
     to User A's own receipts. Mirrors the role editor's `OWN_PAID_RECEIPTS_OPTION_ID` convention; the
     shared receipts filter never offers it. See `api/CLAUDE.md` → "Reporting Engine" (buildModel).
+  - **Custom field conditions are carried around the form, not through it.** A template can hold
+    `filter.customFields` (set through the API; the desktop has no UI for them yet), and
+    `buildReceiptFilterForm` has no control for them, so `getRawValue()` drops them. The builder keeps
+    the loaded template's list in `carriedCustomFields` and `withCarriedCustomFields` puts it back on
+    every command it sends (`currentCommand()` and `commandForSave()`). Without it, preview and
+    generate would run without the conditions, and **Save** would overwrite the stored configuration
+    without them. A template without conditions gets no `customFields` key. The shared form builder is
+    deliberately unchanged: the receipts table counts its active filters from that form's keys.
 - **Columns** (`report-config-panel` + `column-picker-dialog`): a `FormArray` of columns edited through a
   3-step picker (dimension / aggregate / formula). A column's engine `name` (what formulas reference) is a
   derived identifier kept stable across label edits (`report-column.util.ts`); formula validation is

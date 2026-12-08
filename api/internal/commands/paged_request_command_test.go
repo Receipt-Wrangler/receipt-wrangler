@@ -33,8 +33,10 @@ func TestReceiptDateFilterKeysAreFilterJsonKeys(t *testing.T) {
 	slotsByKey := map[string]*PagedRequestField{}
 	for i := 0; i < value.NumField(); i++ {
 		structField := value.Type().Field(i)
+		// Only PagedRequestField slots can hold a date condition. CustomFields carries
+		// per-field conditions and is checked by the custom field filter tests instead.
 		if structField.Type != fieldType {
-			t.Fatalf("filter field %s is %s, want PagedRequestField", structField.Name, structField.Type)
+			continue
 		}
 		key := strings.Split(structField.Tag.Get("json"), ",")[0]
 		slotsByKey[key] = value.Field(i).Addr().Interface().(*PagedRequestField)
