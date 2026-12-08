@@ -57,9 +57,16 @@ jobs:
       - name: Build
         run: go build -v ./...
         working-directory: ./api
+      # The dbengines tag runs tests that opt in (internal/testdb) on Postgres and
+      # MySQL as well as SQLite. PostgreSQL refuses to run as root, and this
+      # container is root, so it runs as this account.
+      - name: Create the account embedded Postgres runs as
+        run: useradd --system --no-create-home rwpgtest
       - name: Test
-        run: go test -coverprofile=coverage.out -covermode=atomic -v ./...
+        run: go test -tags dbengines,gms_pure_go -coverprofile=coverage.out -covermode=atomic -v ./...
         working-directory: ./api
+        env:
+          RW_TEST_POSTGRES_USER: rwpgtest
       - name: Upload Coverage Report to Codecov
         uses: codecov/codecov-action@v4
         with:

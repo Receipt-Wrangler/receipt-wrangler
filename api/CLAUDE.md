@@ -340,6 +340,50 @@ Each package typically has:
 
 Tests use dependency injection patterns and mock implementations for external services.
 
+### Testing against Postgres and MySQL
+
+Every package's tests run on SQLite. A test that exercises SQL whose meaning differs per engine can
+also run on Postgres and MySQL: wrap its body in `testdb.ForEachEngine` (`internal/testdb`), and it
+runs once per engine as a subtest named `sqlite`, `postgresql` or `mysql`.
+
+```go
+func TestSomething(t *testing.T) {
+	testdb.ForEachEngine(t, engineTarget, func(t *testing.T) {
+		// the test, unchanged
+	})
+}
+```
+
+- **The engines are in-process Go packages, no Docker.**
+  - Postgres is `embedded-postgres`, which downloads the **real** PostgreSQL 16 server on first use
+    and caches it.
+  - MySQL is `go-mysql-server`, an in-memory engine that **emulates MySQL 8**. It is not MariaDB.
+    Its transactions are no-ops, so a rollback undoes nothing: a test that depends on rollback stays
+    SQLite-only.
+  - Both are reached through `repositories.OpenTestDb`, which uses the same connection strings as
+    `Connect()`, so the production drivers are what get tested.
+- **They are behind the `dbengines` build tag.** A plain `go test ./...` downloads nothing, and the
+  extra subtests skip with a note saying how to run them. CI runs:
+  ```bash
+  RW_TEST_POSTGRES_USER=<user> go test -tags dbengines,gms_pure_go ./...
+  ```
+  - **`gms_pure_go`** builds go-mysql-server without cgo or `libicu`. It only changes how `REGEXP`
+    works.
+  - **`RW_TEST_POSTGRES_USER`** is needed when the tests run as root, which PostgreSQL refuses to do.
+    CI's container is root, so CI creates a `rwpgtest` account for it; in the cloud sandbox the
+    `postgres` account exists.
+- **An engine that fails to start fails the test**, never skips it, so CI cannot pass by not
+  running one.
+- **Opting a package in** takes an `engineTarget` (see `repositories/main_test.go`) and
+  `testdb.Stop()` in its TestMain teardown. The target is passed in, rather than imported, so that
+  `repositories`' own tests can use the package without an import cycle.
+- **Fixtures must work on every engine:**
+  - **Never insert an explicit primary key.** Postgres does not advance its id sequence past one, so
+    the next insert collides.
+  - **`TruncateTestDb` must stay engine-aware.** It switches on `Dialector.Name()` and restarts ids
+    at 1 everywhere, which the fixtures rely on.
+- **Opted in so far:** `repositories/receipt_custom_field_filter_test.go`.
+
 ## Testing Guidelines for Claude
 
 When working with tests in this codebase, follow these critical requirements:
@@ -4047,12 +4091,13 @@ entirely for a user without `app.custom-fields.read`. Otherwise a persisted filt
   The custom-field sort already has this; a CURRENCY condition widens it.
 - The gate is policy, not confidentiality: values and definitions already ship with every receipt,
   and sorting by `custom_<id>` stays ungated.
-- The suite is SQLite only. The nested correlated subquery and `CAST(? AS DECIMAL)` are ANSI but not
-  exercised on Postgres or MySQL here.
+- The repository tests run on real PostgreSQL 16, but the MySQL family only on go-mysql-server, an
+  emulation of MySQL 8. MariaDB itself is not exercised (see "Testing against Postgres and MySQL").
 
 **Tests.**
 - `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven.
-- `repositories/receipt_custom_field_filter_test.go`: real rows, covering
+- `repositories/receipt_custom_field_filter_test.go`: real rows, on SQLite, Postgres and MySQL,
+  covering
   - every type and operation;
   - LIKE escaping;
   - injection strings appearing only among the bind variables;

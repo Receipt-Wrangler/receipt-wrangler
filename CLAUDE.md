@@ -962,6 +962,9 @@ For a feature that adds a new API endpoint and a corresponding UI:
 ## Testing
 
 - After ANY code change, run the full relevant test suite before considering the task complete.
+- Go tests can also run on Postgres and MySQL, not just SQLite: a test opts in with
+  `testdb.ForEachEngine`, and CI runs `go test -tags dbengines,gms_pure_go`. See `api/CLAUDE.md` →
+  "Testing against Postgres and MySQL".
 - When tests fail, fix both the code AND the tests — don't assume tests are correct or code is correct without
   verifying.
 
