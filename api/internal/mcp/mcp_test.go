@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"receipt-wrangler/api/internal/models"
@@ -98,6 +99,40 @@ func TestHandlerAcceptsIssuedToken(t *testing.T) {
 	// bare GET for protocol reasons, but it must not be a 401.
 	if recorder.Code == http.StatusUnauthorized {
 		t.Fatalf("a valid issued token was rejected by the mcp auth layer")
+	}
+}
+
+// TestHandlerAcceptsProxiedHostOverLoopback reproduces the production shape:
+// nginx proxies /mcp to localhost:8081 with the public Host, so the request
+// arrives on a loopback address carrying a non-loopback Host. The SDK's
+// DNS-rebinding guard used to 403 exactly that, breaking every MCP client
+// right after OAuth succeeded.
+func TestHandlerAcceptsProxiedHostOverLoopback(t *testing.T) {
+	defer repositories.TruncateTestDb()
+
+	user := createUser(t, "proxied")
+	accessToken, _, _, err := services.GenerateMcpJWT(user.ID, services.GetMcpResourceUrl())
+	if err != nil {
+		t.Fatalf("failed to generate jwt: %v", err)
+	}
+
+	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{` +
+		`"protocolVersion":"2025-06-18","capabilities":{},` +
+		`"clientInfo":{"name":"test","version":"1.0.0"}}}`
+	request := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
+	request.Host = "receipts.example.com"
+	request.Header.Set("Authorization", "Bearer "+accessToken)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json, text/event-stream")
+	loopback := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 8081}
+	request = request.WithContext(context.WithValue(request.Context(), http.LocalAddrContextKey, loopback))
+
+	recorder := httptest.NewRecorder()
+	NewHandler().ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("initialize over a proxied loopback request: got %d, want 200: %s",
+			recorder.Code, recorder.Body.String())
 	}
 }
 

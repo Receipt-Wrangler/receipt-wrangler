@@ -50,9 +50,15 @@ func NewHandler() http.Handler {
 
 	registerTools(server)
 
+	// The SDK's DNS-rebinding guard 403s any request that arrives on a loopback
+	// address with a non-loopback Host — which is every request in production,
+	// where nginx proxies /mcp to localhost:8081 carrying the public Host. The
+	// guard protects unauthenticated local servers; every request here must
+	// first clear the bearer-token check below, whose audience is bound to
+	// mcpPublicUrl, so it is disabled.
 	streamable := mcpsdk.NewStreamableHTTPHandler(func(*http.Request) *mcpsdk.Server {
 		return server
-	}, nil)
+	}, &mcpsdk.StreamableHTTPOptions{DisableLocalhostProtection: true})
 
 	// The public URL — and therefore the token audience and the resource
 	// metadata URL — is a live System Setting, so it is read per request rather
