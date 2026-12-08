@@ -77,6 +77,7 @@ export * from './prompt';
 export * from './queueName';
 export * from './quickScanDefaultPaidByType';
 export * from './receipt';
+export * from './receiptCustomFieldFilter';
 export * from './receiptHistory';
 export * from './receiptHistoryActor';
 export * from './receiptHistoryChange';

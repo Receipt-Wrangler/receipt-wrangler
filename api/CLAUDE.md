@@ -3711,7 +3711,9 @@ separate gate would just produce a table whose own totals 403), not `group.widge
 a dashboard widget), and **no `app.custom-fields.read` gate**: that permission covers the catalog
 endpoints and `enforceReceiptCustomFieldSelection`, which explicitly lets a non-holder read the
 values of fields already on a receipt, and `FULL_RECEIPT_ASSOCIATIONS` already ships those names to
-any receipt reader.
+any receipt reader. **One exception:** a request whose `filter.customFields` carries a condition
+needs `app.custom-fields.read`, like every route that takes the shared filter. See "Filtering
+receipts by custom fields".
 
 `ReceiptSummaryCommand` carries the filter and an optional `ConfigurationGroupId`, **not** the field
 or status list — the configuration is the group's and applies to everyone, so a client must not be
@@ -3836,9 +3838,13 @@ its `orderBy` and direction both being allow-listed against literals by `isTrust
   a bind var — gorm expands a `*gorm.DB` var into its own built SQL (`gorm/statement.go`), so this
   stays in the query builder.
 - **Which duplicate wins matches reporting**: lowest id among the values that actually resolve. Hence
-  the `IS NOT NULL` clause, and hence a SELECT **inner**-joins `custom_field_options` — an
-  unresolvable option id is skipped, not preferred. Drop either and the table sorts a receipt as "no
-  value" while a report shows one for it.
+  the `IS NOT NULL` clause, and hence a SELECT **inner**-joins `custom_field_options` **on the option's
+  own field** (`custom_field_options.custom_field_id = custom_field_values.custom_field_id`) — an
+  unresolvable option id, or another field's option, is skipped, not preferred. `receiptsource`
+  resolves an option per field, so before the ownership condition a dangling cross-field id sorted as
+  a value that no report showed. Drop any of these and the table sorts a receipt as "no value" while a
+  report shows one for it. The rule lives in one place, `customFieldValueCandidates`, which the
+  custom-field **filter** uses too.
 - **`currency_value` is a TEXT column, so CURRENCY sorts through a cast.**
   `CustomFieldValue.CurrencyValue` is a `*decimal.Decimal` with **no `gorm:"type:"` tag**, unlike
   `Receipt.Amount` (`gorm:"type:decimal(10,2)"`). gorm types an untagged `driver.Valuer` by what
@@ -3930,6 +3936,144 @@ list only preloads `Comments` under `fullReceipts`, so the value rides a separat
     works through the handler, and an isolated member never receives a peer's text, neither as the
     value nor through the sort order. That last test was checked to fail when the handler passes a
     `nil` resolver.
+
+## Filtering receipts by custom fields
+
+`ReceiptPagedRequestFilter.customFields` is a list of conditions on a receipt's custom field values:
+`{customFieldId, operation, value}`. It is the shared filter, so it reaches every route that takes it:
+the paged list, the summary, the export, the pie chart and the reports. Code:
+`repositories/receipt_custom_field_filter.go` (parser + SQL), `services/receipt_custom_field_filter.go`
+(authorization + validation), `handlers/receipt_custom_field_filter_enforcement.go` (the response).
+
+| Type | Operations | `value` |
+|---|---|---|
+| TEXT | CONTAINS, EQUALS | non-empty string, at most 255 characters |
+| SELECT | CONTAINS | non-empty list of the field's option ids (matches any) |
+| CURRENCY | EQUALS, GREATER_THAN, LESS_THAN, BETWEEN | number or numeric string; `[low, high]` for BETWEEN |
+| DATE | EQUALS, GREATER_THAN, LESS_THAN, BETWEEN, WITHIN_CURRENT_MONTH | `yyyy-MM-dd` (RFC 3339 read as written); `[start, end]` for BETWEEN; ignored for this month |
+| BOOLEAN | EQUALS | JSON `true` / `false` only |
+
+**Semantics.**
+- Conditions AND with each other and with the rest of the filter.
+- A receipt with no value for the field never matches, for every type: "Reimbursed EQUALS false" does
+  not match a receipt that does not carry the field.
+- At most one condition per field, and at most 50 (`MaxReceiptCustomFieldFilters`).
+- BETWEEN is inclusive and needs low ≤ high.
+- TEXT behaves as the Name filter does: plain `LIKE` / `=`, so case sensitivity is the engine's
+  (SQLite's `LIKE` ignores ASCII case, Postgres's does not).
+- CURRENCY rejects NaN/Inf, a magnitude of 1e14 or more, and more than 6 places, so every value fits
+  the `DECIMAL(20,6)` it is compared as identically on all three engines.
+- DATE values are calendar days stored as midnight UTC, so their bounds are UTC days whatever the app
+  zone; "this month" is the app zone's month.
+
+**The gate.** A request with at least one condition needs **`app.custom-fields.read`**, else **403**
+"You do not have permission to filter by custom fields". It runs **before** validation, so a caller
+without it learns nothing from the errors about which fields or options exist. A request without
+conditions (absent or `[]`) is unaffected. Then a **400** keyed `filter.customFields` (the cap),
+`filter.customFields.<i>.customFieldId` (zero, or a field named twice), `.operation` or `.value`.
+
+**A deleted field matches nothing**, and is not a 400: saved filters (desktop localStorage, dashboard
+widgets, report templates) must never break a load. Its operation must still be one of the six known
+values.
+
+**Which value row counts.** A receipt can hold several value rows for one field. Each condition
+judges the one the sort and the reports use: the lowest id among the rows that resolve
+(`customFieldValueCandidates`, shared with the sort). So the filter, the table column and a report can
+never disagree. The condition is a correlated subquery, never a join, which would multiply rows and
+corrupt `Count` and paging:
+
+```sql
+EXISTS (SELECT matched.id FROM custom_field_values AS matched
+        WHERE matched.id = (SELECT MIN(custom_field_values.id) FROM custom_field_values [JOIN options]
+                            WHERE custom_field_values.receipt_id = receipts.id AND ... IS NOT NULL)
+          AND <predicate>)
+```
+
+The conditions are added at the end of `BuildGormFilterQuery`, before the group scope, paid-by
+visibility and the count, so they cannot reach a hidden receipt. The All view's filter copy blanks only
+categories and tags, so they apply there unchanged.
+
+**SQL injection.** Nothing from the request is written into the SQL text.
+- Operators and column names are literals, picked by switching on the parsed type and a validated
+  operation constant.
+- Every value is a bind parameter. A TEXT term is escaped with
+  `strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")` and matched with `LIKE ? ESCAPE '!'`, so `%`
+  and `_` match themselves. `!` rather than a backslash because a backslash escape cannot be written
+  portably (MySQL needs `'\\'`, Postgres and SQLite `'\'`).
+- CURRENCY compares `CAST(matched.currency_value AS DECIMAL(20,6))` with `CAST(? AS DECIMAL(20,6))`:
+  the column is TEXT (see "Sorting by `custom_<id>`"), and MySQL would compare a bare string with a
+  DECIMAL as a double. The bound value is `decimal.String()`, never exponent form.
+- Anything unexpected falls through to `1 = 0`.
+
+**One parser, two callers.** `ParseCustomFieldFilter` is pure and is called by both the validator and
+the SQL builder, so a condition the validator accepts is exactly one the builder can express. Every
+unwrap is comma-ok: a wrong-typed value is a 400, never a panic. SELECT ids are read by hand rather
+than with `utils.FilterValueToUint`, which truncates `1.5` and wraps `-1`.
+
+**The builder re-parses rather than trusting the caller.** A stored report template reaches it
+without passing the handler check. A condition that no longer parses is an **error**, failing the
+query closed. Dropping it would widen the result to every receipt. DATE is the sharp case:
+`BuildDayFilterQuery` adds **no** predicate for a value it cannot read, which inside the EXISTS would
+mean "has any value". So the parser canonicalises every day to `yyyy-MM-dd`, and
+`customFieldDaysFitOperation` checks the day count matches the operation before the call.
+
+**Where it is checked** (`checkReceiptCustomFieldFilters`, inside each `HandlerFunction`, after
+`HandleRequest`'s group and app checks):
+
+| Handler | Where |
+|---|---|
+| `GetPagedReceiptsForGroup`, `ExportAllReceiptsFromGroup`, `GetReceiptSummaryForGroup`, `GetPieChartData` | after `Validate`, before the query |
+| `GenerateReport`, `PreviewReport`, `GetReportReceipts` | top of the `HandlerFunction`; **not** in `loadReportCommand`, which runs before `HandleRequest`'s checks |
+| `CreateReportTemplate`, `UpdateReportTemplate` | after their in-body permission checks, before the write: a template is validated when saved |
+| `GenerateReportFromTemplate`, `RenderReportTemplate` | **none** — the caller wrote none of the conditions, anyone who can read the template can already read its configuration, and render must stay a 200 for the dashboard widget. The builder's fail-closed rules cover them |
+
+The four non-report handlers also map a body that will not decode (`json.SyntaxError` /
+`json.UnmarshalTypeError`, `isMalformedJsonError`) to **400**, as `loadReportCommand` already did.
+Without it a string or negative `customFieldId` was a 500. API-key scopes need nothing: the routes
+are unchanged and each is already a read POST.
+
+**Contract.** `customFields` and `value` are `omitempty`, which is the null guard: a template is
+stored as `json.Marshal(command)` and served back verbatim inside `ReportTemplate.configuration`,
+which mobile deserializes with no null guard. In `swagger.yml`, `operation` is a **plain string**, not
+`$ref: FilterOperation` (a closed Dart enum would fail the template list whenever an operation is
+added; `ReportPeriod.dateField` is the precedent), and `value` has no `type`. Pinned by
+`commands/receipt_custom_field_filter_contract_test.go`.
+
+**Clients** (not built yet): omit an incomplete row rather than sending it, and drop custom-field rows
+entirely for a user without `app.custom-fields.read`. Otherwise a persisted filter 403s the page.
+
+**Known risks.**
+- On Postgres, a stored `currency_value` that is not numeric makes the `CAST` error the whole query.
+  The custom-field sort already has this; a CURRENCY condition widens it.
+- The gate is policy, not confidentiality: values and definitions already ship with every receipt,
+  and sorting by `custom_<id>` stays ungated.
+- The suite is SQLite only. The nested correlated subquery and `CAST(? AS DECIMAL)` are ANSI but not
+  exercised on Postgres or MySQL here.
+
+**Tests.**
+- `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven.
+- `repositories/receipt_custom_field_filter_test.go`: real rows, covering
+  - every type and operation;
+  - LIKE escaping;
+  - injection strings appearing only among the bind variables;
+  - numeric CURRENCY;
+  - DATE bounds by dry run;
+  - the value-row rule, with the sort agreeing on a cross-field option;
+  - a deleted field;
+  - AND semantics;
+  - paid-by;
+  - the All view;
+  - an unparseable condition failing the query.
+- `services/receipt_custom_field_filter_test.go`: permission before validation, the keys and the cap.
+- `services/receipt_custom_field_filter_consumers_test.go`:
+  - summary, pie chart and reports;
+  - the period ANDed with a DATE condition;
+  - stored templates naming a deleted field, or holding an unparseable condition.
+- `handlers/receipt_custom_field_filter_test.go`: the 403/400/200 matrix across all nine routes, no
+  template written on a refusal, and no `null` stored.
+
+Each guard was mutation-checked: permission-first, the escaper, `1 = 0` for a deleted field, option
+ownership, DATE canonicalisation, the day-count guard, and the builder's parse error.
 
 ## Reporting Engine (`internal/reporting`)
 

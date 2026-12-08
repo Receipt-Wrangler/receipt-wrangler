@@ -448,9 +448,9 @@ func TestGetPieChartData_InvalidJSON(t *testing.T) {
 
 	GetPieChartData(w, r)
 
-	// Should return 500 Internal Server Error for JSON parse error
-	if w.Result().StatusCode != 500 {
-		utils.PrintTestError(t, w.Result().StatusCode, 500)
+	// A malformed body is the caller's mistake, so it is a 400, not a 500
+	if w.Result().StatusCode != 400 {
+		utils.PrintTestError(t, w.Result().StatusCode, 400)
 	}
 }
 

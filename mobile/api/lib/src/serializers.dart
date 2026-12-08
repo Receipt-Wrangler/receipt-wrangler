@@ -93,6 +93,7 @@ import 'package:openapi/src/model/prompt.dart';
 import 'package:openapi/src/model/queue_name.dart';
 import 'package:openapi/src/model/quick_scan_default_paid_by_type.dart';
 import 'package:openapi/src/model/receipt.dart';
+import 'package:openapi/src/model/receipt_custom_field_filter.dart';
 import 'package:openapi/src/model/receipt_history.dart';
 import 'package:openapi/src/model/receipt_history_actor.dart';
 import 'package:openapi/src/model/receipt_history_change.dart';
@@ -248,6 +249,7 @@ part 'serializers.g.dart';
   QueueName,
   QuickScanDefaultPaidByType,
   Receipt,
+  ReceiptCustomFieldFilter,
   ReceiptHistory,
   ReceiptHistoryActor,
   ReceiptHistoryChange,

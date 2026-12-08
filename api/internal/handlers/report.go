@@ -30,9 +30,7 @@ func loadReportCommand(w http.ResponseWriter, r *http.Request) (commands.ReportR
 	if err := command.LoadDataFromRequest(w, r); err != nil {
 		// A decode failure is a malformed client payload (400); only a genuine
 		// body-read failure is a server error (500).
-		var syntaxErr *json.SyntaxError
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &syntaxErr) || errors.As(err, &typeErr) {
+		if isMalformedJsonError(err) {
 			utils.WriteCustomErrorResponse(w, "Malformed report request", http.StatusBadRequest)
 			return command, false
 		}
@@ -106,6 +104,15 @@ func GenerateReport(w http.ResponseWriter, r *http.Request) {
 		GroupPermissions: []string{permissions.GroupReportsRead},
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
 			token := structs.GetClaims(r)
+
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
+
 			reportService := services.NewReportService(nil)
 
 			report, err := reportService.Generate(token.UserId, command)
@@ -160,6 +167,14 @@ func PreviewReport(w http.ResponseWriter, r *http.Request) {
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
 			token := structs.GetClaims(r)
 
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
+
 			reportService := services.NewReportService(nil)
 
 			preview, err := reportService.Preview(token.UserId, command)
@@ -206,6 +221,14 @@ func GetReportReceipts(w http.ResponseWriter, r *http.Request) {
 		GroupPermissions:  []string{permissions.GroupReportsRead},
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
 			token := structs.GetClaims(r)
+
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
 
 			pagedData, err := services.NewReportService(nil).Receipts(token.UserId, command)
 			if err != nil {
@@ -449,6 +472,14 @@ func CreateReportTemplate(w http.ResponseWriter, r *http.Request) {
 				return 0, nil
 			}
 
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
+
 			template, err := repositories.NewReportTemplateRepository(nil).CreateReportTemplate(command, token.UserId)
 			if err != nil {
 				return http.StatusInternalServerError, stacktrace.WithStack(err)
@@ -508,6 +539,14 @@ func UpdateReportTemplate(w http.ResponseWriter, r *http.Request) {
 			}
 			if !canReport {
 				utils.WriteCustomErrorResponse(w, "User is unauthorized to report over one or more of these groups", http.StatusForbidden)
+				return 0, nil
+			}
+
+			filtersOk, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !filtersOk {
 				return 0, nil
 			}
 

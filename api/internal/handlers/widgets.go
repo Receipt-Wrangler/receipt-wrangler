@@ -27,7 +27,7 @@ func GetPieChartData(w http.ResponseWriter, r *http.Request) {
 			command := commands.PieChartDataCommand{}
 			err := command.LoadDataFromRequest(w, r)
 			if err != nil {
-				return http.StatusInternalServerError, stacktrace.WithStack(err)
+				return receiptFilterLoadError(w, err)
 			}
 
 			vErr := command.Validate()
@@ -37,6 +37,15 @@ func GetPieChartData(w http.ResponseWriter, r *http.Request) {
 			}
 
 			token := structs.GetClaims(r)
+
+			ok, err := checkReceiptCustomFieldFilters(w, token.UserId, command.Filter)
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+			if !ok {
+				return 0, nil
+			}
+
 			pieChartService := services.NewPieChartService(nil)
 
 			pieChartData, err := pieChartService.GetPieChartData(token.UserId, groupId, command)

@@ -86,6 +86,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(QueueName.serializer)
       ..add(QuickScanDefaultPaidByType.serializer)
       ..add(Receipt.serializer)
+      ..add(ReceiptCustomFieldFilter.serializer)
       ..add(ReceiptHistory.serializer)
       ..add(ReceiptHistoryActor.serializer)
       ..add(ReceiptHistoryChange.serializer)
@@ -280,6 +281,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(PieChartDataPoint)]),
           () => ListBuilder<PieChartDataPoint>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(ReceiptCustomFieldFilter)]),
+          () => ListBuilder<ReceiptCustomFieldFilter>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(ReceiptHistoryChange)]),

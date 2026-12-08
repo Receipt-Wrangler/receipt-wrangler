@@ -420,7 +420,8 @@ It shipped backend + desktop first, while mobile had no filter to describe; mobi
   allowing it anywhere else would be a way around the very invariant this bullet states.
 - **`POST /api/receipt/group/{groupId}/summary` is gated on `group.receipts.read`** — the same
   permission as the table it sits under, and deliberately not `app.custom-fields.read`: that gates
-  the catalog, and any receipt reader already sees these field names.
+  the catalog, and any receipt reader already sees these field names. The exception is a filter
+  carrying custom field conditions, which needs it on every route (see "Custom Field Filtering").
 - **Aggregated in Go with `shopspring/decimal`, never a SQL `SUM`.** SQLite has no decimal type, so
   `SUM` over a `decimal(10,2)` returns a float there and an exact decimal on Postgres/MySQL — the
   same endpoint would report different cents on the three supported engines.
@@ -542,6 +543,34 @@ both clients, but mobile gets no new UI.
   only test that can prove the image survived in `temp/` through a real failure. It forces the failure
   by pointing the global AI provider at an unreachable host, so it works against the shared demo
   backend too — which makes it a global-state-mutating, serial spec.
+
+### Custom Field Filtering
+
+Receipts can be filtered on their custom field values. The conditions ride on the shared
+`ReceiptPagedRequestFilter` as `customFields: [{customFieldId, operation, value}]`, so one change
+reaches the receipts table, the summary, the export, the pie chart and the reports. **Backend only so
+far**: the desktop and mobile filter UIs are not built. Both clients only carry the regenerated
+client.
+
+- **Each type allows its own operations.** TEXT allows CONTAINS and EQUALS. SELECT allows CONTAINS
+  over option ids. CURRENCY and DATE allow EQUALS, GREATER_THAN, LESS_THAN and BETWEEN, and DATE also
+  allows WITHIN_CURRENT_MONTH. BOOLEAN allows EQUALS. Conditions AND together. A receipt with no value
+  for the field never matches.
+- **Gated on `app.custom-fields.read`.** Any condition without it is a **403**, checked before
+  validation. A request without conditions is unaffected. An invalid condition is a **400** keyed
+  `filter.customFields.<i>.<part>`.
+- **A condition on a deleted field matches nothing**; it is not an error. Saved filters and report
+  templates keep loading.
+- **Clients, when they build the UI:**
+  - Omit an incomplete row; never send one without a value.
+  - Drop custom-field rows entirely for a user without the permission. Otherwise a persisted filter
+    403s the page, the same trap as group default custom fields.
+- **`operation` is a plain string and `value` is untyped** on the contract. Both keys ride inside
+  `ReportTemplate.configuration`, and a closed Dart enum there would fail the template list on
+  released builds.
+
+See `api/CLAUDE.md` → "Filtering receipts by custom fields" for the SQL-safety rules and the call
+sites.
 
 ### Quick Date Filter (month stepper)
 

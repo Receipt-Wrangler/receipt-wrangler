@@ -167,6 +167,16 @@ func (repository CustomFieldRepository) GetCustomFieldById(id uint) (models.Cust
 // don't exist are simply absent from the result, so callers validating a submitted
 // selection can compare lengths (or index the result) to find the unknown ones.
 func (repository CustomFieldRepository) GetCustomFieldsByIds(ids []uint) ([]models.CustomField, error) {
+	return repository.getCustomFieldsByIds(ids, false)
+}
+
+// GetCustomFieldsByIdsWithOptions is GetCustomFieldsByIds with each field's
+// options loaded, for callers that must check an option belongs to its field.
+func (repository CustomFieldRepository) GetCustomFieldsByIdsWithOptions(ids []uint) ([]models.CustomField, error) {
+	return repository.getCustomFieldsByIds(ids, true)
+}
+
+func (repository CustomFieldRepository) getCustomFieldsByIds(ids []uint, preloadOptions bool) ([]models.CustomField, error) {
 	if len(ids) == 0 {
 		return []models.CustomField{}, nil
 	}
@@ -174,7 +184,12 @@ func (repository CustomFieldRepository) GetCustomFieldsByIds(ids []uint) ([]mode
 	db := repository.GetDB()
 	var customFields []models.CustomField
 
-	err := db.Model(&models.CustomField{}).Where("id IN ?", ids).Find(&customFields).Error
+	query := db.Model(&models.CustomField{}).Where("id IN ?", ids)
+	if preloadOptions {
+		query = query.Preload("Options")
+	}
+
+	err := query.Find(&customFields).Error
 	if err != nil {
 		return nil, err
 	}
