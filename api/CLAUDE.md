@@ -363,7 +363,8 @@ func TestSomething(t *testing.T) {
   - Both are reached through `repositories.OpenTestDb`, which uses the same connection strings as
     `Connect()`, so the production drivers are what get tested.
 - **They are behind the `dbengines` build tag.** A plain `go test ./...` downloads nothing, and the
-  extra subtests skip with a note saying how to run them. CI runs:
+  extra subtests skip with a note saying how to run them. CI and the release workflow both run this
+  (keep `ci.yml` and `release.yml` in step):
   ```bash
   RW_TEST_POSTGRES_USER=<user> go test -tags dbengines,gms_pure_go ./...
   ```
