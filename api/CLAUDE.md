@@ -1760,6 +1760,12 @@ Claude can read a user's data. It is **off by default** and Go-native (no separa
   `MakeMigrations`). Refresh tokens reuse the existing `models.RefreshToken` flow.
 - **Production**: `docker/default.conf` proxies the new root paths to the backend; the `/mcp`
   location disables buffering and raises the read timeout for SSE streams.
+  - **The go-sdk's DNS-rebinding guard is off** (`DisableLocalhostProtection` in `NewHandler`).
+    nginx proxies to `localhost:8081` with the public `Host`, and the guard 403s any loopback
+    request whose `Host` is not loopback, so every client failed `initialize` right after OAuth
+    succeeded. The guard is for unauthenticated local servers; `/mcp` requires an MCP-audience
+    bearer token. Unit tests never hit the guard (`httptest` sets no local address), so
+    `TestHandlerAcceptsProxiedHostOverLoopback` sets one explicitly.
 
 ## OIDC (OpenID Connect) login
 
