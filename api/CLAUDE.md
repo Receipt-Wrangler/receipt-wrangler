@@ -382,16 +382,19 @@ sends the image to the model, which is the route to better accuracy.
     `patches/apply-dart-dio-patches.sh` use it as a helper.
 - **`OcrService.ReadImage` runs Tesseract whatever `ocrEngine` holds.** It used to match on the
   value, so a value matching no branch returned empty text with no error.
-- **The one-time data migration `migrate-easy-ocr-to-tesseract`** rewrites stored `EASY_OCR` and
-  `easyOcr` values to `TESSERACT`. The desktop shows the engine through its options list, where
-  `EASY_OCR` no longer has an entry.
+- **The one-time data migration `migrate-easy-ocr-to-tesseract`** rewrites stored `EASY_OCR`,
+  `easyOcr` and the legacy lowercase `tesseract` to `TESSERACT`. The desktop shows the engine through
+  its options list, where none of those three has an entry, so it rendered blank.
 - **`UpsertReceiptProcessingSettingsCommand.Validate` returns a 400 for any other engine.**
   `OcrEngine.Value()` would reject one anyway, but only at write time, as a 500.
-- **The legacy lowercase `tesseract` is still accepted.** Config import
-  (`services/import.go`) maps every value, including `easyOcr`, to `TESSERACT`.
+- **The legacy lowercase `tesseract` is accepted on input but never stored.** Both repository writes
+  store `OcrEngine.Canonical()`, which maps it to `TESSERACT`, so a client only ever reads back the
+  one value `swagger.yml` documents. Config import (`services/import.go`) maps every value, including
+  `easyOcr`, to `TESSERACT`.
 - Tests: `services/ocr_test.go` runs `ReadImage` on `testing/ocr-text.png` under every stored engine
-  value. `repositories/data_migrations_test.go` covers the migration, and the command and model tests
-  cover the rejection.
+  value. `repositories/data_migrations_test.go` covers the migration,
+  `repositories/receipt_processing_settings_test.go` the canonical write, and the command and model
+  tests the rejection.
 
 ### PDF rasterization (`ConvertPdfToJpg`)
 

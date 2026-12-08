@@ -32,3 +32,22 @@ func TestOcrEngine_Scan(t *testing.T) {
 		utils.PrintTestError(t, engine, TESSERACT)
 	}
 }
+
+func TestOcrEngine_Canonical(t *testing.T) {
+	tests := map[string]struct {
+		engine   OcrEngine
+		expected OcrEngine
+	}{
+		"legacy lowercase becomes TESSERACT": {engine: TESSERACT, expected: TESSERACT_NEW},
+		"TESSERACT is unchanged":             {engine: TESSERACT_NEW, expected: TESSERACT_NEW},
+		"empty stays empty":                  {engine: OcrEngine(""), expected: OcrEngine("")},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			if actual := test.engine.Canonical(); actual != test.expected {
+				utils.PrintTestError(t, actual, test.expected)
+			}
+		})
+	}
+}

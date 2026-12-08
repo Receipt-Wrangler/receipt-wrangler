@@ -64,6 +64,7 @@ func (repository ReceiptProcessingSettingsRepository) CreateReceiptProcessingSet
 		encryptedKey = ""
 	}
 
+	ocrEngine := command.OcrEngine.Canonical()
 	settings := models.ReceiptProcessingSettings{
 		Name:                      command.Name,
 		Description:               command.Description,
@@ -73,7 +74,7 @@ func (repository ReceiptProcessingSettingsRepository) CreateReceiptProcessingSet
 		Model:                     command.Model,
 		IsVisionModel:             command.IsVisionModel,
 		EnforceJsonResponseFormat: command.EnforceJsonResponseFormat,
-		OcrEngine:                 &command.OcrEngine,
+		OcrEngine:                 &ocrEngine,
 		PromptId:                  command.PromptId,
 	}
 
@@ -114,7 +115,8 @@ func (repository ReceiptProcessingSettingsRepository) UpdateReceiptProcessingSet
 	settings.Model = command.Model
 	settings.IsVisionModel = command.IsVisionModel
 	settings.EnforceJsonResponseFormat = command.EnforceJsonResponseFormat
-	settings.OcrEngine = &command.OcrEngine
+	ocrEngine := command.OcrEngine.Canonical()
+	settings.OcrEngine = &ocrEngine
 	settings.PromptId = command.PromptId
 
 	if updateKey {

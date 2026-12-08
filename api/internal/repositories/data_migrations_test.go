@@ -472,7 +472,7 @@ func TestRunDataMigrationsMovesEasyOcrToTesseract(t *testing.T) {
 		{"easy-ocr", &easyOcr, &tesseract},
 		{"legacy-easy-ocr", &legacyEasyOcr, &tesseract},
 		{"tesseract", &tesseract, &tesseract},
-		{"legacy-tesseract", &legacyTesseract, &legacyTesseract},
+		{"legacy-tesseract", &legacyTesseract, &tesseract},
 		{"vision", nil, nil},
 	}
 
