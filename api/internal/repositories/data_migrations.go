@@ -16,6 +16,15 @@ const assignLegacyEquivalentRolesMigration = "assign-legacy-equivalent-roles"
 // history permission from app roles.
 const removeAppReceiptHistoryReadMigration = "remove-app-receipt-history-read"
 
+// Name of the one-time migration that moves processing settings off the removed EasyOCR
+// engine and onto Tesseract.
+const migrateEasyOcrToTesseractMigration = "migrate-easy-ocr-to-tesseract"
+
+// retiredEasyOcrEngines are the two spellings the removed EasyOCR engine was stored under:
+// the legacy config-file value and the API enum value. They are plain strings because the
+// models.OcrEngine constants for them are gone.
+var retiredEasyOcrEngines = []string{"easyOcr", "EASY_OCR"}
+
 // retiredAppReceiptHistoryRead gated the receipt history before it became the
 // group permission group.receipts.history.read. It never shipped in a release,
 // but databases that ran the unreleased build hold it: Legacy Admin picked it up
@@ -35,6 +44,7 @@ type dataMigration struct {
 var dataMigrations = []dataMigration{
 	{name: assignLegacyEquivalentRolesMigration, run: assignLegacyEquivalentRoles},
 	{name: removeAppReceiptHistoryReadMigration, run: removeAppReceiptHistoryRead},
+	{name: migrateEasyOcrToTesseractMigration, run: migrateEasyOcrToTesseract},
 }
 
 // RunDataMigrations applies any registered one-time data migrations that have
@@ -133,4 +143,14 @@ func assignLegacyEquivalentRoles(tx *gorm.DB) error {
 // its next save, because every permission on a role must exist in the registry.
 func removeAppReceiptHistoryRead(tx *gorm.DB) error {
 	return tx.Where("permission = ?", retiredAppReceiptHistoryRead).Delete(&models.AppRolePermission{}).Error
+}
+
+// migrateEasyOcrToTesseract moves every processing setting that used EasyOCR onto Tesseract,
+// the only engine left. OCR itself already runs Tesseract whatever the stored value is, so
+// this is about the record: the desktop shows the engine through its options list, where a
+// leftover EASY_OCR has no entry, and the settings command now rejects it on save.
+func migrateEasyOcrToTesseract(tx *gorm.DB) error {
+	return tx.Model(&models.ReceiptProcessingSettings{}).
+		Where("ocr_engine IN ?", retiredEasyOcrEngines).
+		UpdateColumn("ocr_engine", string(models.TESSERACT_NEW)).Error
 }

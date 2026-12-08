@@ -6,8 +6,4 @@ export const ocrEngineOptions: FormOption[] = [
     value: OcrEngine.Tesseract,
     displayValue: "Tesseract",
   },
-  {
-    value: OcrEngine.EasyOcr,
-    displayValue: "EasyOCR",
-  }
 ];

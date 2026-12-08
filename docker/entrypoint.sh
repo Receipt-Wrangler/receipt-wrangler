@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# Source venv
-source /app/receipt-wrangler-api/wranglervenv/bin/activate
-
 cd /app/receipt-wrangler-api
 
 # Forward TERM/INT to the children: bash runs as PID 1 here, and PID 1 ignores

@@ -7,11 +7,11 @@ import (
 
 type OcrEngine string
 
+// Tesseract is the only OCR engine. EasyOCR ("easyOcr" / "EASY_OCR") was removed; the
+// "migrate-easy-ocr-to-tesseract" data migration moved every stored value onto TESSERACT_NEW.
 const (
 	TESSERACT     OcrEngine = "tesseract"
-	EASY_OCR      OcrEngine = "easyOcr"
 	TESSERACT_NEW OcrEngine = "TESSERACT"
-	EASY_OCR_NEW  OcrEngine = "EASY_OCR"
 )
 
 func (ocrEngine *OcrEngine) Scan(value string) error {
@@ -19,12 +19,16 @@ func (ocrEngine *OcrEngine) Scan(value string) error {
 	return nil
 }
 
+func (ocrEngine OcrEngine) IsValid() bool {
+	return ocrEngine == TESSERACT || ocrEngine == TESSERACT_NEW
+}
+
 func (ocrEngine OcrEngine) Value() (driver.Value, error) {
 	if len(ocrEngine) == 0 {
 		return "", nil
 	}
 
-	if ocrEngine != TESSERACT && ocrEngine != EASY_OCR && ocrEngine != TESSERACT_NEW && ocrEngine != EASY_OCR_NEW {
+	if !ocrEngine.IsValid() {
 		return nil, errors.New("invalid ocr type")
 	}
 	return string(ocrEngine), nil

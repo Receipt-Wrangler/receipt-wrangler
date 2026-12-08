@@ -1,18 +1,8 @@
+# Refresh package lists first: every install below needs them
+apt-get update -y -qq
 # Install build essential
 apt-get install -y build-essential
-# Install pip
-apt-get update
-apt-get install python3-pip -y
-apt-get install python3.13-venv -y
-# Set up venv
-python3 -m venv wranglervenv
-. wranglervenv/bin/activate
-# Install pytorch cpu
-pip3 install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-# Install easyocr
-pip3 install easyocr
 # Add lsb-release
-apt-get update -y -qq
 apt-get install apt-utils -y -qq
 apt-get install lsb-release -y -qq
 # Install dev files

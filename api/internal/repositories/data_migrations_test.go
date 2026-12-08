@@ -443,6 +443,83 @@ func TestRunDataMigrationsRemovesRetiredAppReceiptHistoryRead(t *testing.T) {
 	}
 }
 
+func TestRunDataMigrationsMovesEasyOcrToTesseract(t *testing.T) {
+	defer TruncateTestDb()
+	if err := SeedSystemRoles(); err != nil {
+		utils.PrintTestError(t, err, nil)
+		return
+	}
+	db := GetDB()
+
+	prompt := models.Prompt{Name: "ocr-migration-prompt", Prompt: "Receipt: @ocrText"}
+	if err := db.Create(&prompt).Error; err != nil {
+		utils.PrintTestError(t, err, nil)
+		return
+	}
+
+	// storedEngine is what the row holds before the migration; nil means no engine at all
+	// (a vision-model setting). The EasyOCR values are written raw, because OcrEngine.Value()
+	// no longer accepts them.
+	tesseract := string(models.TESSERACT_NEW)
+	legacyTesseract := string(models.TESSERACT)
+	easyOcr := "EASY_OCR"
+	legacyEasyOcr := "easyOcr"
+	rows := []struct {
+		name         string
+		storedEngine *string
+		expected     *string
+	}{
+		{"easy-ocr", &easyOcr, &tesseract},
+		{"legacy-easy-ocr", &legacyEasyOcr, &tesseract},
+		{"tesseract", &tesseract, &tesseract},
+		{"legacy-tesseract", &legacyTesseract, &legacyTesseract},
+		{"vision", nil, nil},
+	}
+
+	ids := make([]uint, len(rows))
+	for i, row := range rows {
+		settings := models.ReceiptProcessingSettings{
+			Name:          row.name,
+			AiType:        models.OLLAMA,
+			Url:           "http://localhost:11434",
+			PromptId:      prompt.ID,
+			IsVisionModel: row.storedEngine == nil,
+		}
+		if err := db.Create(&settings).Error; err != nil {
+			utils.PrintTestError(t, err, nil)
+			return
+		}
+		ids[i] = settings.ID
+		if row.storedEngine != nil {
+			if err := db.Exec("UPDATE receipt_processing_settings SET ocr_engine = ? WHERE id = ?",
+				*row.storedEngine, settings.ID).Error; err != nil {
+				utils.PrintTestError(t, err, nil)
+				return
+			}
+		}
+	}
+
+	if err := RunDataMigrations(); err != nil {
+		utils.PrintTestError(t, err, nil)
+		return
+	}
+
+	for i, row := range rows {
+		var stored sql.NullString
+		if err := db.Raw("SELECT ocr_engine FROM receipt_processing_settings WHERE id = ?", ids[i]).
+			Scan(&stored).Error; err != nil {
+			utils.PrintTestError(t, err, nil)
+			return
+		}
+		switch {
+		case row.expected == nil && stored.Valid && stored.String != "":
+			utils.PrintTestError(t, row.name+": "+stored.String, "no engine")
+		case row.expected != nil && stored.String != *row.expected:
+			utils.PrintTestError(t, row.name+": "+stored.String, *row.expected)
+		}
+	}
+}
+
 // TestNewGroupMemberPopulatesLegacyGroupRoleColumn guards the upgrade fix: on databases
 // upgraded from before the role rework the obsolete group_role column survives NOT NULL
 // with no default. The re-declared GroupMember.GroupRole field makes GORM write a value

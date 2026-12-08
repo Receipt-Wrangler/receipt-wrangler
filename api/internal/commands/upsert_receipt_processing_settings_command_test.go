@@ -108,6 +108,43 @@ func TestUpsertReceiptProcessingSettingsCommand_Validate_MissingOcrEngineNonVisi
 	}
 }
 
+func TestUpsertReceiptProcessingSettingsCommand_Validate_RejectsUnsupportedOcrEngine(t *testing.T) {
+	for _, engine := range []models.OcrEngine{"EASY_OCR", "easyOcr", "bogus"} {
+		for _, isVisionModel := range []bool{false, true} {
+			command := UpsertReceiptProcessingSettingsCommand{
+				Name:          "Test",
+				AiType:        models.OLLAMA,
+				Url:           "http://localhost:11434",
+				IsVisionModel: isVisionModel,
+				OcrEngine:     engine,
+				PromptId:      1,
+			}
+
+			vErr := command.Validate(true)
+
+			if _, exists := vErr.Errors["ocrEngine"]; !exists {
+				utils.PrintTestError(t, "error should exist for ocrEngine "+string(engine), "ocrEngine")
+			}
+		}
+	}
+}
+
+func TestUpsertReceiptProcessingSettingsCommand_Validate_AcceptsLegacyTesseract(t *testing.T) {
+	command := UpsertReceiptProcessingSettingsCommand{
+		Name:      "Test",
+		AiType:    models.OLLAMA,
+		Url:       "http://localhost:11434",
+		OcrEngine: models.TESSERACT,
+		PromptId:  1,
+	}
+
+	vErr := command.Validate(true)
+
+	if len(vErr.Errors) > 0 {
+		utils.PrintTestError(t, vErr.Errors, map[string]string{})
+	}
+}
+
 func TestUpsertReceiptProcessingSettingsCommand_Validate_VisionModelSkipsOcrEngine(t *testing.T) {
 	command := UpsertReceiptProcessingSettingsCommand{
 		Name:          "Test",

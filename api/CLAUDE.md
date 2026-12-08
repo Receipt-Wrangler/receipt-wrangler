@@ -11,7 +11,7 @@ Receipt Wrangler API is a Go-based backend service for a receipt management and 
 ### Building and Running
 - `go build` - Build the application
 - `go run main.go` - Run the application directly
-- `./set-up-dependencies.sh` - Install system dependencies (tesseract, ImageMagick, Chromium, Python deps)
+- `./set-up-dependencies.sh` - Install system dependencies (tesseract, ImageMagick, Chromium)
 
 ### Running in the Claude Code Web/Cloud Sandbox
 
@@ -21,13 +21,12 @@ Receipt Wrangler API is a Go-based backend service for a receipt management and 
 
 **Why the normal path doesn't just work.** The sandbox base image is **Ubuntu 24.04 (Noble)**, but
 the project's Docker images (and `set-up-dependencies.sh`) assume **Debian** (`golang:1.26-trixie` /
-`bullseye`). Two consequences:
+`bullseye`). The consequence:
 - The CGO binding `gopkg.in/gographics/imagick.v3` needs **ImageMagick 7**'s MagickWand API. Ubuntu's
   repos only ship ImageMagick **6** (`libmagickwand-dev` = IM6) and have no IM7 package, so
   `set-up-dependencies.sh`'s `libmagickwand-7.q16-dev` isn't installable and the Go build fails to
-  link. **IM7 must be built from source.**
-- `set-up-dependencies.sh` also installs heavy Python (torch, easyocr) used only by the optional
-  **EasyOCR** engine, not to boot the Go server. **Skip it** — install just the native libs below.
+  link. **IM7 must be built from source.** So skip `set-up-dependencies.sh` and install just the
+  native libs below.
 
 **Step 1 — Start Redis** (installed but not running by default):
 ```bash
@@ -123,10 +122,10 @@ curl -X POST 'localhost:8081/api/login/?tokensInBody=true' \
   -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}'
 ```
 
-**Not needed to boot the server (skip in the sandbox):** the Python/torch/easyocr install, and the
-ImageMagick PDF-policy edit in `set-up-dependencies.sh` (it targets `/etc/ImageMagick-7/policy.xml`; a
-source build's policy is at `/usr/local/etc/ImageMagick-7/policy.xml` and doesn't block PDF by
-default). Those only matter for exercising email-OCR / PDF-receipt processing, not for a running API.
+**Not needed to boot the server (skip in the sandbox):** the ImageMagick PDF-policy edit in
+`set-up-dependencies.sh` (it targets `/etc/ImageMagick-7/policy.xml`; a source build's policy is at
+`/usr/local/etc/ImageMagick-7/policy.xml` and doesn't block PDF by default). It only matters for
+exercising email-OCR / PDF-receipt processing, not for a running API.
 
 **Running the Go test suite in the sandbox — set `CHROMIUM_BINARY_PATH`.** Steps 1-4 above are enough
 to *compile* the module, but two tests additionally need a browser:
@@ -369,7 +368,30 @@ When working with tests in this codebase, follow these critical requirements:
 - ImageMagick integration for image processing and format conversion
 - Supports HEIC and HEIF format conversion to standard image formats (`GetBytesFromImageBytes`; a
   `mif1`-branded file sniffs as `image/heif` and goes through the same `ConvertHeicToJpg`)
-- Python dependencies for additional image processing capabilities
+
+### Tesseract is the only OCR engine
+
+A non-vision processing setting OCRs with Tesseract. A vision-model setting skips OCR entirely and
+sends the image to the model, which is the route to better accuracy.
+
+- **EasyOCR was removed**, and with it everything the API installed for Python: pip, the
+  `wranglervenv` venv, CPU PyTorch, `PYTHONPATH` and the entrypoint's venv activation. It was slow,
+  and torch dominated the image build.
+  - **The images still contain Python 3.** The `golang:1.26-trixie` base image ships it, because its
+    Mercurial depends on it. Nothing in the app uses it. Dev scripts such as
+    `patches/apply-dart-dio-patches.sh` use it as a helper.
+- **`OcrService.ReadImage` runs Tesseract whatever `ocrEngine` holds.** It used to match on the
+  value, so a value matching no branch returned empty text with no error.
+- **The one-time data migration `migrate-easy-ocr-to-tesseract`** rewrites stored `EASY_OCR` and
+  `easyOcr` values to `TESSERACT`. The desktop shows the engine through its options list, where
+  `EASY_OCR` no longer has an entry.
+- **`UpsertReceiptProcessingSettingsCommand.Validate` returns a 400 for any other engine.**
+  `OcrEngine.Value()` would reject one anyway, but only at write time, as a 500.
+- **The legacy lowercase `tesseract` is still accepted.** Config import
+  (`services/import.go`) maps every value, including `easyOcr`, to `TESSERACT`.
+- Tests: `services/ocr_test.go` runs `ReadImage` on `testing/ocr-text.png` under every stored engine
+  value. `repositories/data_migrations_test.go` covers the migration, and the command and model tests
+  cover the rejection.
 
 ### PDF rasterization (`ConvertPdfToJpg`)
 
@@ -445,8 +467,8 @@ routed to the groups reading that mailbox, and every attachment (or the body) be
 the source-file endpoints and rerun are all **downstream and unchanged** by how the mail is read.
 
 This used to be a Python client (`api/imap-client/`, run with `exec`). It was ported to Go and
-deleted. **Python is still installed** — the optional EasyOCR engine (`services/ocr.go`) needs it,
-the venv and `PYTHONPATH` — so do not strip those from the Dockerfiles.
+deleted. The EasyOCR engine, the last thing that needed Python, has since been removed too (see
+"Tesseract is the only OCR engine").
 
 - **`internal/emailclient/`** imports no repositories, asynq or config, so it tests without a DB:
   - `mailbox.go` — `Connector` / `Mailbox` over `emersion/go-imap/v2` (pinned `v2.0.0-beta.8`; v2 has
@@ -2471,7 +2493,7 @@ and the pure `receiptsource` / `render` cases, each with a `mutation-check.sh` e
 there: the **quick-scan upload** (`handlers/receipts.go`, one per file in a
 multi-file scan), the **email attachment** (`wranglerasynq/email_poll.go`) **and its `image-` OCR
 copy** (made by the task, `wranglerasynq/email_process_handler.go`), the **email body image**, short-lived scratch from
-`MagicFillFromImage` / `ReadImageWithEasyOcr` / `ConvertPdfToJpg` (each with a
+`MagicFillFromImage` / `ConvertPdfToJpg` (each with a
 `defer os.Remove`; `ConvertPdfToJpg` writes the `.pdf` plus one `.miff` per rendered page, see
 "PDF rasterization"), and the **`DebugOcr` dumps** from `services/ocr.go`
 `writeDebuggingFiles`, which are never removed by the code that writes them.
