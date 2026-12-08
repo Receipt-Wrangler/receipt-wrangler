@@ -307,6 +307,28 @@ func TestCustomFieldFilter_Date(t *testing.T) {
 	})
 }
 
+// 9999-12-31 is the last day the filter accepts, and the day after it is year
+// 10000: SQLite, comparing as text, sorted that bound before every "9999-..."
+// value, and MySQL's driver refused it outright.
+func TestCustomFieldFilter_DateOnTheLastCalendarDay(t *testing.T) {
+	testdb.ForEachEngine(t, engineTarget, func(t *testing.T) {
+		defer teardownReceiptTest()
+		fixture := setupCustomFieldFilterTest(t)
+
+		addCustomFieldValue(t, createSortableReceipt("day before"), fixture.date, dayValue(9999, 12, 30))
+		addCustomFieldValue(t, createSortableReceipt("last day"), fixture.date, dayValue(9999, 12, 31))
+
+		assertNames(t, "equals", filteredByConditions(t, customFieldCondition(fixture.date, commands.EQUALS, "9999-12-31")),
+			"last day")
+		assertNames(t, "between",
+			filteredByConditions(t, customFieldCondition(fixture.date, commands.BETWEEN, []interface{}{"9999-12-30", "9999-12-31"})),
+			"day before", "last day")
+		assertNames(t, "after", filteredByConditions(t, customFieldCondition(fixture.date, commands.GREATER_THAN, "9999-12-31")))
+		assertNames(t, "before", filteredByConditions(t, customFieldCondition(fixture.date, commands.LESS_THAN, "9999-12-31")),
+			"day before")
+	})
+}
+
 // A DATE value is a calendar day stored as midnight UTC, so its bounds are UTC
 // midnights whatever the app zone - the same rule as a receipt's own Date.
 func TestCustomFieldFilter_DateBoundsAreUtcDays(t *testing.T) {

@@ -10,6 +10,7 @@ import {
   CustomFieldService,
   FilterOperation,
   Permission,
+  ReceiptCustomFieldFilter,
   ReportColumn,
   ReportDetail,
   ReportPeriod,
@@ -231,6 +232,76 @@ describe("ReportBuilderComponent", () => {
 
     const savedCommand = runner.updateTemplate.mock.calls[0][1] as ReportRequestCommand;
     expect(savedCommand.columns.map((column) => column.name)).toEqual(["Category", "Tag", "Total"]);
+  });
+
+  describe("custom field conditions the builder cannot edit", () => {
+    // The builder has no custom field UI, so a template's conditions (set through
+    // the API) must ride around the form into every command it sends.
+    const customFields: ReceiptCustomFieldFilter[] = [
+      { customFieldId: 3, operation: "EQUALS", value: "coffee" },
+      { customFieldId: 4, operation: "WITHIN_CURRENT_MONTH" },
+    ];
+
+    function openTemplate(filter: ReportRequestCommand["filter"]) {
+      const configuration: ReportRequestCommand = {
+        name: "Conditions",
+        groupIds: ["1"],
+        period: { preset: ReportPeriod.PresetEnum.ThisMonth },
+        filter,
+        groupBy: [],
+        detail: { mode: ReportDetail.ModeEnum.Records },
+        columns: [{ kind: ReportColumn.KindEnum.Dimension, name: "Name", label: "Name", field: "name" }],
+        subtotals: false,
+        grandTotals: false,
+        formats: [ReportRequestCommand.FormatsEnum.Csv],
+      };
+      activatedRoute.snapshot.data = {
+        template: { id: 11, name: "Conditions", createdAt: "2026-01-01T00:00:00Z", configuration, configurationVersion: 1 },
+      };
+      return TestBed.createComponent(ReportBuilderComponent).componentInstance;
+    }
+
+    it("keeps them on preview, generate and save", () => {
+      vi.useFakeTimers();
+      try {
+        const local = openTemplate({ customFields });
+
+        vi.advanceTimersByTime(500); // past the preview debounce
+        local.generate();
+        local.saveTemplate();
+
+        const preview = runner.preview.mock.calls.at(-1)![0] as ReportRequestCommand;
+        const generated = runner.generateAndDownload.mock.calls[0][0] as ReportRequestCommand;
+        const saved = runner.updateTemplate.mock.calls[0][1] as ReportRequestCommand;
+        for (const command of [preview, generated, saved]) {
+          expect(command.filter?.customFields).toEqual(customFields);
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps the form's own filter fields beside them", () => {
+      const local = openTemplate({
+        customFields,
+        name: { operation: FilterOperation.Contains, value: "lunch" },
+      });
+
+      local.saveTemplate();
+
+      const saved = runner.updateTemplate.mock.calls[0][1] as ReportRequestCommand;
+      expect(saved.filter?.name).toEqual({ operation: FilterOperation.Contains, value: "lunch" });
+      expect(saved.filter?.customFields).toEqual(customFields);
+    });
+
+    it("adds no customFields key to a template without them", () => {
+      const local = openTemplate({});
+
+      local.saveTemplate();
+
+      const saved = runner.updateTemplate.mock.calls[0][1] as ReportRequestCommand;
+      expect(saved.filter).not.toHaveProperty("customFields");
+    });
   });
 
   describe("Save/Generate permission gates honor the -All variants", () => {

@@ -15,7 +15,7 @@ import (
 )
 
 // The limits a custom field filter value is held to. Each keeps the value inside
-// what every supported engine compares identically.
+// what the DECIMAL(20,6) it is compared as can hold without rounding.
 const (
 	// maxCustomFieldFilterTextLength caps a TEXT search term, in characters.
 	maxCustomFieldFilterTextLength = 255
@@ -23,6 +23,11 @@ const (
 	// value is compared as. SQLite would compare an unrounded value while MySQL
 	// and Postgres round it, so a seventh place is rejected rather than rounded.
 	maxCustomFieldFilterCurrencyPlaces = 6
+	// maxCustomFieldFilterCurrencyExponent bounds a CURRENCY value's exponent.
+	// decimal.NewFromString accepts exponent form, and comparing "1e1000000000"
+	// with anything builds a power of ten that many digits long. It is checked
+	// before any comparison, and is far past what either bound above admits.
+	maxCustomFieldFilterCurrencyExponent = 32
 )
 
 // maxCustomFieldFilterCurrency is the exclusive bound on a CURRENCY value's
@@ -231,7 +236,7 @@ func parseCustomFieldFilterAmounts(
 }
 
 // parseCustomFieldFilterAmount reads one CURRENCY value from a JSON number or a
-// numeric string, held to what DECIMAL(20,6) compares identically everywhere.
+// numeric string, held to what DECIMAL(20,6) holds without rounding.
 func parseCustomFieldFilterAmount(value interface{}) (decimal.Decimal, *CustomFieldFilterError) {
 	var amount decimal.Decimal
 
@@ -253,6 +258,14 @@ func parseCustomFieldFilterAmount(value interface{}) (decimal.Decimal, *CustomFi
 		return amount, customFieldValueError("Value must be an amount")
 	}
 
+	// The exponent first: every comparison below rescales to a common exponent.
+	if amount.Exponent() > maxCustomFieldFilterCurrencyExponent {
+		return amount, customFieldValueError("Value is too large")
+	}
+	if amount.Exponent() < -maxCustomFieldFilterCurrencyExponent {
+		return amount, customFieldValueError(fmt.Sprintf(
+			"Value must have at most %d decimal places", maxCustomFieldFilterCurrencyPlaces))
+	}
 	if amount.Abs().GreaterThanOrEqual(maxCustomFieldFilterCurrency) {
 		return amount, customFieldValueError("Value is too large")
 	}
@@ -328,6 +341,17 @@ var customFieldFilterLikeEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_"
 // A CURRENCY value is stored in a TEXT column (see customFieldSortExpressions),
 // so both sides are cast for a numeric comparison. The bound side is cast too:
 // MySQL compares a string with a DECIMAL as a double.
+//
+// Postgres and MySQL compare these exactly. SQLite has no DECIMAL type: the cast
+// yields a REAL for any non-integer, exact to about 15 significant digits, the
+// same as the receipt amount filter and the custom field sort. Two values that
+// differ only past that compare equal there.
+//
+// The cast also applies to the STORED value, which nothing bounds (the column
+// is untyped TEXT): on Postgres and MySQL a stored value with more than six
+// places is rounded to six, and on Postgres one of 1e14 or more overflows and
+// fails the query, as the sort by that field already does. Bounding it needs
+// the column retyped, which is deferred (see api/CLAUDE.md).
 const (
 	customFieldFilterAmountColumn = "CAST(matched.currency_value AS DECIMAL(20,6))"
 	customFieldFilterAmountParam  = "CAST(? AS DECIMAL(20,6))"

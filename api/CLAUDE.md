@@ -4007,9 +4007,27 @@ the paged list, the summary, the export, the pie chart and the reports. Code:
 - TEXT behaves as the Name filter does: plain `LIKE` / `=`, so case sensitivity is the engine's
   (SQLite's `LIKE` ignores ASCII case, Postgres's does not).
 - CURRENCY rejects NaN/Inf, a magnitude of 1e14 or more, and more than 6 places, so every value fits
-  the `DECIMAL(20,6)` it is compared as identically on all three engines.
+  the `DECIMAL(20,6)` it is compared as without rounding. Postgres and MySQL compare it exactly.
+  **SQLite has no decimal type**: the cast gives a REAL for any non-integer, exact to about 15
+  significant digits, so two values that differ only past that compare equal there. The receipt
+  amount filter and the custom-field sort already compare the same way.
+- CURRENCY also rejects an **exponent outside ±32** (`maxCustomFieldFilterCurrencyExponent`), before
+  any comparison. `decimal.NewFromString` accepts exponent form, and comparing `"1e1000000000"` with
+  anything rescales to a common exponent: shopspring builds a power of ten a billion digits long,
+  about 415 MB and seconds of CPU, from a 14-byte string. Zero is no exception, since the rescale
+  ignores the digits. Only a string can carry such a value; a JSON number decodes to float64 first.
+- A JSON number is read through float64, so past about 15 significant digits only a **string** keeps
+  a CURRENCY value exact. `99999999999999.999999` sent as a number arrives as 1e14 and is rejected.
+  This is deliberate: the generated clients send float64 numbers anyway, and decoding with
+  `UseNumber` would change every untyped value on the shared filter, SELECT ids and stored report
+  templates included.
 - DATE values are calendar days stored as midnight UTC, so their bounds are UTC days whatever the app
   zone; "this month" is the app zone's month.
+- DATE accepts years 1 to 9999, and **the last day works**: the day after 9999-12-31 is year 10000,
+  which MySQL's driver refuses and SQLite, comparing timestamps as text, sorts before every
+  `9999-...` value. `BuildDayFilterQuery` therefore leaves out a bound that excludes nothing and
+  matches nothing when the whole range lies outside (`whereDayRange`), for every date filter it
+  serves, not only custom fields.
 
 **The gate.** A request with at least one condition needs **`app.custom-fields.read`**, else **403**
 "You do not have permission to filter by custom fields". It runs **before** validation, so a caller
@@ -4090,20 +4108,28 @@ entirely for a user without `app.custom-fields.read`. Otherwise a persisted filt
 **Known risks.**
 - On Postgres, a stored `currency_value` that is not numeric makes the `CAST` error the whole query.
   The custom-field sort already has this; a CURRENCY condition widens it.
+- The cast also bounds the **stored** side, which nothing else bounds: `currency_value` is untyped
+  TEXT, and saving a receipt accepts any precision. On Postgres and MySQL a stored value with more
+  than 6 places is rounded to 6 before comparing, so `1.0000004` EQUALS `1`. On Postgres a stored
+  value of 1e14 or more overflows `DECIMAL(20,6)` and fails the query, as sorting by that field
+  already does. Both need the column retyped, which is deferred.
 - The gate is policy, not confidentiality: values and definitions already ship with every receipt,
   and sorting by `custom_<id>` stays ungated.
 - The repository tests run on real PostgreSQL 16, but the MySQL family only on go-mysql-server, an
   emulation of MySQL 8. MariaDB itself is not exercised (see "Testing against Postgres and MySQL").
 
 **Tests.**
-- `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven.
+- `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven, including the
+  exponent bound. Without that guard the `"1e1000000000"` row runs past a 30-second test timeout.
+- `repositories/app_time_zone_test.go` → `TestBuildDayFilterQueryAtTheEdgesOfTheCalendar`: the
+  bounds dropped or turned into `1 = 0` at years 0 and 10000.
 - `repositories/receipt_custom_field_filter_test.go`: real rows, on SQLite, Postgres and MySQL,
   covering
   - every type and operation;
   - LIKE escaping;
   - injection strings appearing only among the bind variables;
   - numeric CURRENCY;
-  - DATE bounds by dry run;
+  - DATE bounds by dry run, and the last calendar day (9999-12-31) matching on every engine;
   - the value-row rule, with the sort agreeing on a cross-field option;
   - a deleted field;
   - AND semantics;

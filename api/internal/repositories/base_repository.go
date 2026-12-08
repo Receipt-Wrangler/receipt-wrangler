@@ -176,7 +176,7 @@ func (repository BaseRepository) BuildDayFilterQuery(
 			return query
 		}
 
-		return query.Where(column+" >= ? AND "+column+" < ?", start.UTC(), end.AddDate(0, 0, 1).UTC())
+		return whereDayRange(query, column, start, end.AddDate(0, 0, 1))
 	}
 
 	day, ok := StartOfCalendarDay(value, columnLocation)
@@ -186,14 +186,41 @@ func (repository BaseRepository) BuildDayFilterQuery(
 
 	switch operation {
 	case commands.EQUALS:
-		return query.Where(column+" >= ? AND "+column+" < ?", day.UTC(), day.AddDate(0, 0, 1).UTC())
+		return whereDayRange(query, column, day, day.AddDate(0, 0, 1))
 	case commands.GREATER_THAN:
-		return query.Where(column+" >= ?", day.AddDate(0, 0, 1).UTC())
+		return whereDayRange(query, column, day.AddDate(0, 0, 1), maxDayBound)
 	case commands.LESS_THAN:
-		return query.Where(column+" < ?", day.UTC())
+		return whereDayRange(query, column, minDayBound, day)
 	default:
 		return query
 	}
+}
+
+// The day bounds every supported driver accepts and SQLite orders correctly as
+// text: UTC years 1 to 9999. The day after 9999-12-31 is 10000-01-01, which
+// go-sql-driver/mysql refuses outright, and which SQLite, comparing timestamps
+// as text, sorts before every "9999-..." value. A calendar day the filters accept
+// can still land outside, once a day is added or a zone east of UTC moves
+// 0001-01-01 back into year 0.
+var (
+	minDayBound = time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)
+	maxDayBound = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)
+)
+
+// whereDayRange limits column to [start, end), both converted to UTC. A bound at
+// or past the edge of the range above excludes no value a column can hold, so
+// it is left out, and a range that lies entirely outside matches nothing.
+func whereDayRange(query *gorm.DB, column string, start time.Time, end time.Time) *gorm.DB {
+	if !start.Before(maxDayBound) || !end.After(minDayBound) {
+		return query.Where("1 = 0")
+	}
+	if start.After(minDayBound) {
+		query = query.Where(column+" >= ?", start.UTC())
+	}
+	if end.Before(maxDayBound) {
+		query = query.Where(column+" < ?", end.UTC())
+	}
+	return query
 }
 
 // StartOfCalendarDay reads a filter value as a calendar day (see

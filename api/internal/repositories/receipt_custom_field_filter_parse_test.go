@@ -176,6 +176,19 @@ func TestParseCustomFieldFilter_Values(t *testing.T) {
 		{name: "negative amount at the limit", fieldType: models.CURRENCY, operation: commands.LESS_THAN, value: `"-100000000000000"`, wantErr: true},
 		{name: "seven decimal places", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.0000001"`, wantErr: true},
 		{name: "trailing zeros are not places", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.50000000"`},
+		// Comparing any of these would first build a power of ten a billion
+		// digits long (gigabytes, seconds of CPU), so they must fail on the
+		// exponent alone. Zero is no exception: the rescale ignores the digits.
+		{name: "huge exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1e1000000000"`, wantErr: true},
+		{name: "huge negative exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1e-1000000000"`, wantErr: true},
+		{name: "zero with a huge exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"0e1000000000"`, wantErr: true},
+		{name: "huge exponent in a between", fieldType: models.CURRENCY, operation: commands.BETWEEN, value: `[1, "1e1000000000"]`, wantErr: true},
+		{name: "small exponents are amounts", fieldType: models.CURRENCY, operation: commands.BETWEEN, value: `["1.5e-2", "1e2"]`,
+			check: func(t *testing.T, parsed ParsedCustomFieldFilter) {
+				if len(parsed.Amounts) != 2 || parsed.Amounts[0].String() != "0.015" || parsed.Amounts[1].String() != "100" {
+					t.Errorf("amounts = %v", parsed.Amounts)
+				}
+			}},
 		{name: "NaN string", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"NaN"`, wantErr: true},
 		{name: "not a number", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"12 OR 1=1"`, wantErr: true},
 		{name: "amount given a boolean", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `true`, wantErr: true},
