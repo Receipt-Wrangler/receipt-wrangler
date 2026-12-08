@@ -50,6 +50,12 @@ func (command *UpsertReceiptProcessingSettingsCommand) Validate(updateKey bool) 
 		return vErrs
 	}
 
+	// Checked here, not left to OcrEngine.Value(): that only runs on the write, where a stale
+	// client still sending the removed EASY_OCR would surface as a 500 rather than a 400.
+	if len(command.OcrEngine) > 0 && !command.OcrEngine.IsValid() {
+		errors["ocrEngine"] = "ocrEngine must be TESSERACT"
+	}
+
 	if command.PromptId < 1 {
 		errors["promptId"] = "promptId must be greater than 0"
 	}

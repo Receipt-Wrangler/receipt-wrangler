@@ -28,9 +28,6 @@ COPY api/ /app/receipt-wrangler-api/
 # Setup API
 WORKDIR /app/receipt-wrangler-api
 
-# Add local bin to path for python dependencies
-ENV PATH="~/.local/bin:${PATH}"
-
 # Set env
 ENV ENV="prod"
 
@@ -67,9 +64,6 @@ VOLUME /app/receipt-wrangler-api/sqlite
 # Add logs volume
 RUN mkdir logs
 VOLUME /app/receipt-wrangler-api/logs
-
-# Set pythonpath
-ENV PYTHONPATH="/app/receipt-wrangler-api/wranglervenv/lib/python3.11/site-packages"
 
 # Setup nginx
 WORKDIR /app/receipt-wrangler-api/docker

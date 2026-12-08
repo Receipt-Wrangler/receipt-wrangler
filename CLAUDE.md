@@ -45,7 +45,7 @@ removed as dead config; do not add them back. Because the build context is the r
 ### Production Build (Monolith)
 The `docker/Dockerfile` builds a single container with both API and web interface:
 - Stage 1: Build Angular desktop app
-- Stage 2: Build Go API and install dependencies (Tesseract, ImageMagick, Python)
+- Stage 2: Build Go API and install dependencies (Tesseract, ImageMagick, Chromium)
 - Final: nginx serves frontend, proxies `/api` to Go backend on port 80
 
 ### Development Build
@@ -737,7 +737,8 @@ Groups receive receipts by email through an IMAP System Email polled by the API.
 desktop**; mobile only carries the regenerated client (it has no group email settings UI).
 
 - **The IMAP client is Go** (`api/internal/emailclient/`). It replaced a Python client
-  (`api/imap-client/`, deleted). **Python stays in the images** for the optional EasyOCR engine.
+  (`api/imap-client/`, deleted). The EasyOCR engine, the last thing that needed Python, was removed
+  too, so the app installs no Python. See `api/CLAUDE.md` → "Tesseract is the only OCR engine".
 - **A message is marked read just before it is acted on**: its tasks are queued and its failures
   recorded only once that mark succeeds, so a retry can never queue it twice. If nothing could be
   queued it goes back to unread. Mail matching no group is left unread, and its headers are fetched

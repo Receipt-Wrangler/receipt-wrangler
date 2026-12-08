@@ -77,7 +77,7 @@ describe("ReceiptProcessingSettingsFormComponent", () => {
     const settings = {
       name: "name",
       description: "description",
-      ocrEngine: OcrEngine.EasyOcr,
+      ocrEngine: OcrEngine.Tesseract,
       aiType: AiType.OpenAi,
       key: "key",
       promptId: 1,

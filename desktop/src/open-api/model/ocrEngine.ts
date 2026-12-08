@@ -9,10 +9,9 @@
  */
 
 
-export type OcrEngine = 'TESSERACT' | 'EASY_OCR';
+export type OcrEngine = 'TESSERACT';
 
 export const OcrEngine = {
-    Tesseract: 'TESSERACT' as OcrEngine,
-    EasyOcr: 'EASY_OCR' as OcrEngine
+    Tesseract: 'TESSERACT' as OcrEngine
 };
 

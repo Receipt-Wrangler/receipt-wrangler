@@ -84,21 +84,11 @@ func (service ImportService) importAiSettings(tx *gorm.DB, aiSettings structs.Ai
 		prompt = defaultPrompt
 	}
 
-	ocrEngine := aiSettings.OcrEngine
+	// Tesseract is the only OCR engine, so every imported value maps to it, including a
+	// config file that still names the removed EasyOCR engine.
+	ocrEngine := models.TESSERACT_NEW
 	aiType := aiSettings.AiType
 	numWorkers := aiSettings.NumWorkers
-
-	if aiSettings.OcrEngine == models.TESSERACT {
-		ocrEngine = models.TESSERACT_NEW
-	}
-
-	if aiSettings.OcrEngine == models.EASY_OCR {
-		ocrEngine = models.EASY_OCR_NEW
-	}
-
-	if len(aiSettings.OcrEngine) == 0 {
-		ocrEngine = models.TESSERACT_NEW
-	}
 
 	if aiSettings.AiType == models.OPEN_AI {
 		aiType = models.OPEN_AI_NEW

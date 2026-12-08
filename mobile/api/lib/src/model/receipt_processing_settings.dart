@@ -35,7 +35,7 @@ part 'receipt_processing_settings.g.dart';
 abstract class ReceiptProcessingSettings implements BaseModel, Built<ReceiptProcessingSettings, ReceiptProcessingSettingsBuilder> {
   @BuiltValueField(wireName: r'ocrEngine')
   OcrEngine? get ocrEngine;
-  // enum ocrEngineEnum {  TESSERACT,  EASY_OCR,  };
+  // enum ocrEngineEnum {  TESSERACT,  };
 
   /// Is vision model
   @BuiltValueField(wireName: r'isVisionModel')

@@ -44,9 +44,6 @@ RUN npm install
 # Setup API
 WORKDIR /app/api
 
-# Add local bin to path for python dependencies
-ENV PATH="~/.local/bin:${PATH}"
-
 # Set env
 ENV ENV="dev"
 
@@ -72,9 +69,6 @@ VOLUME /app/api/sqlite
 # Add logs volume
 RUN mkdir logs
 VOLUME /app/api/logs
-
-# Set pythonpath
-ENV PYTHONPATH="/app/api/wranglervenv/lib/python3.11/site-packages"
 
 # Expose http port
 EXPOSE 80

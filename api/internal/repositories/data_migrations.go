@@ -16,6 +16,16 @@ const assignLegacyEquivalentRolesMigration = "assign-legacy-equivalent-roles"
 // history permission from app roles.
 const removeAppReceiptHistoryReadMigration = "remove-app-receipt-history-read"
 
+// Name of the one-time migration that moves processing settings off the removed EasyOCR
+// engine and onto Tesseract, stored under its canonical spelling.
+const migrateEasyOcrToTesseractMigration = "migrate-easy-ocr-to-tesseract"
+
+// nonCanonicalOcrEngines are the stored values that are not models.TESSERACT_NEW: the two
+// spellings the removed EasyOCR engine was stored under (the legacy config-file value and the
+// API enum value), plus the legacy lowercase Tesseract, which the API never documented. The
+// EasyOCR values are plain strings because their models.OcrEngine constants are gone.
+var nonCanonicalOcrEngines = []string{"easyOcr", "EASY_OCR", string(models.TESSERACT)}
+
 // retiredAppReceiptHistoryRead gated the receipt history before it became the
 // group permission group.receipts.history.read. It never shipped in a release,
 // but databases that ran the unreleased build hold it: Legacy Admin picked it up
@@ -35,6 +45,7 @@ type dataMigration struct {
 var dataMigrations = []dataMigration{
 	{name: assignLegacyEquivalentRolesMigration, run: assignLegacyEquivalentRoles},
 	{name: removeAppReceiptHistoryReadMigration, run: removeAppReceiptHistoryRead},
+	{name: migrateEasyOcrToTesseractMigration, run: migrateEasyOcrToTesseract},
 }
 
 // RunDataMigrations applies any registered one-time data migrations that have
@@ -133,4 +144,16 @@ func assignLegacyEquivalentRoles(tx *gorm.DB) error {
 // its next save, because every permission on a role must exist in the registry.
 func removeAppReceiptHistoryRead(tx *gorm.DB) error {
 	return tx.Where("permission = ?", retiredAppReceiptHistoryRead).Delete(&models.AppRolePermission{}).Error
+}
+
+// migrateEasyOcrToTesseract moves every processing setting that used EasyOCR onto Tesseract,
+// the only engine left, and rewrites the legacy lowercase "tesseract" to "TESSERACT". OCR
+// itself already runs Tesseract whatever the stored value is, so this is about the record: the
+// desktop shows the engine through its options list, where neither EASY_OCR nor "tesseract"
+// has an entry, and the settings command now rejects EASY_OCR on save. Writes store the
+// canonical value from here on (models.OcrEngine.Canonical).
+func migrateEasyOcrToTesseract(tx *gorm.DB) error {
+	return tx.Model(&models.ReceiptProcessingSettings{}).
+		Where("ocr_engine IN ?", nonCanonicalOcrEngines).
+		UpdateColumn("ocr_engine", string(models.TESSERACT_NEW)).Error
 }

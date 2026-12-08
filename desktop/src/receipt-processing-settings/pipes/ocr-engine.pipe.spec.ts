@@ -13,11 +13,4 @@ describe("OcrEnginePipe", () => {
 
     expect(result).toEqual("Tesseract");
   });
-
-  it("transform EASY_OCR", () => {
-    const pipe = new OcrEnginePipe();
-    const result = pipe.transform(OcrEngine.EasyOcr);
-
-    expect(result).toEqual("EasyOCR");
-  });
 });

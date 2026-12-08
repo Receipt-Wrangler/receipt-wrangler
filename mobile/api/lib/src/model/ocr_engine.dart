@@ -13,8 +13,6 @@ class OcrEngine extends EnumClass {
 
   @BuiltValueEnumConst(wireName: r'TESSERACT')
   static const OcrEngine TESSERACT = _$TESSERACT;
-  @BuiltValueEnumConst(wireName: r'EASY_OCR')
-  static const OcrEngine EASY_OCR = _$EASY_OCR;
 
   static Serializer<OcrEngine> get serializer => _$ocrEngineSerializer;
 
