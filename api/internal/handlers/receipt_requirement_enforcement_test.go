@@ -85,9 +85,15 @@ func receiptJson(groupId uint, paidBy uint, comment string) string {
 // receiptJsonWith builds a valid receipt body with extra appended verbatim as
 // further top-level fields (it must start with a comma).
 func receiptJsonWith(groupId uint, paidBy uint, extra string) string {
+	return receiptJsonWithAmount(groupId, paidBy, "5", extra)
+}
+
+// receiptJsonWithAmount is receiptJsonWith with the amount given, sent as a
+// JSON string.
+func receiptJsonWithAmount(groupId uint, paidBy uint, amount string, extra string) string {
 	return fmt.Sprintf(
-		`{"name":"R","amount":"5","date":"2026-09-01T00:00:00Z","groupId":%d,"paidByUserId":%d,"status":"OPEN"%s}`,
-		groupId, paidBy, extra,
+		`{"name":"R","amount":%q,"date":"2026-09-01T00:00:00Z","groupId":%d,"paidByUserId":%d,"status":"OPEN"%s}`,
+		amount, groupId, paidBy, extra,
 	)
 }
 
@@ -171,8 +177,15 @@ func assertNothingWritten(t *testing.T, groupId uint) {
 
 func assertValidatorKey(t *testing.T, w *httptest.ResponseRecorder, key string) map[string]string {
 	t.Helper()
-	if w.Result().StatusCode != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400 (body %s)", w.Result().StatusCode, w.Body.String())
+	return assertValidatorKeyWithStatus(t, w, http.StatusBadRequest, key)
+}
+
+// assertValidatorKeyWithStatus is assertValidatorKey for a handler that answers
+// a validation failure with another status (the JSON create and update use 500).
+func assertValidatorKeyWithStatus(t *testing.T, w *httptest.ResponseRecorder, status int, key string) map[string]string {
+	t.Helper()
+	if w.Result().StatusCode != status {
+		t.Fatalf("status = %d, want %d (body %s)", w.Result().StatusCode, status, w.Body.String())
 	}
 	errs := map[string]string{}
 	if err := json.Unmarshal(w.Body.Bytes(), &errs); err != nil {

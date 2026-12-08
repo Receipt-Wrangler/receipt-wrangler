@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"github.com/shopspring/decimal"
 	"receipt-wrangler/api/internal/models"
 	"receipt-wrangler/api/internal/structs"
@@ -22,7 +23,10 @@ func (item *UpsertItemCommand) Validate(receiptAmount decimal.Decimal, isCreate 
 	errors := make(map[string]string)
 	vErr := structs.ValidatorError{}
 
-	if item.Amount.Abs().GreaterThan(receiptAmount.Abs()) {
+	// Comparing rescales, so an out-of-range amount on either side is never
+	// compared. UpsertReceiptCommand.ValidateNumberRanges reports it instead.
+	if DecimalExponentInRange(item.Amount) && DecimalExponentInRange(receiptAmount) &&
+		item.Amount.Abs().GreaterThan(receiptAmount.Abs()) {
 		errors["amount"] = "Amount cannot be greater than receipt amount"
 	}
 
@@ -42,4 +46,16 @@ func (item *UpsertItemCommand) Validate(receiptAmount decimal.Decimal, isCreate 
 
 	vErr.Errors = errors
 	return vErr
+}
+
+// addAmountRangeErrors records an out-of-range amount on this item and on its
+// linked items, at any depth, under basePath (see MaxDecimalExponent).
+func (item *UpsertItemCommand) addAmountRangeErrors(errors map[string]string, basePath string) {
+	if !DecimalExponentInRange(item.Amount) {
+		errors[basePath+".amount"] = decimalOutOfRangeMessage
+	}
+
+	for i := range item.LinkedItems {
+		item.LinkedItems[i].addAmountRangeErrors(errors, basePath+".linkedItems."+fmt.Sprintf("%d", i))
+	}
 }

@@ -45,7 +45,9 @@ func (receipt *UpsertReceiptCommand) LoadDataFromRequest(w http.ResponseWriter, 
 }
 
 func (receipt *UpsertReceiptCommand) Validate(tokenUserId uint, isCreate bool) structs.ValidatorError {
-	errors := make(map[string]string)
+	// The ranges first: the item checks below compare amounts, which is slow for
+	// an out-of-range exponent (see MaxDecimalExponent).
+	errors := receipt.ValidateNumberRanges().Errors
 	vErr := structs.ValidatorError{}
 
 	if len(receipt.Name) == 0 {
@@ -102,6 +104,33 @@ func (receipt *UpsertReceiptCommand) Validate(tokenUserId uint, isCreate bool) s
 
 	vErr.Errors = errors
 	return vErr
+}
+
+// ValidateNumberRanges checks the exponent of every decimal in the command
+// (see MaxDecimalExponent): the amount, each item's and linked item's amount,
+// and each custom field's currency value. It must run before anything compares
+// or formats them. Validate calls it, and so does the AI response reader, whose
+// receipts are not always validated in full.
+func (receipt *UpsertReceiptCommand) ValidateNumberRanges() structs.ValidatorError {
+	errors := make(map[string]string)
+
+	if !DecimalExponentInRange(receipt.Amount) {
+		errors["amount"] = decimalOutOfRangeMessage
+	}
+
+	for i := range receipt.Items {
+		receipt.Items[i].addAmountRangeErrors(errors, "receiptItems."+fmt.Sprintf("%d", i))
+	}
+
+	for i, customField := range receipt.CustomFields {
+		basePath := "customFields." + fmt.Sprintf("%d", i)
+		customFieldErrors := customField.Validate()
+		for key, value := range customFieldErrors.Errors {
+			errors[basePath+"."+key] = value
+		}
+	}
+
+	return structs.ValidatorError{Errors: errors}
 }
 
 func (receipt *UpsertReceiptCommand) ToReceipt() (models.Receipt, error) {

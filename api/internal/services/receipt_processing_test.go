@@ -593,6 +593,35 @@ func TestReadReceiptText_HappyPath(t *testing.T) {
 	}
 }
 
+// An AI response is untrusted, and magic fill returns it without validating, so
+// an out-of-range exponent is refused when the response is read, like an
+// unparseable one (see commands.MaxDecimalExponent).
+func TestReadReceiptText_OutOfRangeAmountIsRefused(t *testing.T) {
+	for _, amount := range []string{"1e100000000", "1e-100000000", "0e100000000"} {
+		t.Run(amount, func(t *testing.T) {
+			defer repositories.TruncateTestDb()
+
+			server, _ := newMockOllamaServerForService(t, http.StatusOK, ollamaReceiptJson("Coffee Shop", amount))
+			settings := seedReceiptProcessingFixtures(t, server.URL)
+			service, err := NewReceiptProcessingService(nil, utils.UintToString(settings.ID), "")
+			if err != nil {
+				t.Fatalf("constructor: %v", err)
+			}
+
+			var metadata commands.ReceiptProcessingMetadata
+			utils.RequireFinishesWithin(t, 5*time.Second, func() {
+				_, metadata, err = service.ReadReceiptText("email body goes here")
+			})
+			if err == nil {
+				t.Fatal("expected the out-of-range amount to be refused")
+			}
+			if metadata.DidReceiptProcessingSettingsSucceed {
+				t.Error("expected DidReceiptProcessingSettingsSucceed=false")
+			}
+		})
+	}
+}
+
 func TestReadReceiptImagesWithEmailBody_HappyPath_Vision(t *testing.T) {
 	defer repositories.TruncateTestDb()
 

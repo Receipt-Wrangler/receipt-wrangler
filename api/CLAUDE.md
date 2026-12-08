@@ -271,6 +271,52 @@ the same line for every endpoint.
 Tests: `stacktrace/stacktrace_test.go` and `handlers/handler_error_logging_test.go`. The handler test
 drives `PUT /receipt/{id}` with `"amount": ""`, the case that prompted this.
 
+## Request decimals are exponent-bounded
+
+`shopspring/decimal` parses exponent form, so `"1e100000000"` decodes in microseconds into
+`{value: 1, exp: 100000000}`. Anything that then **rescales** it builds a power of ten that many
+digits long, which takes minutes of CPU and hundreds of MB. Rescaling covers:
+
+- `String()`, which `json.Marshal` and GORM's `Value()` call;
+- a comparison with a value of another exponent (`Cmp`, `GreaterThan`, `Equal`);
+- `Round` and `Truncate`.
+
+**Rule: a decimal from outside must have an exponent within ±`commands.MaxDecimalExponent` (32),
+checked with `commands.DecimalExponentInRange` before anything compares or formats it.** The
+comparison is the slow part, so the check cannot come after it. Zero is not exempt: `0e100000000`
+rescales the same way.
+
+- **`UpsertReceiptCommand.ValidateNumberRanges()`** is the one traversal over every decimal a receipt
+  carries. It reports these keys:
+  - `amount`;
+  - `receiptItems.<i>.amount`;
+  - `receiptItems.<i>.linkedItems.<j>.amount`, at any depth;
+  - `customFields.<i>.currencyValue` (through `UpsertCustomFieldValueCommand.Validate`).
+
+  `Validate` runs it first. `UpsertItemCommand.Validate` skips its "greater than the receipt amount"
+  comparison when either side is out of range. Nothing else in validation touches a decimal. Linked
+  items and custom field values are otherwise not validated at all, so this is their only check.
+- **This covers every request route that decodes one**: the JSON `POST /receipt/`, `POST
+  /receipt/withFiles` and `PUT /receipt/{id}`. Custom field values ride inside the receipt. They have
+  no endpoint of their own. All three routes call `Validate` before anything else touches the body,
+  and the rejection uses each route's existing validation status (500, 400, 500).
+- **AI output is checked where it is parsed**, in `processImages` (`services/receipt_processing.go`):
+  - An email body or a receipt image can steer the response.
+  - Magic fill returns it without validating.
+  - An out-of-range number is refused like an unparseable response. The primary failure is recorded
+    and the fallback provider runs, if one is configured.
+- **Not covered: coefficient length.** A body of tens of MB of digits is slow inside `UnmarshalJSON`
+  itself, before any check can run. Bounding that needs a length check before decoding.
+- **A new request field of type `decimal.Decimal` must join `ValidateNumberRanges`.** Grep
+  `internal/commands` and `internal/models` for `decimal.Decimal` to find them.
+
+Tests: `commands/decimal_range_test.go`, `handlers/receipt_decimal_range_test.go` (one per route,
+plus the custom field value and an item amount) and
+`services/receipt_processing_test.go` → `TestReadReceiptText_OutOfRangeAmountIsRefused`.
+- Each sends `1e100000000`, `1e-100000000` and `0e100000000`.
+- The command and handler tests also check that `1e2` is still accepted.
+- Each runs under `utils.RequireFinishesWithin` (5 s), and fails or times out with the guard removed.
+
 ## Filesystem Access & Path-Traversal Safety
 
 Group and receipt files live under the app's **data directory** (`<cwd>/data/<groupId>-<groupName>/…`).

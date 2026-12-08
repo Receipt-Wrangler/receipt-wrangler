@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"github.com/shopspring/decimal"
+	"receipt-wrangler/api/internal/structs"
 	"strings"
 	"time"
 )
@@ -51,6 +52,18 @@ func (command *UpsertCustomFieldValueCommand) UnmarshalJSON(data []byte) error {
 	command.CurrencyValue = &value
 
 	return nil
+}
+
+// Validate checks that a currency value's exponent is in range (see
+// MaxDecimalExponent).
+func (command *UpsertCustomFieldValueCommand) Validate() structs.ValidatorError {
+	errors := make(map[string]string)
+
+	if command.CurrencyValue != nil && !DecimalExponentInRange(*command.CurrencyValue) {
+		errors["currencyValue"] = decimalOutOfRangeMessage
+	}
+
+	return structs.ValidatorError{Errors: errors}
 }
 
 func isBlankCurrencyValue(raw json.RawMessage) bool {

@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"gopkg.in/gographics/imagick.v3/imagick"
 	"gorm.io/gorm"
@@ -275,6 +276,13 @@ func (service ReceiptProcessingService) processImages(
 	err = json.Unmarshal([]byte(cleanedResponse), &receipt)
 	if err != nil {
 		return result, err
+	}
+
+	// The response is untrusted (an email body or an image can steer it), and
+	// magic fill returns it without validating, so an out-of-range number is
+	// refused here like an unparseable response (see MaxDecimalExponent).
+	if rangeErrors := receipt.ValidateNumberRanges(); len(rangeErrors.Errors) > 0 {
+		return result, errors.New("AI response contains an out-of-range number")
 	}
 
 	result.Receipt = receipt
