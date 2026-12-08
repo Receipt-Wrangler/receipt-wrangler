@@ -1,5 +1,5 @@
 import { ReceiptDateFilterFieldKey } from "../constants/receipt-filter-fields.constant";
-import { FilterOperation, ReceiptPagedRequestFilter } from "../open-api";
+import { FilterOperation, ReceiptCustomFieldFilter, ReceiptPagedRequestFilter } from "../open-api";
 import { ReceiptTableInterface } from "../interfaces";
 import { ReceiptTableColumnConfig } from "../interfaces/receipt-table-column-config.interface";
 
@@ -27,14 +27,27 @@ export class SetReceiptFilter {
   constructor(public data: ReceiptPagedRequestFilter) {}
 }
 
+/**
+ * A filter key holding one `{ operation, value }` entry. `customFields` is a
+ * list of conditions instead, written through SetReceiptCustomFieldFilters.
+ */
+export type ReceiptFilterFieldName = Exclude<keyof ReceiptPagedRequestFilter, "customFields">;
+
 export class SetReceiptFilterField {
   static readonly type = "[ReceiptTable] Set Filter Field";
 
   constructor(
-    public field: keyof ReceiptPagedRequestFilter,
+    public field: ReceiptFilterFieldName,
     /** `null` clears the field back to its default empty shape. */
     public entry: { operation: FilterOperation | null; value: unknown } | null,
   ) {}
+}
+
+export class SetReceiptCustomFieldFilters {
+  static readonly type = "[ReceiptTable] Set Custom Field Filters";
+
+  /** Replaces every custom field condition; an empty list clears them. */
+  constructor(public conditions: ReceiptCustomFieldFilter[]) {}
 }
 
 export class SetQuickDateField {

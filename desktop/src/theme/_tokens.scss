@@ -225,7 +225,7 @@ html.rw-dark {
 }
 
 // Raised surfaces (menus, dialogs, select / autocomplete / datepicker panels, the notifications
-// panel and the month stepper's panel) ARE #334155 in dark, the value several dark tokens already
+// panel, the month stepper's panel and the receipt filter's custom field popovers) ARE #334155 in dark, the value several dark tokens already
 // resolve to, so dividers and hover fills drawn with those tokens would vanish and muted text would
 // drop to ~4:1. Inside one, the affected tokens re-resolve a step lighter, every text step to at
 // least 4.5:1 on #334155. Light needs nothing: its raised surfaces are white,
@@ -238,7 +238,9 @@ html.rw-dark {
   .mat-mdc-autocomplete-panel,
   .mat-datepicker-content,
   .notifications-panel,
-  .month-stepper__panel {
+  .month-stepper__panel,
+  .custom-field-picker__panel,
+  .custom-field-filters__panel {
     // Flush with the surface, as a white card on a white dialog is in light.
     --rw-surface: #334155;
     --rw-bg: #1e293b;

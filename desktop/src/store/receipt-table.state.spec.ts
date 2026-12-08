@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { NgxsModule, Store } from "@ngxs/store";
 import { DEFAULT_RECEIPT_TABLE_COLUMNS, ReceiptTableInterface } from "src/interfaces";
 import { FilterOperation, ReceiptPagedRequestFilter, ReceiptStatus } from "../open-api";
-import { ResetReceiptFilter, SetPage, SetPageSize, SetQuickDateField, SetReceiptFilter, SetReceiptFilterData, SetReceiptFilterField, } from "./receipt-table.actions";
+import { ResetReceiptFilter, SetPage, SetPageSize, SetQuickDateField, SetReceiptCustomFieldFilters, SetReceiptFilter, SetReceiptFilterData, SetReceiptFilterField, } from "./receipt-table.actions";
 import { buildDefaultReceiptFilter, defaultReceiptFilter, ReceiptTableState } from "./receipt-table.state";
 
 describe("ReceiptTableState", () => {
@@ -174,6 +174,49 @@ describe("ReceiptTableState", () => {
     });
 
     expect(store.selectSnapshot(ReceiptTableState.numFiltersApplied)).toEqual(1);
+  });
+
+  describe("custom field conditions", () => {
+    const conditions = [
+      { customFieldId: 1, operation: FilterOperation.Contains, value: "PRJ" },
+      { customFieldId: 5, operation: FilterOperation.Equals, value: false },
+    ];
+
+    it("reads none on a filter saved before they existed", () => {
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([]);
+    });
+
+    it("selects the same empty list every time, so a signal over it stays quiet", () => {
+      const first = store.selectSnapshot(ReceiptTableState.customFieldFilters);
+      store.dispatch(new SetPage(2));
+
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toBe(first);
+    });
+
+    it("replaces them all, leaving the built-in fields alone", () => {
+      store.reset({ receiptTable: { filter: filledFilter } });
+
+      store.dispatch(new SetReceiptCustomFieldFilters(conditions));
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual(conditions);
+      expect(store.selectSnapshot(ReceiptTableState.filterData).filter.name).toEqual(filledFilter.name);
+
+      store.dispatch(new SetReceiptCustomFieldFilters([]));
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([]);
+    });
+
+    it("leaves them out of the built-in count, which the table adds to", () => {
+      store.reset({ receiptTable: { filter: { ...defaultReceiptFilter, customFields: conditions } } });
+
+      expect(store.selectSnapshot(ReceiptTableState.numFiltersApplied)).toEqual(0);
+    });
+
+    it("clears them on reset", () => {
+      store.dispatch(new SetReceiptCustomFieldFilters(conditions));
+
+      store.dispatch(new ResetReceiptFilter());
+
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([]);
+    });
   });
 
   it("should set a single filter field, leaving the others alone", () => {

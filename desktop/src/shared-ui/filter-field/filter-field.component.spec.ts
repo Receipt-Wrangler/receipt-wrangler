@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import { CUSTOM_ELEMENTS_SCHEMA, getDebugNode } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { NgxsModule, Store } from "@ngxs/store";
@@ -66,6 +66,34 @@ describe("FilterFieldComponent", () => {
       expect(element.querySelectorAll(selector).length).toBe(1);
       expect(element.querySelectorAll("app-select").length).toBe(1);
     });
+  });
+
+  it("renders a yes/no select for a boolean field", () => {
+    const element = render("boolean", null);
+    const selects = Array.from(element.querySelectorAll("app-select")).map(
+      (select) => getDebugNode(select)!.componentInstance
+    );
+
+    expect(selects.length).toBe(2);
+    expect(selects[0].label()).toBe("Started At");
+    expect(selects[0].options()).toEqual([true, false]);
+    expect(selects[0].optionsDisplayArray()).toEqual(["Yes", "No"]);
+    expect(selects[1].options()).toEqual([FilterOperation.Equals]);
+  });
+
+  it("names the range slots after rangeLabel when one is given", () => {
+    const element = render("date", FilterOperation.Between, [null, null]);
+    const labels = () =>
+      Array.from(element.querySelectorAll("app-datepicker")).map(
+        (picker) => getDebugNode(picker)!.componentInstance.label()
+      );
+
+    expect(labels()).toEqual(["Start Started At", "End Started At"]);
+
+    fixture.componentRef.setInput("rangeLabel", "Trip Date");
+    fixture.detectChanges();
+
+    expect(labels()).toEqual(["Start Trip Date", "End Trip Date"]);
   });
 
   it("renders a two-slot range for BETWEEN", () => {

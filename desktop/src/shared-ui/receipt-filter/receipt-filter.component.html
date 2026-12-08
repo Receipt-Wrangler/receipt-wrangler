@@ -8,6 +8,34 @@
 
 <ng-template #formTemplate>
   @if (isOpen()) {
+    @if (showCustomFields()) {
+      <!--
+        The receipts table's dialog only: the built-in rows under their own
+        heading, with a right gutter so they line up with the custom rows and
+        their remove buttons.
+      -->
+      <app-form-section headerText="Receipt Fields" [indent]="false">
+        <div class="receipt-filter__standard-fields">
+          <ng-template [ngTemplateOutlet]="standardFields"></ng-template>
+        </div>
+      </app-form-section>
+
+      <app-custom-field-filters
+        [formArray]="$any(customFieldsArray())"
+        [catalog]="customFieldCatalog() ?? []"
+        (catalogChange)="customFieldCatalogChange.emit($event)"
+      ></app-custom-field-filters>
+    } @else {
+      <ng-template [ngTemplateOutlet]="standardFields"></ng-template>
+    }
+
+    <ng-template
+      [ngTemplateOutlet]="footerTemplate() ?? defaultFooter"
+    ></ng-template>
+  }
+</ng-template>
+
+<ng-template #standardFields>
     <app-filter-field
       label="Receipt Date"
       fieldName="date"
@@ -110,11 +138,6 @@
       [parentForm]="parentForm()"
       [basePath]="basePath()"
     ></app-filter-field>
-
-    <ng-template
-      [ngTemplateOutlet]="footerTemplate() ?? defaultFooter"
-    ></ng-template>
-  }
 </ng-template>
 
 <ng-template #defaultFooter>
@@ -127,6 +150,11 @@
 </ng-template>
 
 <ng-template #resetButton>
+  <span
+    class="receipt-filter__applied-count"
+    role="status"
+    data-testid="receipt-filter-applied-count"
+  >{{ filtersAppliedLabel() }}</span>
   <app-button
     matButtonType="iconButton"
     icon="restart_alt"

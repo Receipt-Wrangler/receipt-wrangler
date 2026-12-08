@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http"
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute } from "@angular/router";
+import { provideTestStore } from "../../../store/test-store";
 
 import { ExportButtonComponent } from "./export-button.component";
 
@@ -15,6 +16,8 @@ describe("ExportButtonComponent", () => {
       providers: [
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
+        // ReceiptExportService reads the caller's custom field permission.
+        provideTestStore(),
         {
           provide: ActivatedRoute,
           useValue: {}

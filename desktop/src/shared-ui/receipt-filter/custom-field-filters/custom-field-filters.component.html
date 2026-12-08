@@ -1,0 +1,126 @@
+<!--
+  One section header in every state, so the add button that anchors the popover
+  is the same element before and after the first row is added. Only the
+  subtitle changes.
+-->
+<app-form-section
+  headerText="Custom Fields"
+  data-testid="receipt-filter-custom-fields"
+  [indent]="false"
+  [subtitle]="subtitle()"
+  [headerButtonsTemplate]="headerButtons"
+>
+  @for (view of rows(); track view.row) {
+    <div class="custom-field-filters__row" data-testid="custom-field-filter-row">
+      <app-filter-field
+        class="custom-field-filters__field"
+        fieldName="condition"
+        optionFilterKey="value"
+        optionDisplayKey="value"
+        optionValueKey="id"
+        [parentForm]="view.row"
+        [label]="view.label"
+        [rangeLabel]="view.field.name"
+        [type]="$any(view.filterType)"
+        [isCurrency]="view.field.type === CustomFieldType.Currency"
+        [options]="view.field.options ?? []"
+        [multiple]="view.field.type === CustomFieldType.Select"
+      ></app-filter-field>
+      <app-button
+        class="custom-field-filters__remove"
+        data-testid="custom-field-filter-remove"
+        matButtonType="iconButton"
+        icon="close"
+        color="accent"
+        [tooltip]="'Remove ' + view.field.name + ' filter'"
+        [ariaLabel]="'Remove ' + view.field.name + ' filter'"
+        (clicked)="removeRow(view.row)"
+      ></app-button>
+    </div>
+  }
+</app-form-section>
+
+<ng-template #headerButtons>
+  <div class="custom-field-filters__header-buttons">
+    @if (rows().length) {
+      <app-badge
+        data-testid="custom-field-filters-count"
+        tone="blue"
+        [text]="rows().length + ''"
+      ></app-badge>
+    }
+    <app-add-button
+      cdkOverlayOrigin
+      #trigger="cdkOverlayOrigin"
+      data-testid="receipt-filter-custom-field-add"
+      tooltip="Add Custom Field"
+      ariaLabel="Add Custom Field"
+      ariaHasPopup="dialog"
+      [ariaExpanded]="panelOpen()"
+      (clicked)="togglePanel()"
+    ></app-add-button>
+
+    <ng-template
+      cdkConnectedOverlay
+      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+      [cdkConnectedOverlayOrigin]="trigger"
+      [cdkConnectedOverlayOpen]="panelOpen()"
+      [cdkConnectedOverlayPositions]="panelPositions"
+      [cdkConnectedOverlayHasBackdrop]="true"
+      (backdropClick)="closePanel()"
+      (detach)="closePanel()"
+    >
+      @if (fields().length) {
+        <app-custom-field-picker
+          [catalog]="fields()"
+          [selectedIds]="selectedIds()"
+          [atLimit]="atLimit()"
+          (fieldToggled)="fieldToggled($event)"
+          (clearAll)="clearAll()"
+        ></app-custom-field-picker>
+      } @else {
+        <div
+          class="custom-field-filters__panel"
+          role="dialog"
+          data-testid="custom-field-filters-empty"
+          [attr.aria-labelledby]="emptyTitleId"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+        >
+          <span class="custom-field-filters__empty-icon">
+            <mat-icon>tune</mat-icon>
+          </span>
+          <strong [id]="emptyTitleId">No custom fields yet</strong>
+          <p class="custom-field-filters__empty-copy">
+            Custom fields track extra details on receipts, like a project code or a
+            mileage rate. Once one exists, you can filter receipts by it here.
+          </p>
+          @if (!canCreateCustomField()) {
+            <p class="custom-field-filters__empty-copy">
+              Ask an administrator to create one.
+            </p>
+          }
+          <div class="custom-field-filters__empty-actions">
+            <app-button
+              data-testid="custom-field-filters-not-now"
+              matButtonType="basic"
+              color="accent"
+              buttonText="Not Now"
+              (clicked)="closePanel()"
+            ></app-button>
+            @if (canCreateCustomField()) {
+              <app-button
+                data-testid="custom-field-filters-create"
+                matButtonType="matRaisedButton"
+                color="primary"
+                icon="add"
+                buttonText="Create Custom Field"
+                (clicked)="createCustomField()"
+              ></app-button>
+            }
+          </div>
+        </div>
+      }
+    </ng-template>
+  </div>
+</ng-template>

@@ -20,6 +20,23 @@ export function canReadCustomFieldCatalog(store: Store): boolean {
   );
 }
 
+/**
+ * The whole custom field catalog, options included. Shared by the resolver and
+ * anything that has to refresh the catalog in place (the receipt filter, after
+ * creating a field), so the two cannot drift on how it is requested. The caller
+ * is responsible for the `app.custom-fields.read` check.
+ */
+export function fetchCustomFieldCatalog(customFieldService: CustomFieldService): Observable<CustomField[]> {
+  return customFieldService.getPagedCustomFields({
+    page: 1,
+    pageSize: -1,
+    orderBy: "name",
+    sortDirection: "desc"
+  }).pipe(
+    map((data) => data.data as CustomField[])
+  );
+}
+
 export const customFieldResolverFn: ResolveFn<Observable<CustomField[]>> = (route, state) => {
   const customFieldService = inject(CustomFieldService);
   const store = inject(Store);
@@ -32,12 +49,5 @@ export const customFieldResolverFn: ResolveFn<Observable<CustomField[]>> = (rout
     return of([]);
   }
 
-  return customFieldService.getPagedCustomFields({
-    page: 1,
-    pageSize: -1,
-    orderBy: "name",
-    sortDirection: "desc"
-  }).pipe(
-    map((data) => data.data)
-  );
+  return fetchCustomFieldCatalog(customFieldService);
 };

@@ -28,6 +28,13 @@ describe("OperationsPipe", () => {
     ]);
   });
 
+  it("should return the single option for a yes/no field", () => {
+    const pipe = new OperationsPipe();
+
+    expect(pipe.transform("boolean", true)).toEqual(["Equals"]);
+    expect(pipe.transform("boolean", false)).toEqual(["EQUALS"]);
+  });
+
   it("should return options for text", () => {
     const pipe = new OperationsPipe();
 

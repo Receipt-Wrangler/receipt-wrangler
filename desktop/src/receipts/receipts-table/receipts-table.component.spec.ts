@@ -13,7 +13,7 @@ import { NgxsModule, Store } from "@ngxs/store";
 import { of, Subject, throwError, firstValueFrom } from "rxjs";
 import { MatTableDataSource } from "@angular/material/table";
 import { DEFAULT_RECEIPT_TABLE_COLUMNS } from "src/interfaces";
-import { SetColumnConfig, SetReceiptFilterData } from "src/store/receipt-table.actions";
+import { SetColumnConfig, SetPage, SetReceiptCustomFieldFilters, SetReceiptFilterData } from "src/store/receipt-table.actions";
 import { ReceiptTableState } from "src/store/receipt-table.state";
 import { ConfirmationDialogComponent } from "../../shared-ui/confirmation-dialog/confirmation-dialog.component";
 import { MonthStepperComponent } from "../../shared-ui/month-stepper/month-stepper.component";
@@ -668,6 +668,75 @@ describe("ReceiptsTableComponent", () => {
       expect(refetch).toHaveBeenCalled();
     });
   });
+  describe("custom field conditions", () => {
+    const catalog: CustomField[] = [
+      { id: 1, name: "Project Code", type: CustomFieldType.Text, createdAt: "" },
+      { id: 5, name: "Reimbursed", type: CustomFieldType.Boolean, createdAt: "" },
+    ];
+    const conditions = [
+      { customFieldId: 1, operation: FilterOperation.Contains, value: "PRJ" },
+      { customFieldId: 5, operation: FilterOperation.Equals, value: false },
+    ];
+    let refetch: MockInstance;
+
+    beforeEach(() => {
+      refetch = vi
+        .spyOn(TestBed.inject(ReceiptFilterService), "getPagedReceiptsForGroups")
+        .mockReturnValue(of({ data: [], totalCount: 0 } as any));
+      component.customFields.set(catalog);
+      store.dispatch(new SetReceiptFilter({ name: { operation: FilterOperation.Contains, value: "whole" } } as any));
+      store.dispatch(new SetReceiptCustomFieldFilters(conditions));
+    });
+
+    it("chips each condition after the built-in fields and counts it in the badge", () => {
+      expect(component.filterChips()).toEqual([
+        { key: "name", label: "Name contains whole" },
+        { key: "custom_1", label: "Project Code contains PRJ" },
+        { key: "custom_5", label: "Reimbursed equals No" },
+      ]);
+      expect(component.numFiltersApplied()).toEqual(3);
+    });
+
+    // Their requests drop the conditions, so a chip or a count would describe a
+    // filter that is not applied.
+    it("neither chips nor counts them for a user who may not read the catalog", () => {
+      component.customFieldsAvailable.set(false);
+
+      expect(component.filterChips().map((chip) => chip.key)).toEqual(["name"]);
+      expect(component.numFiltersApplied()).toEqual(1);
+    });
+
+    it("clears exactly the condition whose chip was dismissed", () => {
+      store.dispatch(new SetPage(3));
+
+      component.filterChipCleared("custom_1");
+
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([conditions[1]]);
+      expect((store.selectSnapshot(ReceiptTableState.filterData).filter as any).name.value).toEqual("whole");
+      expect(store.selectSnapshot(ReceiptTableState.page)).toEqual(1);
+      expect(refetch).toHaveBeenCalled();
+    });
+
+    it("drops stored conditions on a deleted field when reconciling", () => {
+      component.customFields.set([catalog[1]]);
+
+      (component as any).reconcileCustomFieldFilters();
+
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([conditions[1]]);
+    });
+
+    // As with the column configuration, the empty stub catalog means "may not
+    // look", and the conditions may be another account's on this browser.
+    it("keeps the stored conditions when the catalog is unavailable", () => {
+      component.customFields.set([]);
+      component.customFieldsAvailable.set(false);
+
+      (component as any).reconcileCustomFieldFilters();
+
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual(conditions);
+    });
+  });
+
   // Duplicating a receipt creates a real record and navigates away from the
   // list, so a mis-click is easy to miss — the row action confirms first.
   describe("duplicate confirmation", () => {
@@ -1119,6 +1188,74 @@ describe("ReceiptsTableComponent filter dialog", () => {
     }).compileComponents();
 
     component = TestBed.createComponent(ReceiptsTableComponent).componentInstance;
+  });
+
+  describe("custom fields", () => {
+    const catalog: CustomField[] = [{ id: 1, name: "Project Code", type: CustomFieldType.Text, createdAt: "" }];
+
+    beforeEach(() => {
+      component.customFields.set(catalog);
+      TestBed.inject(Store).dispatch(
+        new SetReceiptCustomFieldFilters([{ customFieldId: 1, operation: FilterOperation.Contains, value: "PRJ" }])
+      );
+    });
+
+    const openFilter = () => {
+      component.filterButtonClicked();
+      return TestBed.inject(MatDialog).openDialogs[0];
+    };
+
+    it("opens with the stored conditions as rows, and the catalog", () => {
+      const dialog = openFilter().componentInstance as ReceiptFilterComponent;
+
+      expect(dialog.parentForm().get("customFields")?.getRawValue()).toEqual([
+        {
+          customFieldId: 1,
+          type: CustomFieldType.Text,
+          condition: { operation: FilterOperation.Contains, value: "PRJ" },
+        },
+      ]);
+      expect(dialog.customFieldCatalog()).toEqual(catalog);
+    });
+
+    it("opens without the section for a user who may not read the catalog", () => {
+      component.customFieldsAvailable.set(false);
+
+      const dialog = openFilter().componentInstance as ReceiptFilterComponent;
+
+      expect(dialog.parentForm().get("customFields")).toBeNull();
+      expect(dialog.customFieldCatalog()).toBeNull();
+    });
+
+    it("takes the catalog the dialog refreshed, until it closes", async () => {
+      const dialogRef = openFilter();
+      const dialog = dialogRef.componentInstance as ReceiptFilterComponent;
+      const refreshed = [...catalog, { id: 9, name: "Vendor ID", type: CustomFieldType.Text, createdAt: "" }];
+
+      dialog.customFieldCatalogChange.emit(refreshed);
+      expect(component.customFields()).toEqual(refreshed);
+
+      const closed = firstValueFrom(dialogRef.afterClosed());
+      dialogRef.close();
+      await closed;
+
+      dialog.customFieldCatalogChange.emit(catalog);
+      expect(component.customFields()).toEqual(refreshed);
+    });
+
+    it("ends a custom row's subscriptions when the dialog closes", async () => {
+      const dialogRef = openFilter();
+      const form: FormGroup = (dialogRef.componentInstance as ReceiptFilterComponent).parentForm();
+      const watched = form.get(["customFields", 0, "condition", "value"])!;
+
+      expect((watched.valueChanges as any).observed).toBe(true);
+
+      const closed = firstValueFrom(dialogRef.afterClosed());
+      dialogRef.close();
+      await closed;
+
+      expect((watched.valueChanges as any).observed).toBe(false);
+    });
   });
 
   it("ends the filter form's subscriptions when the dialog closes", async () => {

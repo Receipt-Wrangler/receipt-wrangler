@@ -2,9 +2,11 @@ import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { NgxsModule, Store } from "@ngxs/store";
 import { firstValueFrom, of } from "rxjs";
-import { ApiModule, FilterOperation, ReceiptService, ReceiptSummary } from "../open-api";
+import { ApiModule, FilterOperation, Permission, ReceiptService, ReceiptSummary } from "../open-api";
+import { AuthState } from "../store/auth.state";
+import { SetPermissions } from "../store/auth.state.actions";
 import { buildDefaultReceiptFilter, ReceiptTableState } from "../store/receipt-table.state";
-import { SetReceiptFilterData } from "../store/receipt-table.actions";
+import { SetReceiptCustomFieldFilters, SetReceiptFilterData } from "../store/receipt-table.actions";
 import { ReceiptFilterService } from "./receipt-filter.service";
 import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 
@@ -15,7 +17,7 @@ describe("ReceiptFilterService", () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-    imports: [ApiModule, NgxsModule.forRoot([ReceiptTableState])],
+    imports: [ApiModule, NgxsModule.forRoot([ReceiptTableState, AuthState])],
     providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     service = TestBed.inject(ReceiptFilterService);
@@ -147,6 +149,44 @@ describe("ReceiptFilterService", () => {
       } as any) as any;
 
       expect(command.filter.resolvedDate.value).toBe("2026-09-15");
+    });
+  });
+
+  // A custom field condition from a user without app.custom-fields.read 403s
+  // the whole request, and the persisted filter is shared by every account on
+  // the browser, so the request builders drop them for such a user.
+  describe("custom field conditions on the wire", () => {
+    const condition = { customFieldId: 4, operation: FilterOperation.Contains, value: "acme" };
+
+    it("sends them for a user who may read the catalog", () => {
+      store.dispatch(new SetPermissions([Permission.AppCustomFieldsRead], {}));
+      store.dispatch(new SetReceiptCustomFieldFilters([condition]));
+
+      const command = service.buildPagedRequestCommand() as any;
+
+      expect(command.filter.customFields).toEqual([condition]);
+    });
+
+    it("drops them for a user who may not, and leaves the stored filter alone", () => {
+      store.dispatch(new SetPermissions([], {}));
+      store.dispatch(new SetReceiptCustomFieldFilters([condition]));
+
+      const command = service.buildPagedRequestCommand() as any;
+
+      expect("customFields" in command.filter).toBe(false);
+      expect(store.selectSnapshot(ReceiptTableState.customFieldFilters)).toEqual([condition]);
+    });
+
+    it("drops them from the summary request too", () => {
+      const spy = vi
+        .spyOn(receiptService, "getReceiptSummaryForGroup")
+        .mockReturnValue(of({} as ReceiptSummary) as any);
+      store.dispatch(new SetPermissions([], {}));
+      store.dispatch(new SetReceiptCustomFieldFilters([condition]));
+
+      service.getReceiptSummaryForGroup("1", 1).subscribe();
+
+      expect("customFields" in (spy.mock.calls[0][1] as any).filter).toBe(false);
     });
   });
 });

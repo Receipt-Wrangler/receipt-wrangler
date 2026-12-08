@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform } from "@angular/core";
 import {
+  booleanOperationOptions,
   dateOperationOptions,
   FILTER_OPERATION_DISPLAY_VALUES,
   listOperationOptions,
@@ -29,6 +30,9 @@ export class OperationsPipe implements PipeTransform {
 
       case "users":
         return usersOperationOptions.map((option) => this.getDisplayValue(option, display));
+
+      case "boolean":
+        return booleanOperationOptions.map((option) => this.getDisplayValue(option, display));
 
       default:
         return [];

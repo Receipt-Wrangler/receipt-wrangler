@@ -1,3 +1,4 @@
+import { BOOLEAN_FILTER_OPTION_LABELS, BOOLEAN_FILTER_OPTIONS } from "../constants/custom-field-filter.constant";
 import { FILTER_OPERATION_DISPLAY_VALUES } from "../constants/filter-operations-options.constant";
 import { FilterField } from "../constants/filter-fields.constant";
 import { FilterOperation } from "../open-api";
@@ -82,6 +83,11 @@ function buildValueLabel(
     }
 
     return format(value);
+  }
+
+  if (field.type === "boolean") {
+    const index = BOOLEAN_FILTER_OPTIONS.indexOf(value as boolean);
+    return index >= 0 ? BOOLEAN_FILTER_OPTION_LABELS[index] : value?.toString() ?? "";
   }
 
   if (Array.isArray(value)) {

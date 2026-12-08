@@ -4,9 +4,9 @@ import { Action, Selector, State, StateContext } from "@ngxs/store";
 import { DEFAULT_QUICK_DATE_FIELD, ReceiptDateFilterFieldKey } from "../constants/receipt-filter-fields.constant";
 import { ReceiptTableInterface } from "../interfaces";
 import { DEFAULT_RECEIPT_TABLE_COLUMNS, ReceiptTableColumnConfig } from "../interfaces/receipt-table-column-config.interface";
-import { ReceiptPagedRequestFilter } from "../open-api";
-import { isFilterEntryActive } from "../utils/receipt-filter-entry";
-import { ResetReceiptFilter, SetColumnConfig, SetPage, SetPageSize, SetQuickDateField, SetReceiptFilter, SetReceiptFilterData, SetReceiptFilterField, SetSummaryConfigGroupId } from "./receipt-table.actions";
+import { ReceiptCustomFieldFilter, ReceiptPagedRequestFilter } from "../open-api";
+import { countActiveReceiptFilterEntries } from "../utils/receipt-custom-field-filter";
+import { ResetReceiptFilter, SetColumnConfig, SetPage, SetPageSize, SetQuickDateField, SetReceiptCustomFieldFilters, SetReceiptFilter, SetReceiptFilterData, SetReceiptFilterField, SetSummaryConfigGroupId } from "./receipt-table.actions";
 
 /**
  * A pristine filter. This is a factory rather than a shared constant because
@@ -68,6 +68,10 @@ export const defaultReceiptFilter = buildDefaultReceiptFilter();
 export const DEFAULT_RECEIPT_ORDER_BY = "created_at";
 export const DEFAULT_RECEIPT_SORT_DIRECTION: SortDirection = "desc";
 
+// One frozen empty list, so a filter with no conditions selects the same
+// reference every time and a signal over it does not re-notify.
+const NO_CUSTOM_FIELD_FILTERS: ReceiptCustomFieldFilter[] = Object.freeze([]) as unknown as ReceiptCustomFieldFilter[];
+
 // TODO: look into fixing date equals
 @State<ReceiptTableInterface>({
   name: "receiptTable",
@@ -98,13 +102,27 @@ export class ReceiptTableState {
     return state;
   }
 
+  /**
+   * How many of the ten built-in fields narrow the table. Shares
+   * isFilterEntryActive with the filter chips, so the badge count and the chips
+   * can never disagree about what counts as a condition.
+   *
+   * Custom field conditions are not counted here: whether they apply depends on
+   * the user's `app.custom-fields.read` (they are stripped from the request
+   * without it), which this slice does not know. The receipts table adds them.
+   */
   @Selector()
   static numFiltersApplied(state: ReceiptTableInterface): number {
-    const filter: any = state.filter;
+    return countActiveReceiptFilterEntries(state.filter);
+  }
 
-    // Shares isFilterEntryActive with the filter chips, so the badge count and
-    // the chips can never disagree about what counts as a condition.
-    return Object.keys(filter).filter((key) => isFilterEntryActive(filter[key])).length;
+  /**
+   * The custom field conditions, in wire form. Absent on every filter saved
+   * before they existed (and on a fresh default), which reads as none.
+   */
+  @Selector()
+  static customFieldFilters(state: ReceiptTableInterface): ReceiptCustomFieldFilter[] {
+    return state.filter?.customFields ?? NO_CUSTOM_FIELD_FILTERS;
   }
 
   /**
@@ -189,6 +207,19 @@ export class ReceiptTableState {
       filter: {
         ...getState().filter,
         [payload.field]: payload.entry ?? clearedEntry,
+      },
+    });
+  }
+
+  @Action(SetReceiptCustomFieldFilters)
+  setReceiptCustomFieldFilters(
+    { getState, patchState }: StateContext<ReceiptTableInterface>,
+    payload: SetReceiptCustomFieldFilters
+  ) {
+    patchState({
+      filter: {
+        ...getState().filter,
+        customFields: [...payload.conditions],
       },
     });
   }

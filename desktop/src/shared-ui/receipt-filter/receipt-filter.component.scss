@@ -1,0 +1,17 @@
+@use "../../variables.scss" as variables;
+
+// The custom rows each end in a remove button (a Material icon button, 48px)
+// after a small gap; this keeps the built-in rows' fields the same width, so
+// the two sections line up.
+.receipt-filter__standard-fields {
+  padding-right: calc(48px + #{variables.$spacing-xs});
+}
+
+// Projected into app-dialog-footer's flex row after the submit and cancel
+// buttons: moved to the front, and pushed to the left edge.
+.receipt-filter__applied-count {
+  order: -1;
+  margin-right: auto;
+  color: var(--rw-fg-muted);
+  font-size: 0.875rem;
+}

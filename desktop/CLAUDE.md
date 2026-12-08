@@ -964,6 +964,9 @@ forces:
   binary `readonly` flag — passing a `customField` used to make it permanently read-only, so there was
   no way to reach an editable state. Fields bind `[readonly]="mode | inputReadonly"`, and the footer
   renders for every mode but `view`.
+- **The dialog closes with the saved `CustomField`**, not `true`. Every caller still tests a truthy
+  `afterClosed()`, so the Manage table is unaffected; the receipts filter's empty state uses the
+  value to add exactly the field that was just created.
 - **The Type select is locked outside add mode** (`typeReadonly`, i.e. `mode !== FormMode.add`) — in
   *edit* as well as view. A `CustomFieldValue` lives in a type-specific column, so re-typing would
   mis-column every stored value; the server 400s it too (see `api/CLAUDE.md` →
@@ -2155,6 +2158,10 @@ All helpers are in `src/utils/app-time-zone.ts`. The rules (root `CLAUDE.md` hol
   (table, summary, filtered-receipts widget), the pie-chart widget, CSV export, the report builder's
   preview/generate (`toReportRequestCommand`) **and save** (`toReportRequestCommandForSave`), and
   system tasks (`toSystemTaskWireFilter`). The server turns the day into a range in the right zone.
+  - **The exception: custom field conditions** (`filter.customFields`) are stored in wire form,
+    because a condition does not say its field's type and the request builders have no catalog. The
+    Filter Receipts dialog converts on Apply and back on open. See "Custom field filters" under
+    "Receipts table filtering".
   - **Saved report templates store bare days too.** The server generates a template later and reads
     an instant by its calendar day *as written*; a local midnight east of UTC is written as the
     previous day (`2026-08-31T15:00:00.000Z` for a Tokyo Sep 1), so a stored instant silently covered
@@ -2204,6 +2211,12 @@ four pieces rather than copying a row template:
   range for `WITHIN_CURRENT_MONTH`, a single editor otherwise). It is deliberately presentational and
   form-agnostic — it reaches into the caller's `parentForm` by `basePath + fieldName`, exactly as the
   receipt filter's local `#filterField` template did before it was extracted.
+  - A `boolean` `FilterFieldType` renders an `app-select` of Yes = `true` / No = `false`, with
+    `EQUALS` as its only operation; chips print it as Yes/No.
+  - An optional `rangeLabel` names the two range slots ("Start X" / "End X") when the single
+    editor's `label` carries more than the field name. Without it both use `label`, as before.
+  - Both arrived with the custom field filters (see "Custom field filters" below), whose rows are
+    the first callers.
 - **`src/utils/filter-form.ts`** holds the form machinery: `buildFieldFormGroup` (a `FormArray` value
   for list/users fields, because the multi-select autocompletes `push()` onto the control),
   `listenForBetweenOperation` (swaps the value control between a scalar and a two-slot range as the
@@ -2346,6 +2359,91 @@ why this feature needed no API change. Picking a month **overwrites** whatever t
 - **`RECEIPT_DATE_FILTER_FIELDS` has a second consumer: the Report Builder's period "Date field"
   picker.** That one is server-backed, so a new key there needs the API side too. See "Period date
   field" under "Reports (Report Builder)".
+
+### Custom field filters (the dialog's Custom Fields section)
+
+The Filter Receipts dialog has a **Custom Fields** section under the built-in rows: one row per custom
+field the user chose to filter on, each a normal `app-filter-field`. The conditions ride on the same
+persisted filter as `filter.customFields`; see the root `CLAUDE.md` → "Custom Field Filtering" for the
+API contract.
+
+- **Opt-in, receipts table only.** `app-receipt-filter` shows the section only when it gets a
+  `customFieldCatalog` input **and** its form has a `customFields` control. Only
+  `ReceiptsTableComponent.filterButtonClicked()` supplies both, and only when `customFieldsAvailable()`
+  (`app.custom-fields.read`). The dashboard widgets and the report builder call the same
+  `buildReceiptFilterForm`, which is unchanged, so they render exactly as before. With the section shown,
+  the built-in rows sit in an `app-form-section` "Receipt Fields" with a right gutter the width of a
+  row's remove button, so the two sets of rows line up.
+- **The pieces.** `app-custom-field-filters` (`src/shared-ui/receipt-filter/custom-field-filters/`) is
+  the section. It owns the rows, the popover and the empty state.
+  `app-custom-field-picker` (`…/custom-field-picker/`) is the presentational
+  "Add Custom Field Filters" checklist: an `app-input` search, an `app-filter-bar` of types and
+  `mat-checkbox` items, listed alphabetically because the catalog fetch sorts by name descending.
+  Both popovers are a `cdkConnectedOverlay` with `cdkTrapFocus`, `role="dialog"` and a transparent
+  backdrop, for the month stepper's reasons. Escape closes only the popover: the overlay keyboard
+  dispatcher hands it to the topmost overlay. Both panels' classes are in the dark raised-surface
+  list in `_tokens.scss`.
+- **One section header in every state.** Only the subtitle changes: an invitation with no custom
+  fields in the app, then "N available", then guidance once rows exist. The trigger is an icon-only
+  `app-add-button` in the header's `headerButtonsTemplate`, with an `app-badge` count beside it. It
+  must stay the same element as the first row is added, because it is the open popover's anchor.
+  `app-add-button` gained `ariaLabel` / `ariaHasPopup` / `ariaExpanded` pass-throughs for it.
+- **Row shape: `{ customFieldId, type, condition: { operation, value } }`**
+  (`src/utils/custom-field-filter-form.ts`). Each row renders as `app-filter-field
+  [parentForm]="row" fieldName="condition"`, so its paths never contain an array index.
+  `listenForBetweenOperation` re-resolves its key on every operation change, and an index path would
+  swap the value control of whichever row sits at that index after an earlier row is removed.
+  `customFieldId` and `type` are non-nullable so the dialog's Reset cannot null them, and `type`
+  makes a row self-describing.
+- **The types map onto the existing operation buckets**, `CUSTOM_FIELD_FILTER_FIELD_TYPES`
+  (`src/constants/custom-field-filter.constant.ts`): TEXT→`text`, SELECT→`list`, CURRENCY→`number`,
+  DATE→`date`, BOOLEAN→a new `boolean` `FilterFieldType`. The new type has one operation (`EQUALS`)
+  and renders an `app-select` with Yes = `true` / No = `false`. `app-filter-field` also gained
+  `rangeLabel`, so a range reads "Start Mileage Cost" while the single editor reads
+  "Mileage Cost · Currency". The type label for BOOLEAN is "Yes/No" here; the `customFieldType` pipe
+  that Manage Custom Fields reads still says "Boolean".
+- **Conditions are stored in wire form.** This is the one exception to "convert at the request"
+  (see "App time zone"). A DATE value is a bare `yyyy-MM-dd`, a CURRENCY value a number, a SELECT
+  value an array of option ids. The request builders cannot convert them, because a condition does
+  not say its field's type and they have no catalog. So:
+  - The dialog normalizes on Apply with `toCustomFieldFilterConditions`
+    (`src/utils/receipt-custom-field-filter.ts`).
+  - The form builder converts a stored day back to the datepicker's local midnight with
+    `calendarDayToLocalDate`.
+  - An incomplete row is **left out** rather than sent, since it would only come back a 400.
+  - `WITHIN_CURRENT_MONTH` goes out with **no `value` key**, and a Yes/No `false` is kept.
+- **A user without `app.custom-fields.read` sees none of it, and loses nothing.** The persisted
+  filter is shared by every account on the browser, so another account's conditions can be sitting
+  in it. Three things handle that:
+  - `withPermittedCustomFieldFilters` strips them from every request: the table, the summary, the
+    filtered-receipts widget (all via `ReceiptFilterService`) and the CSV export. Otherwise the
+    whole request is a 403.
+  - The table gives them no chip and no badge count.
+  - The dialog, with no section, carries the stored conditions across on Apply instead of wiping them.
+- **Reconciled before the first fetch**, like the column configuration. `reconcileCustomFieldFilters()`
+  in `ngOnInit` drops conditions on a deleted field, or with an operation the type no longer allows,
+  and only against the real catalog. A condition on a deleted field matches nothing, so left in place
+  it silently empties the table.
+- **Chips and the badge include them.** `buildReceiptCustomFieldFilterChips` keys each chip
+  `custom_<id>`, the same key as the field's table column, and labels it through the shared chip
+  builder. SELECT ids resolve to option text, falling back to the id. `filterChipCleared` routes a
+  `custom_` key to `SetReceiptCustomFieldFilters`, then `SetPage(1)` and a refetch. The dialog
+  footer shows a live "N filters applied" (`receipt-filter-applied-count`) computed with the same
+  functions as the badge, so the two agree after Apply. `ReceiptTableState.numFiltersApplied` counts
+  only the built-in fields; the table adds the custom ones, because only it knows whether they apply.
+- **The empty state creates a field in place.** "Create Custom Field" (gated on
+  `app.custom-fields.create`) opens the existing `CustomFieldFormComponent`, which now closes with
+  the saved `CustomField` rather than `true`. The section refetches the catalog through the shared
+  `fetchCustomFieldCatalog` (exported from the resolver) and adds the new field as a row.
+  `customFieldCatalogChange` hands the fresh catalog up to the table, so the chip can name the field.
+- **E2E:** `e2e/receipt-custom-field-filter.spec.ts` (serial, admin storageState, own group and fields,
+  run in `America/Los_Angeles`) asserts every type's wire shape through `waitForRequest`, the table
+  narrowing, chip and badge, clearing a chip, a reload keeping the conditions and the DATE day, Yes/No
+  "No" skipping a receipt with no value, and `WITHIN_CURRENT_MONTH` without a value. A provisioned
+  role without the catalog permission covers the strip and the carry-over.
+  - **A SELECT row's chip input is opened with `fill()`, not `click()`.** Its label is the long
+    "<prefix> Department · Select", which covers the empty input's centre, so a click lands on the
+    label and Playwright refuses it. `fill()` focuses the input, which opens the panel.
 
 ### Receipt summary (the totals under the table)
 

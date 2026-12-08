@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, input } from "@angular/core";
+import { Component, OnInit, computed, inject, input } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
 import { endOfDay, startOfMonth } from "date-fns";
-import { FilterFieldType } from "src/constants";
+import { BOOLEAN_FILTER_OPTION_LABELS, BOOLEAN_FILTER_OPTIONS, FilterFieldType } from "src/constants";
 import { Store } from "@ngxs/store";
 import { FilterOperation } from "../../open-api";
 import { SystemSettingsState } from "../../store/system-settings.state";
@@ -38,6 +38,16 @@ export class FilterFieldComponent implements OnInit {
 
   public readonly label = input<string>("");
 
+  /**
+   * What the two slots of a range are named after ("Start <rangeLabel>"), when
+   * that should differ from the single editor's label — a custom field row reads
+   * "Mileage Cost · Currency" alone but "Start Mileage Cost" as a range.
+   * Defaults to `label`.
+   */
+  public readonly rangeLabel = input<string>("");
+
+  public readonly rangeOrLabel = computed(() => this.rangeLabel() || this.label());
+
   public readonly fieldName = input<string>("");
 
   public readonly type = input<FilterFieldType>("text");
@@ -70,4 +80,10 @@ export class FilterFieldComponent implements OnInit {
   }
 
   protected readonly FilterOperation = FilterOperation;
+
+  // The yes/no editor's choices. A blank option comes first, as on every other
+  // Operation-style select, so the filter can be emptied again.
+  protected readonly booleanOptions = BOOLEAN_FILTER_OPTIONS as boolean[];
+
+  protected readonly booleanOptionLabels = BOOLEAN_FILTER_OPTION_LABELS as string[];
 }

@@ -1,5 +1,19 @@
-import { Category, FilterOperation, Group, ReceiptPagedRequestFilter, Tag, User } from "../open-api";
-import { buildReceiptFilterChips, ReceiptFilterChipLookups } from "./receipt-filter-chips";
+import {
+  Category,
+  CustomField,
+  CustomFieldOption,
+  CustomFieldType,
+  FilterOperation,
+  Group,
+  ReceiptPagedRequestFilter,
+  Tag,
+  User,
+} from "../open-api";
+import {
+  buildReceiptCustomFieldFilterChips,
+  buildReceiptFilterChips,
+  ReceiptFilterChipLookups,
+} from "./receipt-filter-chips";
 
 const lookups: ReceiptFilterChipLookups = {
   categories: [{ id: 3, name: "Groceries" }, { id: 7, name: "Dining" }] as Category[],
@@ -107,5 +121,88 @@ describe("buildReceiptFilterChips", () => {
     });
 
     expect(buildReceiptFilterChips(filter, lookups).map((chip) => chip.key)).toEqual(["date", "name"]);
+  });
+});
+
+describe("buildReceiptCustomFieldFilterChips", () => {
+  const catalog: CustomField[] = [
+    { id: 1, name: "Project Code", type: CustomFieldType.Text, createdAt: "" },
+    {
+      id: 4,
+      name: "Department",
+      type: CustomFieldType.Select,
+      createdAt: "",
+      options: [
+        { id: 7, value: "Engineering" },
+        { id: 8, value: "Sales" },
+      ] as CustomFieldOption[],
+    },
+    { id: 2, name: "Mileage Cost", type: CustomFieldType.Currency, createdAt: "" },
+    { id: 3, name: "Trip Date", type: CustomFieldType.Date, createdAt: "" },
+    { id: 5, name: "Reimbursed", type: CustomFieldType.Boolean, createdAt: "" },
+  ];
+  const customLookups = {
+    formatDate: (value: unknown) => (value as Date).toDateString(),
+    formatCurrency: lookups.formatCurrency,
+  };
+
+  it("labels each condition by its field, keyed like the field's column", () => {
+    const chips = buildReceiptCustomFieldFilterChips(
+      [
+        { customFieldId: 1, operation: FilterOperation.Contains, value: "PRJ" },
+        { customFieldId: 4, operation: FilterOperation.Contains, value: [8, 7] },
+        { customFieldId: 2, operation: FilterOperation.Between, value: [10, 100] },
+        { customFieldId: 5, operation: FilterOperation.Equals, value: false },
+      ],
+      catalog,
+      customLookups
+    );
+
+    expect(chips).toEqual([
+      { key: "custom_1", label: "Project Code contains PRJ" },
+      { key: "custom_4", label: "Department contains Sales, Engineering" },
+      { key: "custom_2", label: "Mileage Cost between $10.00 – $100.00" },
+      { key: "custom_5", label: "Reimbursed equals No" },
+    ]);
+  });
+
+  it("formats a stored day as that local day, whatever the zone", () => {
+    const [chip] = buildReceiptCustomFieldFilterChips(
+      [{ customFieldId: 3, operation: FilterOperation.Equals, value: "2026-09-30" }],
+      catalog,
+      customLookups
+    );
+
+    expect(chip.label).toBe("Trip Date equals Wed Sep 30 2026");
+  });
+
+  it("labels WITHIN_CURRENT_MONTH without a value", () => {
+    const [chip] = buildReceiptCustomFieldFilterChips(
+      [{ customFieldId: 3, operation: FilterOperation.WithinCurrentMonth }],
+      catalog,
+      customLookups
+    );
+
+    expect(chip.label).toBe("Trip Date within current month");
+  });
+
+  it("falls back to ids for a field or option the catalog no longer has, so the chip stays clearable", () => {
+    const chips = buildReceiptCustomFieldFilterChips(
+      [
+        { customFieldId: 9, operation: FilterOperation.Contains, value: "x" },
+        { customFieldId: 4, operation: FilterOperation.Contains, value: [99] },
+      ],
+      catalog,
+      customLookups
+    );
+
+    expect(chips).toEqual([
+      { key: "custom_9", label: "Custom field 9 contains x" },
+      { key: "custom_4", label: "Department contains 99" },
+    ]);
+  });
+
+  it("returns nothing for no conditions", () => {
+    expect(buildReceiptCustomFieldFilterChips(undefined, catalog, customLookups)).toEqual([]);
   });
 });

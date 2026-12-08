@@ -1,0 +1,74 @@
+<div
+  class="custom-field-picker__panel"
+  role="dialog"
+  data-testid="custom-field-picker"
+  [attr.aria-labelledby]="titleId"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <strong class="custom-field-picker__title" [id]="titleId">Add Custom Field Filters</strong>
+
+  <app-input
+    class="d-block"
+    label="Filter custom fields"
+    inputId="custom-field-picker-search"
+    data-testid="custom-field-picker-search"
+    [inputFormControl]="search"
+  ></app-input>
+
+  <app-filter-bar
+    class="custom-field-picker__types"
+    data-testid="custom-field-picker-types"
+    [tabs]="tabs"
+    [(value)]="typeFilter"
+  ></app-filter-bar>
+
+  <div class="custom-field-picker__summary">
+    <span data-testid="custom-field-picker-count">
+      {{ selectedCount() }} of {{ catalog().length }} selected
+    </span>
+    <app-button
+      data-testid="custom-field-picker-clear"
+      matButtonType="basic"
+      color="accent"
+      buttonText="Clear all"
+      [disabled]="selectedCount() === 0"
+      (clicked)="clearAll.emit()"
+    ></app-button>
+  </div>
+
+  @if (visibleFields().length) {
+    <div class="custom-field-picker__list" role="group" aria-label="Custom fields">
+      @for (field of visibleFields(); track field.id) {
+        <div class="custom-field-picker__item">
+          <mat-checkbox
+            class="custom-field-picker__checkbox"
+            data-testid="custom-field-picker-option"
+            [checked]="selectedIdSet().has(field.id)"
+            [disabled]="atLimit() && !selectedIdSet().has(field.id)"
+            [aria-describedby]="captionId(field)"
+            (change)="toggle(field, $event.checked)"
+          >{{ field.name }}</mat-checkbox>
+          <span class="custom-field-picker__type" [id]="captionId(field)">
+            {{ typeLabel(field.type) }}
+          </span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="custom-field-picker__empty" data-testid="custom-field-picker-empty">
+      {{ emptyMessage() }}
+    </p>
+  }
+
+  <div class="custom-field-picker__footer">
+    <app-button
+      data-testid="custom-field-picker-manage"
+      matButtonType="basic"
+      color="accent"
+      icon="settings"
+      buttonText="Manage Custom Fields"
+      [buttonRouterLink]="['/custom-fields']"
+    ></app-button>
+  </div>
+</div>
