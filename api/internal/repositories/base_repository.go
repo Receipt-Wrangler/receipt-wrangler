@@ -209,16 +209,24 @@ var (
 
 // whereDayRange limits column to [start, end), both converted to UTC. A bound at
 // or past the edge of the range above excludes no value a column can hold, so
-// it is left out, and a range that lies entirely outside matches nothing.
+// it is left out, and a range that lies entirely outside matches nothing. With
+// both left out the column must still hold a value: a comparison never matches
+// NULL, so that is what the range excluded before (an unresolved receipt's
+// resolved_date, a running task's ended_at).
 func whereDayRange(query *gorm.DB, column string, start time.Time, end time.Time) *gorm.DB {
 	if !start.Before(maxDayBound) || !end.After(minDayBound) {
 		return query.Where("1 = 0")
 	}
-	if start.After(minDayBound) {
+	hasStart := start.After(minDayBound)
+	hasEnd := end.Before(maxDayBound)
+	if hasStart {
 		query = query.Where(column+" >= ?", start.UTC())
 	}
-	if end.Before(maxDayBound) {
+	if hasEnd {
 		query = query.Where(column+" < ?", end.UTC())
+	}
+	if !hasStart && !hasEnd {
+		query = query.Where(column + " IS NOT NULL")
 	}
 	return query
 }

@@ -4011,11 +4011,18 @@ the paged list, the summary, the export, the pie chart and the reports. Code:
   **SQLite has no decimal type**: the cast gives a REAL for any non-integer, exact to about 15
   significant digits, so two values that differ only past that compare equal there. The receipt
   amount filter and the custom-field sort already compare the same way.
-- CURRENCY also rejects an **exponent outside ±32** (`maxCustomFieldFilterCurrencyExponent`), before
-  any comparison. `decimal.NewFromString` accepts exponent form, and comparing `"1e1000000000"` with
-  anything rescales to a common exponent: shopspring builds a power of ten a billion digits long,
-  about 415 MB and seconds of CPU, from a 14-byte string. Zero is no exception, since the rescale
-  ignores the digits. Only a string can carry such a value; a JSON number decodes to float64 first.
+- CURRENCY also **bounds the exponent before any comparison**. `decimal.NewFromString` accepts
+  exponent form, and comparing `"1e1000000000"` with anything rescales to a common exponent:
+  shopspring builds a power of ten a billion digits long, about 415 MB and seconds of CPU, from a
+  14-byte string. Only a string can carry such a value; a JSON number decodes to float64 first.
+  - **A positive exponent is capped at 32** (`maxCustomFieldFilterCurrencyExponent`). A nonzero value
+    past it is at least 1e33, so "too large" is exact.
+  - **A negative exponent is bounded by the value's own digits**: past `-(6 + NumDigits())` it has
+    more than 6 places whatever its digits are. A fixed bound would be wrong here, because
+    `NewFromString` keeps trailing zeros: `"1."` and 33 zeros has exponent -33 and is 1. Bounded by
+    the digits, every later rescale costs no more than the value as written. `NumDigits` is the
+    one shopspring method whose cost ignores the exponent.
+  - **Zero becomes `decimal.Zero` first**, since it is zero at any exponent. So `"0e1000000000"` is 0.
 - A JSON number is read through float64, so past about 15 significant digits only a **string** keeps
   a CURRENCY value exact. `99999999999999.999999` sent as a number arrives as 1e14 and is rejected.
   This is deliberate: the generated clients send float64 numbers anyway, and decoding with
@@ -4027,7 +4034,10 @@ the paged list, the summary, the export, the pie chart and the reports. Code:
   which MySQL's driver refuses and SQLite, comparing timestamps as text, sorts before every
   `9999-...` value. `BuildDayFilterQuery` therefore leaves out a bound that excludes nothing and
   matches nothing when the whole range lies outside (`whereDayRange`), for every date filter it
-  serves, not only custom fields.
+  serves, not only custom fields. **A range left with neither bound adds `column IS NOT NULL`**
+  (`BETWEEN 0001-01-01..9999-12-31` in UTC, or `GREATER_THAN` a year-0000 day, which
+  `CalendarDayOf` accepts): the comparisons it replaces never matched NULL, so without it every
+  unresolved receipt (`resolved_date`) and running task (`ended_at`) would match.
 
 **The gate.** A request with at least one condition needs **`app.custom-fields.read`**, else **403**
 "You do not have permission to filter by custom fields". It runs **before** validation, so a caller
@@ -4120,9 +4130,12 @@ entirely for a user without `app.custom-fields.read`. Otherwise a persisted filt
 
 **Tests.**
 - `repositories/receipt_custom_field_filter_parse_test.go`: the parser, table-driven, including the
-  exponent bound. Without that guard the `"1e1000000000"` row runs past a 30-second test timeout.
+  exponent bounds. Without them the `"1e1000000000"` and `"1e-1000000000"` rows run past a 30-second
+  test timeout, and a fixed negative bound fails the 33- and 40-trailing-zero rows.
 - `repositories/app_time_zone_test.go` → `TestBuildDayFilterQueryAtTheEdgesOfTheCalendar`: the
-  bounds dropped or turned into `1 = 0` at years 0 and 10000.
+  bounds dropped or turned into `1 = 0` at years 0 and 10000, and `IS NOT NULL` when none is left.
+  `system_task_test.go` → `TestGetPagedSystemTasksWholeCalendarOnEndedAtExcludesRunningTasks` proves
+  that last case on a real NULL `ended_at`.
 - `repositories/receipt_custom_field_filter_test.go`: real rows, on SQLite, Postgres and MySQL,
   covering
   - every type and operation;

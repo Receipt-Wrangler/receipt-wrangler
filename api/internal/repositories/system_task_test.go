@@ -494,6 +494,35 @@ func TestGetPagedSystemTasksLessThanOnEndedAtExcludesRunningTasks(t *testing.T) 
 	}
 }
 
+// Every day a filter accepts leaves this range with no bound to compare, and a
+// running task must still not match it.
+func TestGetPagedSystemTasksWholeCalendarOnEndedAtExcludesRunningTasks(t *testing.T) {
+	defer TruncateTestDb()
+	db := GetDB()
+
+	started := time.Date(2026, 3, 10, 8, 0, 0, 0, time.UTC)
+	ended := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
+
+	seedSystemTask(db, models.QUICK_SCAN, nil, started, &ended)
+	seedSystemTask(db, models.QUICK_SCAN, nil, started, &ended)
+	seedSystemTask(db, models.QUICK_SCAN, nil, started, nil)
+
+	repository := NewSystemTaskRepository(nil)
+	_, count, err := repository.GetPagedSystemTasks(systemTaskFilterCommand(commands.SystemTaskPagedRequestFilter{
+		EndedAt: commands.PagedRequestField{
+			Operation: commands.BETWEEN,
+			Value:     []interface{}{"0001-01-01", "9999-12-31"},
+		},
+	}))
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if count != 2 {
+		t.Errorf("expected only the two ended tasks, got %d", count)
+	}
+}
+
 // A malformed body must be a query no-op, not a panic: every unwrap in
 // buildSystemTaskFilterQuery is a comma-ok assertion.
 func TestGetPagedSystemTasksIgnoresWrongTypedFilterValues(t *testing.T) {

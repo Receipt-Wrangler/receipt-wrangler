@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -88,6 +89,20 @@ func TestParseCustomFieldFilter_UnknownTypeIsRejected(t *testing.T) {
 	})
 	if err == nil || err.Key != CustomFieldFilterKeyOperation {
 		t.Fatalf("got %v, want an operation error", err)
+	}
+}
+
+// wantAmounts checks the parsed amounts as they reach the SQL, through String.
+func wantAmounts(want ...string) func(t *testing.T, parsed ParsedCustomFieldFilter) {
+	return func(t *testing.T, parsed ParsedCustomFieldFilter) {
+		t.Helper()
+		got := make([]string, len(parsed.Amounts))
+		for i, amount := range parsed.Amounts {
+			got[i] = amount.String()
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("amounts = %v, want %v", got, want)
+		}
 	}
 }
 
@@ -178,11 +193,25 @@ func TestParseCustomFieldFilter_Values(t *testing.T) {
 		{name: "trailing zeros are not places", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.50000000"`},
 		// Comparing any of these would first build a power of ten a billion
 		// digits long (gigabytes, seconds of CPU), so they must fail on the
-		// exponent alone. Zero is no exception: the rescale ignores the digits.
+		// exponent alone.
 		{name: "huge exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1e1000000000"`, wantErr: true},
 		{name: "huge negative exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1e-1000000000"`, wantErr: true},
-		{name: "zero with a huge exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"0e1000000000"`, wantErr: true},
 		{name: "huge exponent in a between", fieldType: models.CURRENCY, operation: commands.BETWEEN, value: `[1, "1e1000000000"]`, wantErr: true},
+		// Zero is zero at any exponent, so it is read as a plain 0 instead.
+		{name: "zero with a huge exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"0e1000000000"`,
+			check: wantAmounts("0")},
+		{name: "zero with a huge negative exponent", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"0e-1000000000"`,
+			check: wantAmounts("0")},
+		{name: "zero with many trailing zeros", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"0.0000000000000000000000000000000000"`,
+			check: wantAmounts("0")},
+		// decimal.NewFromString keeps trailing zeros, so these carry exponents
+		// past any fixed bound and are still 1.
+		{name: "33 trailing zeros are not places", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.000000000000000000000000000000000"`,
+			check: wantAmounts("1")},
+		{name: "40 trailing zeros are not places", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.0000000000000000000000000000000000000000"`,
+			check: wantAmounts("1")},
+		{name: "a seventh place followed by trailing zeros", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1.0000001000000000000000000000000000000"`, wantErr: true},
+		{name: "a seventh place in exponent form", fieldType: models.CURRENCY, operation: commands.EQUALS, value: `"1e-7"`, wantErr: true},
 		{name: "small exponents are amounts", fieldType: models.CURRENCY, operation: commands.BETWEEN, value: `["1.5e-2", "1e2"]`,
 			check: func(t *testing.T, parsed ParsedCustomFieldFilter) {
 				if len(parsed.Amounts) != 2 || parsed.Amounts[0].String() != "0.015" || parsed.Amounts[1].String() != "100" {

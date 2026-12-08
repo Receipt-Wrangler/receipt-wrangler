@@ -23,10 +23,13 @@ const (
 	// value is compared as. SQLite would compare an unrounded value while MySQL
 	// and Postgres round it, so a seventh place is rejected rather than rounded.
 	maxCustomFieldFilterCurrencyPlaces = 6
-	// maxCustomFieldFilterCurrencyExponent bounds a CURRENCY value's exponent.
-	// decimal.NewFromString accepts exponent form, and comparing "1e1000000000"
-	// with anything builds a power of ten that many digits long. It is checked
-	// before any comparison, and is far past what either bound above admits.
+	// maxCustomFieldFilterCurrencyExponent bounds a CURRENCY value's positive
+	// exponent. decimal.NewFromString accepts exponent form, and comparing
+	// "1e1000000000" with anything builds a power of ten that many digits long.
+	// It is checked before any comparison, and is far past what the magnitude
+	// bound admits. The negative side is bounded by the value's own digits
+	// instead (see parseCustomFieldFilterAmount), because NewFromString keeps
+	// trailing zeros: "1." and 33 zeros has exponent -33 and is 1.
 	maxCustomFieldFilterCurrencyExponent = 32
 )
 
@@ -259,10 +262,18 @@ func parseCustomFieldFilterAmount(value interface{}) (decimal.Decimal, *CustomFi
 	}
 
 	// The exponent first: every comparison below rescales to a common exponent.
+	// Zero is zero at any exponent, so it drops its exponent instead.
+	if amount.IsZero() {
+		amount = decimal.Zero
+	}
 	if amount.Exponent() > maxCustomFieldFilterCurrencyExponent {
 		return amount, customFieldValueError("Value is too large")
 	}
-	if amount.Exponent() < -maxCustomFieldFilterCurrencyExponent {
+	// A nonzero coefficient of n digits is no multiple of 10^n, so past
+	// -(places + n) the value has too many places whatever its digits are. Bounded
+	// by the digits rather than a constant, trailing zeros stay amounts, and every
+	// rescale below is bounded by the length of the value as written.
+	if int64(amount.Exponent()) < -int64(maxCustomFieldFilterCurrencyPlaces+amount.NumDigits()) {
 		return amount, customFieldValueError(fmt.Sprintf(
 			"Value must have at most %d decimal places", maxCustomFieldFilterCurrencyPlaces))
 	}
