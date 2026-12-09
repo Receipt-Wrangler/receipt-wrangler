@@ -6,5 +6,8 @@
   [tooltip]="tooltip() ?? ''"
   [disabled]="disabled()"
   [routerLink]="buttonRouterLink()"
+  [ariaLabel]="ariaLabel()"
+  [ariaHasPopup]="ariaHasPopup()"
+  [ariaExpanded]="ariaExpanded()"
   (clicked)="clicked.emit($event)"
 ></app-button>

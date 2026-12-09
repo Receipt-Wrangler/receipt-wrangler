@@ -3,7 +3,7 @@
  * argument `OperationsPipe` switches on, so a field's operations and its label
  * come from the same place.
  */
-export type FilterFieldType = "date" | "text" | "number" | "list" | "users";
+export type FilterFieldType = "date" | "text" | "number" | "list" | "users" | "boolean";
 
 /**
  * One filterable field: the key it occupies on its filter object, the label

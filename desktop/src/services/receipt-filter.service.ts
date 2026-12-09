@@ -5,7 +5,9 @@ import { Store } from "@ngxs/store";
 import { Observable } from "rxjs";
 import { ReceiptTableState } from "src/store/receipt-table.state";
 import { RECEIPT_DATE_FILTER_KEYS } from "../constants/receipt-filter-fields.constant";
+import { canReadCustomFieldCatalog } from "../resolvers/custom-field.resolver";
 import { toDateWireFilter } from "../utils/date-wire-filter";
+import { withPermittedCustomFieldFilters } from "../utils/receipt-custom-field-filter";
 import { PagedData, ReceiptPagedRequestCommand, ReceiptService, ReceiptSummary } from "../open-api";
 
 @Injectable({
@@ -103,9 +105,15 @@ export class ReceiptFilterService {
 
     // Date values go out as the picked calendar day. Done on a copy, here at
     // the request, never in the persisted filter: see toDateWireFilter.
+    // Custom field conditions only go out for a user who may filter by them:
+    // the persisted filter is shared by every account on the browser, and one
+    // condition from a user without app.custom-fields.read 403s the request.
     return {
       ...filterData,
-      filter: toDateWireFilter(filterData.filter, RECEIPT_DATE_FILTER_KEYS),
+      filter: withPermittedCustomFieldFilters(
+        toDateWireFilter(filterData.filter, RECEIPT_DATE_FILTER_KEYS),
+        canReadCustomFieldCatalog(this.store),
+      ),
     };
   }
 }

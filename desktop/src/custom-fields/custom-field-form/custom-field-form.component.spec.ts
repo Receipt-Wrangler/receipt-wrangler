@@ -44,8 +44,8 @@ describe("CustomFieldFormComponent", () => {
         {
           provide: CustomFieldService,
           useValue: {
-            createCustomField: vi.fn().mockReturnValue(of({})),
-            updateCustomField: vi.fn().mockReturnValue(of({}))
+            createCustomField: vi.fn().mockReturnValue(of({ id: 41, name: "Test Field" })),
+            updateCustomField: vi.fn().mockReturnValue(of({ id: 7, name: "Renamed Field" }))
           }
         },
         {
@@ -186,7 +186,7 @@ describe("CustomFieldFormComponent", () => {
     });
   });
 
-  it("should show success message and close dialog when form is submitted successfully", () => {
+  it("should show success message and close dialog with the created field when form is submitted successfully", () => {
     component.ngOnInit();
     component.form.patchValue({
       name: "Test Field",
@@ -197,7 +197,9 @@ describe("CustomFieldFormComponent", () => {
     component.submit();
 
     expect(snackbarService.success).toHaveBeenCalledWith("Custom field created");
-    expect(matDialogRef.close).toHaveBeenCalledWith(true);
+    // The saved field, so a caller that opened the form to create one (the
+    // receipt filter's empty state) knows which field is new.
+    expect(matDialogRef.close).toHaveBeenCalledWith({ id: 41, name: "Test Field" });
   });
 
   it("should close dialog when closeDialog is called", () => {
@@ -271,7 +273,7 @@ describe("CustomFieldFormComponent", () => {
       });
       expect(customFieldService.createCustomField).not.toHaveBeenCalled();
       expect(snackbarService.success).toHaveBeenCalledWith("Custom field updated");
-      expect(matDialogRef.close).toHaveBeenCalledWith(true);
+      expect(matDialogRef.close).toHaveBeenCalledWith({ id: 7, name: "Renamed Field" });
     });
 
     it("should carry real option ids so a rename cannot orphan a stored value", () => {

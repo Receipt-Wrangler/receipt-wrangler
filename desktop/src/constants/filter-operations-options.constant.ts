@@ -20,6 +20,9 @@ export const usersOperationOptions = Object.values(FilterOperation).filter(
   (k) => k === "CONTAINS" && k !== FilterOperation.WithinCurrentMonth && !!k
 );
 
+// A yes/no value can only be matched exactly, so it has a single operation.
+export const booleanOperationOptions: FilterOperation[] = [FilterOperation.Equals];
+
 /**
  * Human-readable label per operation. Shared by the filter dialog's Operation
  * select (via `OperationsPipe`) and the filter chips, so both read a condition

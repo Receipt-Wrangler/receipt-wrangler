@@ -5,20 +5,20 @@
         <div class="w-50">
           @if (type() === 'text' || type() === 'number') {
             <app-input
-              [label]="'Start ' + label()"
+              [label]="'Start ' + rangeOrLabel()"
               [isCurrency]="isCurrency()"
               [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value.0'"
               [additionalErrorMessages]="{
-              'invalidValue': 'Start ' + label() + ' is invalid.'
+              'invalidValue': 'Start ' + rangeOrLabel() + ' is invalid.'
               }"
             ></app-input>
           }
           @if (type() === 'date') {
             <app-datepicker
-              [label]="'Start ' + label()"
+              [label]="'Start ' + rangeOrLabel()"
               [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value.0'"
               [additionalErrorMessages]="{
-              'invalidValue': 'Start ' + label() + ' is invalid.'
+              'invalidValue': 'Start ' + rangeOrLabel() + ' is invalid.'
               }"
             >
             </app-datepicker>
@@ -30,14 +30,14 @@
         <div class="w-50">
           @if (type() === 'text' || type() === 'number') {
             <app-input
-              [label]="'End ' + label()"
+              [label]="'End ' + rangeOrLabel()"
               [isCurrency]="isCurrency()"
               [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value.1'"
             ></app-input>
           }
           @if (type() === 'date') {
             <app-datepicker
-              [label]="'End ' + label()"
+              [label]="'End ' + rangeOrLabel()"
               [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value.1'"
             >
             </app-datepicker>
@@ -61,7 +61,7 @@
         <div class="w-50">
           @if (type() === 'date') {
             <app-datepicker
-              [label]="'Start ' + label()"
+              [label]="'Start ' + rangeOrLabel()"
               [inputFormControl]="startOfMonthFormControl"
             >
             </app-datepicker>
@@ -73,7 +73,7 @@
         <div class="w-50">
           @if (type() === 'date') {
             <app-datepicker
-              [label]="'End ' + label()"
+              [label]="'End ' + rangeOrLabel()"
               [inputFormControl]="endOfTodayFormControl"
             >
             </app-datepicker>
@@ -116,6 +116,16 @@
         [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value'"
       >
       </app-datepicker>
+    }
+    @if (type() === 'boolean') {
+      <app-select
+        class="w-50"
+        [label]="label()"
+        [inputFormControl]="parentForm() | formGet : basePath() + fieldName() + '.value'"
+        [options]="booleanOptions"
+        [optionsDisplayArray]="booleanOptionLabels"
+        [addEmptyOption]="true"
+      ></app-select>
     }
     @if (type() === 'list') {
       <app-autocomlete

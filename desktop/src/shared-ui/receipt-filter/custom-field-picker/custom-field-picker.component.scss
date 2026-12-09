@@ -1,0 +1,72 @@
+@use "../../../variables.scss" as variables;
+
+// A bare overlay has no surface of its own; this is the month stepper's.
+// The class is unique to this component because the dark raised-surface
+// re-scope in theme/_tokens.scss keys on it.
+.custom-field-picker__panel {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$spacing-sm;
+  // Wide enough for the six type tabs: app-filter-bar's segments don't shrink,
+  // and the bar measures ~438px, plus this panel's padding.
+  width: 30rem;
+  max-width: calc(100vw - 2rem);
+  padding: variables.$spacing-md;
+  border-radius: 0.25rem;
+  background: var(--rw-surface-raised);
+  box-shadow:
+    0 3px 1px -2px rgba(0, 0, 0, 0.2),
+    0 2px 2px 0 rgba(0, 0, 0, 0.14),
+    0 1px 5px 0 rgba(0, 0, 0, 0.12);
+}
+
+.custom-field-picker__title {
+  font-size: 1rem;
+}
+
+.custom-field-picker__types {
+  display: block;
+}
+
+.custom-field-picker__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--rw-fg-muted);
+  font-size: 0.8125rem;
+}
+
+.custom-field-picker__list {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.custom-field-picker__item {
+  display: flex;
+  align-items: center;
+  gap: variables.$spacing-sm;
+}
+
+// Grows so the type caption reads as a right-hand column.
+.custom-field-picker__checkbox {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-field-picker__type,
+.custom-field-picker__empty {
+  color: var(--rw-fg-muted);
+  font-size: 0.8125rem;
+}
+
+.custom-field-picker__empty {
+  margin: 0;
+  padding: variables.$spacing-sm 0;
+}
+
+.custom-field-picker__footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--rw-divider);
+  padding-top: variables.$spacing-xs;
+}

@@ -10,7 +10,7 @@ import { Store } from "@ngxs/store";
 import { catchError, EMPTY, filter, map, Subject, switchMap, take, tap } from "rxjs";
 import { ReceiptFilterService } from "src/services/receipt-filter.service";
 import { ConfirmationDialogComponent } from "src/shared-ui/confirmation-dialog/confirmation-dialog.component";
-import { ResetReceiptFilter, SetColumnConfig, SetPage, SetPageSize, SetQuickDateField, SetReceiptFilterData, SetReceiptFilterField, SetSummaryConfigGroupId, } from "src/store/receipt-table.actions";
+import { ResetReceiptFilter, SetColumnConfig, SetPage, SetPageSize, SetQuickDateField, ReceiptFilterFieldName, SetReceiptCustomFieldFilters, SetReceiptFilterData, SetReceiptFilterField, SetSummaryConfigGroupId, } from "src/store/receipt-table.actions";
 import { DEFAULT_RECEIPT_ORDER_BY, DEFAULT_RECEIPT_SORT_DIRECTION, ReceiptTableState, } from "src/store/receipt-table.state";
 import { SystemSettingsState } from "src/store/system-settings.state";
 import { TableColumn } from "src/table/table-column.interface";
@@ -44,11 +44,15 @@ import {
   applyFormCommand,
   customFieldColumnDef,
   mergeCustomFieldColumns,
+  parseCustomFieldColumnDef,
   RECEIPT_COLUMN_DISPLAY_NAMES,
 } from "../../utils/index";
+import { buildCustomFieldFilterArray } from "../../utils/custom-field-filter-form";
+import { FilterChip } from "../../utils/filter-chips";
+import { reconcileCustomFieldFilters } from "../../utils/receipt-custom-field-filter";
 import { FilterMonth, monthFilterEntry, monthFromFilterEntry } from "../../utils/receipt-date-filter";
 import { buildReceiptFilterForm } from "../../utils/receipt-filter";
-import { buildReceiptFilterChips, ReceiptFilterChip } from "../../utils/receipt-filter-chips";
+import { buildReceiptCustomFieldFilterChips, buildReceiptFilterChips } from "../../utils/receipt-filter-chips";
 import { isFilterEntryActive } from "../../utils/receipt-filter-entry";
 import { resolveSummaryConfigGroup, summaryConfigGroups } from "../../utils/receipt-summary";
 import { openQuickScanDialog } from "../quick-scan-dialog/open-quick-scan-dialog";
@@ -284,42 +288,61 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
     return isFilterEntryActive(this.quickDateEntry()) ? "Custom" : "All time";
   });
 
-  public filterChips = computed<ReceiptFilterChip[]>(() => {
+  public customFields = signal<CustomField[]>([]);
+
+  /** Whether `customFields` is the real catalog rather than a permission stub. */
+  public customFieldsAvailable = signal<boolean>(true);
+
+  private storedCustomFieldFilters = this.store.selectSignal(ReceiptTableState.customFieldFilters);
+
+  /**
+   * The custom field conditions that actually apply. For a user who may not
+   * read the catalog the stored ones (another account's, on a shared browser)
+   * are dropped from every request, so they get no chip and no count either.
+   */
+  public customFieldFilters = computed(() =>
+    this.customFieldsAvailable() ? this.storedCustomFieldFilters() : []
+  );
+
+  public filterChips = computed<FilterChip<string>[]>(() => {
     const categories = this.categories();
     const tags = this.tags();
     const groups = this.groups();
     const users = this.users();
+    // Not appDate: a filter value is the day the user PICKED, held as a
+    // local-midnight Date (or its ISO string once persisted), so it is read
+    // on the browser's calendar — the same day toDateWireFilter sends.
+    const formatDate = (value: unknown) => this.datePipe.transform(value as string) ?? "";
+    const formatCurrency = (value: unknown) => this.customCurrencyPipe.transform(value as number);
 
-    return buildReceiptFilterChips(
-      this.receiptFilter(),
-      {
-        categories,
-        tags,
-        // Not groupsWithoutAll: a group filter set on the All Groups view is
-        // persisted, so it can outlive the view that offers the control and
-        // still has to name itself here.
-        groups,
-        users,
-        // Not appDate: a filter value is the day the user PICKED, held as a
-        // local-midnight Date (or its ISO string once persisted), so it is read
-        // on the browser's calendar — the same day toDateWireFilter sends.
-        formatDate: (value) => this.datePipe.transform(value as string) ?? "",
-        formatCurrency: (value) => this.customCurrencyPipe.transform(value as number),
-      }
-    );
+    return [
+      ...buildReceiptFilterChips(
+        this.receiptFilter(),
+        {
+          categories,
+          tags,
+          // Not groupsWithoutAll: a group filter set on the All Groups view is
+          // persisted, so it can outlive the view that offers the control and
+          // still has to name itself here.
+          groups,
+          users,
+          formatDate,
+          formatCurrency,
+        }
+      ),
+      ...buildReceiptCustomFieldFilterChips(this.customFieldFilters(), this.customFields(), {
+        formatDate,
+        formatCurrency,
+      }),
+    ];
   });
 
   private numFiltersAppliedRaw = this.store.selectSignal(ReceiptTableState.numFiltersApplied);
 
   public numFiltersApplied = computed(() => {
-    const num = this.numFiltersAppliedRaw();
+    const num = this.numFiltersAppliedRaw() + this.customFieldFilters().length;
     return num > 0 ? num : undefined;
   });
-
-  public customFields = signal<CustomField[]>([]);
-
-  /** Whether `customFields` is the real catalog rather than a permission stub. */
-  public customFieldsAvailable = signal<boolean>(true);
 
   public categories = signal<Category[]>([]);
 
@@ -448,11 +471,35 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
     // the two must not be confused when reconciling - see reconcileColumnConfig.
     this.customFieldsAvailable.set(canReadCustomFieldCatalog(this.store));
     this.reconcileColumnConfig();
+    this.reconcileCustomFieldFilters();
 
     this.getInitialData();
     // getInitialData stays on its own one-shot subscription because it owns the single
     // setColumns() call; the summary has no such constraint and just rides its stream.
     this.summaryRequested.next();
+  }
+
+  /**
+   * Drops stored custom field conditions the catalog no longer supports, before
+   * the first fetch. A condition on a deleted field matches nothing, so left in
+   * place it silently empties the table under a chip that cannot even name it.
+   *
+   * Only against the real catalog: for a user who may not read it the empty
+   * list means "may not look", and their requests drop the conditions anyway.
+   * Reconciling would delete conditions another account saved on this browser.
+   */
+  private reconcileCustomFieldFilters(): void {
+    if (!this.customFieldsAvailable()) {
+      return;
+    }
+
+    const stored = this.store.selectSnapshot(ReceiptTableState.customFieldFilters);
+    const reconciled = reconcileCustomFieldFilters(stored, this.customFields());
+
+    // Reconciling only ever removes, so an unchanged length is an unchanged list.
+    if (reconciled.length !== stored.length) {
+      this.store.dispatch(new SetReceiptCustomFieldFilters(reconciled));
+    }
   }
 
   /**
@@ -724,18 +771,40 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
       minWidth: "75%",
       maxWidth: "100%",
     });
+    const destroyRef = getDialogDestroyRef(dialogRef);
+    const form = buildReceiptFilterForm(filter, destroyRef);
+
+    // The Custom Fields section, for a user who may read the catalog. The
+    // array goes on this form only: the dashboard widgets build theirs with
+    // the same builder and have no section.
+    if (this.customFieldsAvailable()) {
+      form.addControl(
+        "customFields",
+        buildCustomFieldFilterArray(
+          this.store.selectSnapshot(ReceiptTableState.customFieldFilters),
+          this.customFields(),
+          destroyRef
+        )
+      );
+    }
 
     setDialogInputs(dialogRef, {
       categories: this.categories(),
       tags: this.tags(),
-      parentForm: buildReceiptFilterForm(filter, getDialogDestroyRef(dialogRef)),
+      parentForm: form,
       headerText: "Filter Receipts",
       // The group filter is only meaningful on the "All groups" view; a
       // single-group view is already scoped to one group.
       showGroupFilter: this.group?.isAllGroup ?? false,
+      customFieldCatalog: this.customFieldsAvailable() ? this.customFields() : null,
     });
     const formCommandSubscription = dialogRef.componentInstance.formCommand.subscribe((formCommand) => {
       applyFormCommand(dialogRef.componentInstance.parentForm(), formCommand);
+    });
+    // A field created from the dialog's empty state has to be in the catalog
+    // before Apply, or its chip could not name it.
+    const catalogSubscription = dialogRef.componentInstance.customFieldCatalogChange.subscribe((catalog) => {
+      this.customFields.set(catalog);
     });
 
     dialogRef
@@ -749,6 +818,7 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
           }
 
           formCommandSubscription.unsubscribe();
+          catalogSubscription.unsubscribe();
         })
       )
       .subscribe();
@@ -773,8 +843,21 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
     this.store.dispatch(new SetQuickDateField(field));
   }
 
-  public filterChipCleared(field: keyof ReceiptPagedRequestFilter): void {
-    this.applyFilterField(field, null);
+  public filterChipCleared(key: string): void {
+    const customFieldId = parseCustomFieldColumnDef(key);
+
+    if (customFieldId === undefined) {
+      this.applyFilterField(key as ReceiptFilterFieldName, null);
+      return;
+    }
+
+    this.store.dispatch(
+      new SetReceiptCustomFieldFilters(
+        this.storedCustomFieldFilters().filter((condition) => condition.customFieldId !== customFieldId)
+      )
+    );
+    this.store.dispatch(new SetPage(1));
+    this.getFilteredReceipts();
   }
 
   /**
@@ -783,7 +866,7 @@ export class ReceiptsTableComponent implements OnInit, AfterViewInit {
    * would otherwise land on an empty page.
    */
   private applyFilterField(
-    field: keyof ReceiptPagedRequestFilter,
+    field: ReceiptFilterFieldName,
     entry: { operation: FilterOperation | null; value: unknown } | null
   ): void {
     this.store.dispatch(new SetReceiptFilterField(field, entry));

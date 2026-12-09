@@ -549,10 +549,15 @@ both clients, but mobile gets no new UI.
 
 Receipts can be filtered on their custom field values. The conditions ride on the shared
 `ReceiptPagedRequestFilter` as `customFields: [{customFieldId, operation, value}]`, so one change
-reaches the receipts table, the summary, the export, the pie chart and the reports. **Backend only so
-far**: the desktop and mobile filter UIs are not built. Both clients only carry the regenerated
-client, and the desktop report builder carries a saved template's conditions through untouched, so
-editing a template there does not drop them.
+reaches the receipts table, the summary, the export, the pie chart and the reports. **Backend +
+desktop; the mobile filter UI is not built yet.**
+- **The desktop UI** is a Custom Fields section in the receipts table's Filter Receipts dialog only.
+  Its conditions are chipped and counted on the table like the built-in fields. See
+  `desktop/CLAUDE.md` → "Custom field filters".
+- **Elsewhere on desktop** the conditions are carried, not edited. The dashboard widgets' filter
+  forms have no section, and the report builder carries a saved template's conditions through
+  untouched, so editing a template there does not drop them.
+- **Mobile** only carries the regenerated client.
 
 - **Each type allows its own operations.** TEXT allows CONTAINS and EQUALS. SELECT allows CONTAINS
   over option ids. CURRENCY and DATE allow EQUALS, GREATER_THAN, LESS_THAN and BETWEEN, and DATE also

@@ -101,9 +101,12 @@ export class CustomFieldFormComponent implements OnInit {
     request$
       .pipe(
         take(1),
-        tap(() => {
+        tap((savedField) => {
           this.snackbarService.success(successMessage);
-          this.matDialogRef.close(true);
+          // Closes with the saved field (truthy, so "refresh on close" callers are
+          // unaffected) so a caller that opened the form to create one can use it
+          // without guessing which field is new.
+          this.matDialogRef.close(savedField);
         })
       ).subscribe();
   }

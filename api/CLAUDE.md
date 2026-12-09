@@ -4143,8 +4143,9 @@ which mobile deserializes with no null guard. In `swagger.yml`, `operation` is a
 added; `ReportPeriod.dateField` is the precedent), and `value` has no `type`. Pinned by
 `commands/receipt_custom_field_filter_contract_test.go`.
 
-**Clients** (not built yet): omit an incomplete row rather than sending it, and drop custom-field rows
-entirely for a user without `app.custom-fields.read`. Otherwise a persisted filter 403s the page.
+**Clients** (desktop built, mobile not yet): omit an incomplete row rather than sending it, and drop
+custom-field rows entirely for a user without `app.custom-fields.read`. Otherwise a persisted filter
+403s the page. The desktop does both; see `desktop/CLAUDE.md` → "Custom field filters".
 
 **Known risks.**
 - On Postgres, a stored `currency_value` that is not numeric makes the `CAST` error the whole query.

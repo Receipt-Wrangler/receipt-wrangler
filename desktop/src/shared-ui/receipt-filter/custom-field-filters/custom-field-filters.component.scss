@@ -1,0 +1,72 @@
+@use "../../../variables.scss" as variables;
+
+:host {
+  display: block;
+}
+
+.custom-field-filters__header-buttons {
+  display: flex;
+  align-items: center;
+  gap: variables.$spacing-xs;
+}
+
+.custom-field-filters__row {
+  display: flex;
+  align-items: flex-start;
+  gap: variables.$spacing-xs;
+}
+
+.custom-field-filters__field {
+  flex: 1;
+  min-width: 0;
+}
+
+// Sit level with the field rather than with its subscript row.
+.custom-field-filters__remove {
+  flex: none;
+  margin-top: variables.$spacing-xs;
+}
+
+// The empty-state popover. A bare overlay has no surface of its own; this is
+// the month stepper's. The class is unique to this component because the dark
+// raised-surface re-scope in theme/_tokens.scss keys on it.
+.custom-field-filters__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: variables.$spacing-sm;
+  width: 22rem;
+  max-width: calc(100vw - 2rem);
+  padding: variables.$spacing-md;
+  border-radius: 0.25rem;
+  background: var(--rw-surface-raised);
+  box-shadow:
+    0 3px 1px -2px rgba(0, 0, 0, 0.2),
+    0 2px 2px 0 rgba(0, 0, 0, 0.14),
+    0 1px 5px 0 rgba(0, 0, 0, 0.12);
+}
+
+.custom-field-filters__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: var(--rw-tint-primary);
+  color: var(--rw-on-tint-primary);
+}
+
+.custom-field-filters__empty-copy {
+  margin: 0;
+  color: var(--rw-fg-muted);
+  font-size: 0.875rem;
+}
+
+.custom-field-filters__empty-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: variables.$spacing-sm;
+  width: 100%;
+  margin-top: variables.$spacing-xs;
+}

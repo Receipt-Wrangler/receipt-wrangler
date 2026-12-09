@@ -2,9 +2,22 @@ import {
   RECEIPT_FILTER_FIELDS,
   ReceiptFilterFieldKey,
 } from "../constants/receipt-filter-fields.constant";
+import { CUSTOM_FIELD_FILTER_FIELD_TYPES } from "../constants/custom-field-filter.constant";
+import { FilterField } from "../constants/filter-fields.constant";
 import { RECEIPT_STATUS_OPTIONS } from "../constants/receipt-status-options";
-import { Category, Group, ReceiptPagedRequestFilter, Tag, User } from "../open-api";
+import {
+  Category,
+  CustomField,
+  CustomFieldType,
+  Group,
+  ReceiptCustomFieldFilter,
+  ReceiptPagedRequestFilter,
+  Tag,
+  User,
+} from "../open-api";
+import { calendarDayToLocalDate } from "./app-time-zone";
 import { buildFilterChips, FilterChip } from "./filter-chips";
+import { customFieldColumnDef } from "./receipt-table-columns";
 
 export type ReceiptFilterChip = FilterChip<ReceiptFilterFieldKey>;
 
@@ -81,4 +94,46 @@ function findName(
   rawId: string,
 ): string | undefined {
   return options.find((option) => String(option.id) === rawId)?.name;
+}
+
+/**
+ * One chip per custom field condition, keyed `custom_<id>` (the same key a
+ * custom field's table column uses), through the same label rules as the
+ * built-in fields: `"<Field name> <operation> <value>"`.
+ *
+ * The values are stored in wire form (see `receipt-custom-field-filter.ts`), so
+ * a DATE day is turned back into the local-midnight `Date` of that day before
+ * it is formatted, and SELECT option ids resolve to their option text. A field
+ * or option the catalog no longer has falls back to its id rather than
+ * vanishing, so the condition stays visible and clearable.
+ */
+export function buildReceiptCustomFieldFilterChips(
+  conditions: readonly ReceiptCustomFieldFilter[] | null | undefined,
+  catalog: readonly CustomField[],
+  lookups: Pick<ReceiptFilterChipLookups, "formatDate" | "formatCurrency">,
+): FilterChip<string>[] {
+  const fieldsById = new Map(catalog.map((field) => [field.id, field]));
+  const fields: FilterField<string>[] = [];
+  const filter: Record<string, unknown> = {};
+  const optionsByKey = new Map<string, CustomField["options"]>();
+
+  (conditions ?? []).forEach((condition) => {
+    const key = customFieldColumnDef(condition.customFieldId);
+    const field = fieldsById.get(condition.customFieldId);
+
+    optionsByKey.set(key, field?.options);
+    fields.push({
+      key,
+      label: field?.name ?? `Custom field ${condition.customFieldId}`,
+      type: CUSTOM_FIELD_FILTER_FIELD_TYPES[field?.type ?? CustomFieldType.Text],
+    });
+    filter[key] = { operation: condition.operation, value: condition.value };
+  });
+
+  return buildFilterChips(fields, filter, {
+    formatDate: (value) => lookups.formatDate(calendarDayToLocalDate(value as string)),
+    formatCurrency: lookups.formatCurrency,
+    resolveOptionName: (key, id) =>
+      optionsByKey.get(key)?.find((option) => String(option.id) === String(id))?.value ?? String(id),
+  });
 }
