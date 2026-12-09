@@ -5,6 +5,7 @@ import {
   CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH,
 } from "../constants/custom-field-filter.constant";
 import { CustomField, CustomFieldType, FilterOperation, ReceiptCustomFieldFilter } from "../open-api";
+import { codePointLength } from "../validators/text-validators";
 import { calendarDayToLocalDate } from "./app-time-zone";
 import { buildFieldFormGroup, listenForBetweenOperation, setupAutoOperationSelection } from "./filter-form";
 
@@ -124,10 +125,12 @@ function toLocalDay(value: unknown): Date | null {
   return typeof value === "string" ? calendarDayToLocalDate(value) : null;
 }
 
+// Not codePointMaxLengthValidator: its `maxlength` error has no message in
+// base-input, so the field would turn red with nothing under it.
 function textFilterLengthValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value;
 
-  return typeof value === "string" && value.length > CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH
+  return typeof value === "string" && codePointLength(value) > CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH
     ? { maxLength: `Must be ${CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH} characters or fewer.` }
     : null;
 }

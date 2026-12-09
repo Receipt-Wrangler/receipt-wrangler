@@ -43,7 +43,7 @@ export const CUSTOM_FIELD_FILTER_TYPE_ORDER: readonly CustomFieldType[] = [
 /** The server's cap on conditions per request (`ReceiptPagedRequestFilter.customFields`). */
 export const MAX_CUSTOM_FIELD_FILTERS = 50;
 
-/** The server's cap on a TEXT condition's value, in characters. */
+/** The server's cap on a TEXT condition's value, in code points (`codePointLength`). */
 export const CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH = 255;
 
 /** The values and labels of a yes/no filter's select, index-aligned. */

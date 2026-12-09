@@ -141,7 +141,8 @@ test.describe('Receipts table — custom field filters', () => {
   }
 
   async function receiptNames(page: Page): Promise<string[]> {
-    const names = await page.locator('td a[href^="/receipts/"]').allTextContents();
+    // The receipt name is the only link in a row.
+    const names = await page.getByTestId('receipts-table').getByRole('link').allTextContents();
     return names.map((name) => name.trim()).sort();
   }
 
@@ -167,10 +168,18 @@ test.describe('Receipts table — custom field filters', () => {
   const row = (page: Page, name: string) =>
     page.getByTestId('custom-field-filter-row').filter({ hasText: name });
 
-  async function pickOperation(page: Page, name: string, operation: string) {
-    await row(page, name).getByLabel('Operation').click();
-    await page.getByRole('option', { name: operation, exact: true }).click();
+  /**
+   * Picks [option] from a row's mat-select, then waits for its panel to close:
+   * the closing panel still covers the dialog and can take the next click.
+   */
+  async function pickFromSelect(page: Page, name: string, label: string, option: string) {
+    await row(page, name).getByLabel(label).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+    await expect(page.getByRole('listbox', { name: label, exact: true })).toHaveCount(0);
   }
+
+  const pickOperation = (page: Page, name: string, operation: string) =>
+    pickFromSelect(page, name, 'Operation', operation);
 
   const badge = (page: Page) => page.getByTestId('receipts-filter').locator('.mat-badge-content');
 
@@ -243,8 +252,7 @@ test.describe('Receipts table — custom field filters', () => {
     await row(page, names.date).getByLabel(`${names.date} · Date`).fill('3/15/2024');
     await row(page, names.date).getByLabel(`${names.date} · Date`).press('Tab');
 
-    await row(page, names.boolean).getByLabel(`${names.boolean} · Yes/No`).click();
-    await page.getByRole('option', { name: 'Yes', exact: true }).click();
+    await pickFromSelect(page, names.boolean, `${names.boolean} · Yes/No`, 'Yes');
 
     await expect(dialog.getByTestId('receipt-filter-applied-count')).toHaveText('5 filters applied');
 
@@ -276,8 +284,7 @@ test.describe('Receipts table — custom field filters', () => {
     const dialog = await openFilter(page);
     await addRows(page, [names.boolean]);
 
-    await row(page, names.boolean).getByLabel(`${names.boolean} · Yes/No`).click();
-    await page.getByRole('option', { name: 'No', exact: true }).click();
+    await pickFromSelect(page, names.boolean, `${names.boolean} · Yes/No`, 'No');
 
     const sent = await nextConditions(page, () => dialog.getByTestId('dialog-submit-button').click());
     expect(sent).toEqual([{ customFieldId: ids.boolean, operation: 'EQUALS', value: false }]);

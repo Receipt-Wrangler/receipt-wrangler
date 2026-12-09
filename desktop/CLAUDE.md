@@ -2232,6 +2232,14 @@ four pieces rather than copying a row template:
   - `setupAutoOperationSelection` takes the **filter component's** own, because the form can outlive
     it (a dashboard or report keeps its filter form while the filter UI comes and goes).
 
+  **Both value listeners follow the field's current `value` control**, through the private
+  `valueControlChanges(group)`. `listenForBetweenOperation` replaces that control with
+  `removeControl`/`addControl` on every swap, so a subscription on the control the group was built
+  with went quiet after the first BETWEEN round trip: the auto-selected operation and the
+  operation's `required` rule both stopped reacting. `setupAutoOperationSelection`'s inner stream has
+  no `startWith` on purpose. A swap must not clear the operation that caused it (BETWEEN, or leaving
+  it for `WITHIN_CURRENT_MONTH`). `filter-form.spec.ts` pins both.
+
   `buildReceiptFilterForm` and `buildSystemTaskFilterForm` are thin field lists over these.
 - **`src/utils/filter-chips.ts`** builds the chip labels (`"<Field> <operation> <value>"`,
   `WITHIN_CURRENT_MONTH` stopping at the operation, `BETWEEN` joined with `" – "`). It is pure: the
@@ -2411,6 +2419,10 @@ API contract.
   - The form builder converts a stored day back to the datepicker's local midnight with
     `calendarDayToLocalDate`.
   - An incomplete row is **left out** rather than sent, since it would only come back a 400.
+  - TEXT is capped at 255 **code points** (`codePointLength`, `src/validators/text-validators.ts`),
+    the server's `utf8.RuneCountInString` unit, both in the row's validator and in the normalizer.
+    The row keeps its own validator rather than `codePointMaxLengthValidator`, whose `maxlength` key
+    has no message in `base-input`.
   - `WITHIN_CURRENT_MONTH` goes out with **no `value` key**, and a Yes/No `false` is kept.
 - **A user without `app.custom-fields.read` sees none of it, and loses nothing.** The persisted
   filter is shared by every account on the browser, so another account's conditions can be sitting
@@ -2436,6 +2448,13 @@ API contract.
   the saved `CustomField` rather than `true`. The section refetches the catalog through the shared
   `fetchCustomFieldCatalog` (exported from the resolver) and adds the new field as a row.
   `customFieldCatalogChange` hands the fresh catalog up to the table, so the chip can name the field.
+  If that refresh fails, the field is still added, as the dialog returned it: it is saved either way,
+  and the interceptor has already reported the error.
+- **Manage Custom Fields closes the filter dialog.** A router navigation does not close a
+  `MatDialog` (`closeOnNavigation` only reacts to history popstate), so the picker's link would
+  otherwise leave the dialog open over the Custom Fields page. The picker emits `manage`, the section
+  closes its popover and emits `manageCustomFields`, and `app-receipt-filter` closes with `false`,
+  like Cancel.
 - **E2E:** `e2e/receipt-custom-field-filter.spec.ts` (serial, admin storageState, own group and fields,
   run in `America/Los_Angeles`) asserts every type's wire shape through `waitForRequest`, the table
   narrowing, chip and badge, clearing a chip, a reload keeping the conditions and the DATE day, Yes/No

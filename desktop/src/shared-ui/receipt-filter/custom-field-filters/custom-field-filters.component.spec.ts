@@ -6,7 +6,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { provideRouter } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { provideNgxMask } from "ngx-mask";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { MAX_CUSTOM_FIELD_FILTERS } from "../../../constants/custom-field-filter.constant";
 import { CustomFieldFormComponent } from "../../../custom-fields/custom-field-form/custom-field-form.component";
 import { FormMode } from "../../../enums/form-mode.enum";
@@ -146,6 +146,21 @@ describe("CustomFieldFiltersComponent", () => {
       expect(byTestId(overlay, "custom-field-filters-empty")).toBeNull();
     });
 
+    it("still adds the created field when refreshing the catalog fails", async () => {
+      await create([]);
+      const created = field(9, "Vendor ID", CustomFieldType.Text);
+      matDialog.open.mockReturnValue(mockDialogRef({ afterClosed: of(created) }));
+      customFieldService.getPagedCustomFields.mockReturnValue(throwError(() => new Error("offline")));
+      const emitted: CustomField[][] = [];
+      component.catalogChange.subscribe((catalog) => emitted.push(catalog));
+
+      component.createCustomField();
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([[created]]);
+      expect(formArray.getRawValue().map((row) => row.customFieldId)).toEqual([9]);
+    });
+
     it("adds nothing when the dialog is cancelled", async () => {
       await create([]);
       matDialog.open.mockReturnValue(mockDialogRef({ afterClosed: of(undefined) }));
@@ -172,6 +187,18 @@ describe("CustomFieldFiltersComponent", () => {
 
       expect(byTestId(overlay, "custom-field-picker")).not.toBeNull();
       expect(allByTestId(overlay, "custom-field-picker-option")).toHaveLength(3);
+    });
+
+    it("closes the picker and passes Manage on to its host", async () => {
+      const manage = vi.fn();
+      component.manageCustomFields.subscribe(manage);
+      await openPanel();
+
+      component.manageClicked();
+      await fixture.whenStable();
+
+      expect(manage).toHaveBeenCalledTimes(1);
+      expect(byTestId(overlay, "custom-field-picker")).toBeNull();
     });
 
     it("adds a row per picked field, labelled with its name and type", async () => {

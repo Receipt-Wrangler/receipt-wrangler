@@ -1,6 +1,16 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from "@angular/forms";
 
 /**
+ * A string's length in Unicode code points: the unit the Go backend's
+ * `utf8.RuneCountInString` limits use. `String.length` counts UTF-16 code
+ * units, so an emoji counts twice there and once here.
+ */
+export function codePointLength(text: string): number {
+  // Array.from iterates by code point, so a surrogate pair counts once.
+  return Array.from(text).length;
+}
+
+/**
  * A maximum-length validator that counts **Unicode code points**, not UTF-16
  * code units like `Validators.maxLength`.
  *
@@ -22,9 +32,7 @@ export function codePointMaxLengthValidator(maxLength: number): ValidatorFn {
       return null;
     }
 
-    // Array.from iterates by code point, so a surrogate pair counts once --
-    // the same unit the backend's rune count uses.
-    const actualLength = Array.from(String(raw)).length;
+    const actualLength = codePointLength(String(raw));
     if (actualLength <= maxLength) {
       return null;
     }

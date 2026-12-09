@@ -69,6 +69,7 @@
       icon="settings"
       buttonText="Manage Custom Fields"
       [buttonRouterLink]="['/custom-fields']"
+      (clicked)="manage.emit()"
     ></app-button>
   </div>
 </div>

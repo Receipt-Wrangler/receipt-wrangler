@@ -1,7 +1,7 @@
 import { DestroyRef } from "@angular/core";
 import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { distinctUntilChanged, pairwise, startWith, tap } from "rxjs";
+import { Observable, distinctUntilChanged, filter, map, pairwise, startWith, switchMap, tap } from "rxjs";
 import { FilterField, FilterFieldType } from "../constants/filter-fields.constant";
 import { OperationsPipe } from "../shared-ui/receipt-filter/operations.pipe";
 import { FilterOperation } from "../open-api/index";
@@ -40,23 +40,41 @@ export function buildFieldFormGroup(
     valueControl = formBuilder.control(value);
   }
 
-  valueControl.valueChanges.pipe(
-    takeUntilDestroyed(destroyRef),
-    startWith(value),
-    tap((value) => {
-      if (!!value && value?.length > 0) {
-        operationControl.addValidators(Validators.required);
-      } else {
-        operationControl.removeValidators(Validators.required);
-      }
-
-      operationControl.updateValueAndValidity();
-    })).subscribe();
-
-  return formBuilder.group({
+  const group = formBuilder.group({
     operation: operationControl,
     value: valueControl
   });
+
+  valueControlChanges(group).pipe(
+    switchMap((control) => control.valueChanges.pipe(startWith(control.value))),
+    takeUntilDestroyed(destroyRef),
+  ).subscribe((value) => {
+    if (!!value && value?.length > 0) {
+      operationControl.addValidators(Validators.required);
+    } else {
+      operationControl.removeValidators(Validators.required);
+    }
+
+    operationControl.updateValueAndValidity();
+  });
+
+  return group;
+}
+
+/**
+ * A field group's current `value` control, emitted again each time it is
+ * replaced. `listenForBetweenOperation` swaps the control whenever the operation
+ * enters or leaves BETWEEN, so a subscription on the control the group was built
+ * with goes quiet after the first swap. Adding or removing a control emits on
+ * the group, which is what this listens to.
+ */
+function valueControlChanges(group: FormGroup): Observable<AbstractControl> {
+  return group.valueChanges.pipe(
+    startWith(null),
+    map(() => group.get("value")),
+    filter((control): control is AbstractControl => !!control),
+    distinctUntilChanged(),
+  );
 }
 
 /**
@@ -140,14 +158,19 @@ export function setupAutoOperationSelection(
   const operationsPipe = new OperationsPipe();
 
   fields.forEach(({ key, type }) => {
-    const valueControl = parentForm.get(`${basePath}${key}.value`);
-    const operationControl = parentForm.get(`${basePath}${key}.operation`);
+    const group = parentForm.get(`${basePath}${key}`);
+    const operationControl = group?.get("operation");
 
-    if (!valueControl || !operationControl) {
+    if (!(group instanceof FormGroup) || !group.get("value") || !operationControl) {
       return;
     }
 
-    valueControl.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((value) => {
+    valueControlChanges(group).pipe(
+      // No startWith here: replacing the control must not clear the operation
+      // that caused the swap (BETWEEN, or leaving it for WITHIN_CURRENT_MONTH).
+      switchMap((control) => control.valueChanges),
+      takeUntilDestroyed(destroyRef),
+    ).subscribe((value) => {
       if (hasFieldValue(value, type)) {
         // Set first operation if none is selected
         if (!operationControl.value) {

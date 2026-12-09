@@ -65,6 +65,17 @@ describe("custom-field-filter-form", () => {
       expect(value.valid).toBe(true);
     });
 
+    it("counts TEXT length in code points, so emoji are not counted twice", () => {
+      const row = buildCustomFieldFilterRow(field(1, CustomFieldType.Text), null, destroyRef);
+      const value = row.get("condition.value")!;
+
+      value.setValue("😀".repeat(255));
+      expect(value.valid).toBe(true);
+
+      value.setValue("😀".repeat(256));
+      expect(value.errors?.["maxLength"]).toBe("Must be 255 characters or fewer.");
+    });
+
     it("swaps in a range on BETWEEN for its own row only", () => {
       const first = buildCustomFieldFilterRow(field(1, CustomFieldType.Currency), null, destroyRef);
       const second = buildCustomFieldFilterRow(field(2, CustomFieldType.Currency), null, destroyRef);

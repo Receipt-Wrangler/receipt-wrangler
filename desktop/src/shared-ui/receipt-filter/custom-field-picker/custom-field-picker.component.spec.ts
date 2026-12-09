@@ -152,4 +152,14 @@ describe("CustomFieldPickerComponent", () => {
 
     expect(navigate.mock.calls[0][0].toString()).toBe("/custom-fields");
   });
+
+  it("tells the host Manage was clicked, so it can close what is open over the page", () => {
+    vi.spyOn(TestBed.inject(Router), "navigateByUrl").mockResolvedValue(true);
+    const manage = vi.fn();
+    component.manage.subscribe(manage);
+
+    (query("custom-field-picker-manage")[0].querySelector("button") as HTMLButtonElement).click();
+
+    expect(manage).toHaveBeenCalledTimes(1);
+  });
 });

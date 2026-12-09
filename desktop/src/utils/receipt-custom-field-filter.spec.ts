@@ -69,6 +69,14 @@ describe("receipt-custom-field-filter", () => {
       ).toHaveLength(255);
     });
 
+    // The server counts runes, so an emoji is one character, not two code units.
+    it("measures TEXT length in code points, as the server does", () => {
+      const longest = "😀".repeat(255);
+
+      expect(toCustomFieldFilterCondition(row(CustomFieldType.Text, FilterOperation.Equals, longest))?.value).toBe(longest);
+      expect(toCustomFieldFilterCondition(row(CustomFieldType.Text, FilterOperation.Equals, longest + "😀"))).toBeNull();
+    });
+
     it("sends SELECT as distinct numeric option ids, and omits an empty pick", () => {
       expect(
         toCustomFieldFilterCondition(row(CustomFieldType.Select, FilterOperation.Contains, [2, "3", 2, 0, "x"]))

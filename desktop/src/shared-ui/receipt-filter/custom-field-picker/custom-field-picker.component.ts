@@ -52,6 +52,13 @@ export class CustomFieldPickerComponent {
 
   public readonly clearAll = output<void>();
 
+  /**
+   * "Manage Custom Fields" was clicked. The link navigates by itself; this lets
+   * the host close what is open over the page, which a router navigation does
+   * not do (MatDialog's closeOnNavigation only reacts to history popstate).
+   */
+  public readonly manage = output<void>();
+
   public readonly titleId = "custom-field-picker-title";
 
   public readonly search = new FormControl("", { nonNullable: true });

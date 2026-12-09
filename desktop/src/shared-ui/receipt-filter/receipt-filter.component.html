@@ -24,6 +24,7 @@
         [formArray]="$any(customFieldsArray())"
         [catalog]="customFieldCatalog() ?? []"
         (catalogChange)="customFieldCatalogChange.emit($event)"
+        (manageCustomFields)="cancelButtonClicked()"
       ></app-custom-field-filters>
     } @else {
       <ng-template [ngTemplateOutlet]="standardFields"></ng-template>

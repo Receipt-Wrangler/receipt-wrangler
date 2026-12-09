@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http"
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { FormArray, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogModule, MatDialogRef, } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -13,6 +14,7 @@ import { provideTestStore } from "../../store/test-store";
 import { applyFormCommand } from "../../utils/index";
 import { buildCustomFieldFilterArray, buildCustomFieldFilterRow } from "../../utils/custom-field-filter-form";
 import { buildReceiptFilterForm } from "../../utils/receipt-filter";
+import { CustomFieldFiltersComponent } from "./custom-field-filters/custom-field-filters.component";
 import { OperationsPipe } from "./operations.pipe";
 import { ReceiptFilterComponent } from "./receipt-filter.component";
 import { provideRouter } from "@angular/router";
@@ -217,6 +219,18 @@ describe("ReceiptFilterComponent", () => {
       const localFixture = render(buildReceiptFilterForm({}, TestBed.inject(DestroyRef)), catalog);
 
       expect(localFixture.nativeElement.querySelector("app-custom-field-filters")).toBeNull();
+    });
+
+    // Manage Custom Fields navigates, and a router navigation leaves a dialog open.
+    it("closes the dialog when the section's Manage link is used", () => {
+      const close = vi.spyOn(TestBed.inject(MatDialogRef<ReceiptFilterComponent>), "close");
+      const localFixture = render(buildTableForm(), catalog);
+
+      localFixture.debugElement
+        .query(By.directive(CustomFieldFiltersComponent))
+        .componentInstance.manageCustomFields.emit();
+
+      expect(close).toHaveBeenCalledWith(false);
     });
 
     it("shows beside the built-in rows, under their own heading", () => {

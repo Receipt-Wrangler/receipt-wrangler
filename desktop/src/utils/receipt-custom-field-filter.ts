@@ -12,6 +12,7 @@ import {
   ReceiptPagedRequestFilter,
 } from "../open-api";
 import { OperationsPipe } from "../shared-ui/receipt-filter/operations.pipe";
+import { codePointLength } from "../validators/text-validators";
 import { toCalendarDay } from "./app-time-zone";
 import { isFilterEntryActive } from "./receipt-filter-entry";
 
@@ -161,7 +162,7 @@ function toWireValue(type: CustomFieldType, operation: string, value: unknown): 
     case CustomFieldType.Text:
       return typeof value === "string" &&
         value.trim().length > 0 &&
-        value.length <= CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH
+        codePointLength(value) <= CUSTOM_FIELD_TEXT_FILTER_MAX_LENGTH
         ? value
         : null;
 

@@ -6,7 +6,7 @@ import { FormArray } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { Store } from "@ngxs/store";
-import { EMPTY, switchMap, take, tap } from "rxjs";
+import { EMPTY, catchError, of, switchMap, take, tap } from "rxjs";
 import { ButtonComponent } from "../../../button/button/button.component";
 import {
   CUSTOM_FIELD_FILTER_FIELD_TYPES,
@@ -70,6 +70,9 @@ export class CustomFieldFiltersComponent implements OnInit {
    * field from the empty state — so the host can name the new field's chip.
    */
   public readonly catalogChange = output<CustomField[]>();
+
+  /** The picker's Manage link is navigating away: close whatever holds this section. */
+  public readonly manageCustomFields = output<void>();
 
   /**
    * Follows the bound catalog, but a field created from the empty state lands
@@ -161,6 +164,11 @@ export class CustomFieldFiltersComponent implements OnInit {
     this.panelOpen.set(false);
   }
 
+  public manageClicked(): void {
+    this.closePanel();
+    this.manageCustomFields.emit();
+  }
+
   public fieldToggled({ field, selected }: CustomFieldPickerToggle): void {
     if (selected) {
       this.addRow(field);
@@ -205,6 +213,9 @@ export class CustomFieldFiltersComponent implements OnInit {
           }
 
           return fetchCustomFieldCatalog(this.customFieldService).pipe(
+            // The field is saved either way, so a failed refresh still adds
+            // it, as the dialog returned it. The interceptor reports the error.
+            catchError(() => of([...this.fields().filter((field) => field.id !== savedId), saved as CustomField])),
             tap((catalog) => {
               this.fields.set(catalog);
               this.catalogChange.emit(catalog);
