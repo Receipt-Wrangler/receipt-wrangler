@@ -1812,6 +1812,13 @@ create, so its two date columns fall in different months, and filtering "this mo
 *other* row on `resolvedDate` than on `date`. Nothing but a real column change on the wire produces
 that.
 
+**After a filter change, wait for the row that should stay as well as for the one that should go.**
+A `PagedDataList` refresh empties the list before the new page lands, so `pumpUntilGone` on the
+excluded row can return in that gap, and an immediate `findsOneWidget` on the remaining row then
+fails. Swapping the order does not work either: both rows are on screen before the filter applies,
+so a `pumpUntilFound` alone returns at once. The spec does gone, then found, then asserts the
+excluded row is still absent. Before this, the first case failed every run.
+
 ### Custom field filters
 
 The receipts list can also be filtered on custom field values -- the mobile half of the root

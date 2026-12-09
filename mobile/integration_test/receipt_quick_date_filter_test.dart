@@ -69,8 +69,12 @@ void main() {
 
     await settleTap(tester, _prevMonth());
 
+    // Both waits are needed. Gone proves the refresh started; but a refresh
+    // empties the list before the new page lands, so only the remaining row
+    // turning up proves the response arrived.
     await pumpUntilGone(tester, receiptRow(seed.thisMonth));
-    expect(receiptRow(seed.lastMonth), findsOneWidget,
+    await pumpUntilFound(tester, receiptRow(seed.lastMonth));
+    expect(receiptRow(seed.thisMonth), findsNothing,
         reason: 'a month must reach the server as a BETWEEN it accepts');
     expect(monthStepperLabel(filterMonthLabel(_lastMonth)), findsOneWidget);
     expect(filterBadge('1'), findsOneWidget);
@@ -84,7 +88,8 @@ void main() {
     // the rows swapping is the proof.
     await _pickThisMonth(tester);
     await pumpUntilGone(tester, receiptRow(seed.lastMonth));
-    expect(receiptRow(seed.thisMonth), findsOneWidget,
+    await pumpUntilFound(tester, receiptRow(seed.thisMonth));
+    expect(receiptRow(seed.lastMonth), findsNothing,
         reason: 'on Receipt Date, this month is the row dated this month');
 
     // Back to all time first: switching the field is non-destructive, so a
@@ -97,7 +102,8 @@ void main() {
     await _pickThisMonth(tester);
 
     await pumpUntilGone(tester, receiptRow(seed.thisMonth));
-    expect(receiptRow(seed.lastMonth), findsOneWidget,
+    await pumpUntilFound(tester, receiptRow(seed.lastMonth));
+    expect(receiptRow(seed.thisMonth), findsNothing,
         reason: 'on Resolved Date the same month returns the OTHER row -- '
             'only a real column change can do that');
   });
