@@ -41,22 +41,7 @@ class ReceiptFilterConditionCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Ink(
-            decoration: BoxDecoration(
-              // The fill belongs on the decoration, not only on the Material:
-              // a BoxDecoration paints its boxShadow as a silhouette of the
-              // whole shape, so without a colour here the shadow shows through
-              // the card's interior and greys it out.
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.appColors.cardBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.appColors.cardShadow,
-                  offset: const Offset(0, 1),
-                  blurRadius: 2,
-                ),
-              ],
-            ),
+            decoration: receiptFilterCardDecoration(context),
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,4 +113,28 @@ class ReceiptFilterConditionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The filter screen's near-flat white card: radius 14, a hairline and a 1px
+/// shadow. Shared by the condition cards and the Custom Fields section so the
+/// two read as one family.
+BoxDecoration receiptFilterCardDecoration(BuildContext context) {
+  final theme = Theme.of(context);
+
+  return BoxDecoration(
+    // The fill belongs on the decoration, not only on a Material under it: a
+    // BoxDecoration paints its boxShadow as a silhouette of the whole shape, so
+    // without a colour here the shadow shows through the card's interior and
+    // greys it out.
+    color: theme.colorScheme.surface,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: theme.appColors.cardBorder),
+    boxShadow: [
+      BoxShadow(
+        color: theme.appColors.cardShadow,
+        offset: const Offset(0, 1),
+        blurRadius: 2,
+      ),
+    ],
+  );
 }

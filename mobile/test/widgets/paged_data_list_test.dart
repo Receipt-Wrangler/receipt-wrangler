@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -97,5 +99,68 @@ void main() {
 
     expect(find.text("User 9"), findsOneWidget);
     expect(find.text("User 1"), findsNothing);
+  });
+  group("onTotalCountChanged", () {
+    /// Each fetch takes the next completer, so a test decides when, and in
+    /// which order, responses land.
+    Future<({List<Completer<Response<api.PagedData>>> pending, VoidCallback refresh, List<int> totals})>
+        pumpGated(WidgetTester tester) async {
+      final pending = <Completer<Response<api.PagedData>>>[];
+      final totals = <int>[];
+      VoidCallback? refresh;
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(children: [
+            PagedDataList(
+              onRefreshCallbackSet: (callback) => refresh = callback,
+              onTotalCountChanged: totals.add,
+              noItemsFoundText: "No receipts found",
+              listItemBuilder: (context, item, index) => Text((item
+                      .anyOf.values.values
+                      .whereType<api.UserView>()
+                      .first)
+                  .displayName),
+              getPagedDataFuture: (_) {
+                final completer = Completer<Response<api.PagedData>>();
+                pending.add(completer);
+                return completer.future;
+              },
+            ),
+          ]),
+        ),
+      ));
+      await tester.pump();
+
+      return (pending: pending, refresh: refresh!, totals: totals);
+    }
+
+    testWidgets("reports the total each response carries", (tester) async {
+      final list = await pumpGated(tester);
+
+      list.pending.single.complete(respond(page(const [1, 2], 2)));
+      await tester.pumpAndSettle();
+
+      expect(list.totals, [2]);
+    });
+
+    testWidgets("a response a refresh overtook reports nothing", (tester) async {
+      // The receipts list prints "N receipts match" from this: the old
+      // filter's total must not overwrite the new one when it lands late.
+      final list = await pumpGated(tester);
+      final stale = list.pending.single;
+
+      list.refresh();
+      await tester.pump();
+      list.pending.last.complete(respond(page(const [9], 1)));
+      await tester.pumpAndSettle();
+
+      stale.complete(respond(page(const [1, 2, 3], 3)));
+      await tester.pumpAndSettle();
+
+      expect(list.totals, [1]);
+      expect(find.text("User 9"), findsOneWidget);
+      expect(find.text("User 1"), findsNothing);
+    });
   });
 }

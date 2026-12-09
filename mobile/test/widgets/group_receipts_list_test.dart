@@ -10,19 +10,12 @@ import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
 import 'package:receipt_wrangler_mobile/client/client.dart';
 import 'package:receipt_wrangler_mobile/groups/widgets/group_receipts_list.dart';
-import 'package:receipt_wrangler_mobile/models/category_model.dart';
-import 'package:receipt_wrangler_mobile/models/context_model.dart';
-import 'package:receipt_wrangler_mobile/models/group_model.dart';
-import 'package:receipt_wrangler_mobile/models/loading_model.dart';
-import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
-import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
-import 'package:receipt_wrangler_mobile/models/system_settings_model.dart';
-import 'package:receipt_wrangler_mobile/models/tag_model.dart';
-import 'package:receipt_wrangler_mobile/models/user_model.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/paged_data_list.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_date_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
+import '../helpers/custom_field_filter_test_helpers.dart';
 import '../helpers/receipt_filter_widget_helpers.dart';
 import '../helpers/receipt_form_test_helpers.dart';
 import '../helpers/receipt_summary_test_helpers.dart';
@@ -31,6 +24,8 @@ import '../helpers/widget_test_helpers.dart';
 class _MockOpenapi extends Mock implements api.Openapi {}
 
 class _MockReceiptApi extends Mock implements api.ReceiptApi {}
+
+class _MockCustomFieldApi extends Mock implements api.CustomFieldApi {}
 
 /// The list is the only thing that knows how to refetch, and it learns that the
 /// filter changed from a ReceiptListModel notification. These cases pin that
@@ -44,6 +39,7 @@ void main() {
           ..pageSize = 10)
         .build());
     registerFallbackValue(api.ReceiptSummaryCommandBuilder().build());
+    registerFallbackValue(anyPagedRequestCommand());
   });
 
   const nameCondition = ReceiptFilterCondition(
@@ -51,6 +47,20 @@ void main() {
 
   late _MockOpenapi mockClient;
   late _MockReceiptApi mockReceiptApi;
+  late _MockCustomFieldApi mockCustomFieldApi;
+
+  /// What the custom field catalog endpoint returns.
+  late List<api.CustomField> catalogResponse;
+
+  /// Holds catalog responses until completed. A real lookup is a network round
+  /// trip, so the list's first page has rendered by the time it lands; a mock
+  /// answering within the same frame would refresh the list mid-first-fetch,
+  /// a race the pagination package does not recover from and the app never
+  /// reaches.
+  Completer<void>? catalogGate;
+
+  /// The `totalCount` every list page reports.
+  late int listTotal;
   late List<api.ReceiptPagedRequestCommand> requests;
   late List<({int groupId, api.ReceiptSummaryCommand command})> summaryRequests;
   late api.ReceiptSummary summaryResponse;
@@ -70,6 +80,10 @@ void main() {
     // so swapping in a fresh mock per test is enough isolation.
     mockClient = _MockOpenapi();
     mockReceiptApi = _MockReceiptApi();
+    mockCustomFieldApi = _MockCustomFieldApi();
+    catalogResponse = [];
+    catalogGate = null;
+    listTotal = 0;
     requests = [];
     summaryRequests = [];
     summaryResponse = buildReceiptSummary(
@@ -109,6 +123,16 @@ void main() {
     });
 
     when(() => mockClient.getReceiptApi()).thenReturn(mockReceiptApi);
+    when(() => mockClient.getCustomFieldApi()).thenReturn(mockCustomFieldApi);
+    when(() => mockCustomFieldApi.getPagedCustomFields(
+          pagedRequestCommand: any(named: "pagedRequestCommand"),
+        )).thenAnswer((_) async {
+      final gate = catalogGate;
+      if (gate != null) {
+        await gate.future;
+      }
+      return customFieldCatalogResponse(catalogResponse);
+    });
     when(() => mockReceiptApi.getReceiptsForGroup(
           groupId: any(named: "groupId"),
           receiptPagedRequestCommand:
@@ -121,7 +145,7 @@ void main() {
         requestOptions: RequestOptions(path: "/"),
         data: (api.PagedDataBuilder()
               ..data = ListBuilder<api.PagedDataDataInner>()
-              ..totalCount = 0)
+              ..totalCount = listTotal)
             .build(),
       );
     });
@@ -146,21 +170,7 @@ void main() {
     harness ??= buildReceiptFilterHarness();
 
     await tester.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider<ReceiptListModel>.value(
-            value: harness.receiptListModel),
-        ChangeNotifierProvider<GroupModel>.value(value: harness.groupModel),
-        ChangeNotifierProvider<CategoryModel>.value(
-            value: harness.categoryModel),
-        ChangeNotifierProvider<TagModel>.value(value: harness.tagModel),
-        ChangeNotifierProvider<UserModel>.value(value: harness.userModel),
-        ChangeNotifierProvider<ContextModel>(create: (_) => ContextModel()),
-        ChangeNotifierProvider<LoadingModel>(create: (_) => LoadingModel()),
-        ChangeNotifierProvider<PermissionsModel>(
-            create: (_) => PermissionsModel()),
-        ChangeNotifierProvider<SystemSettingsModel>(
-            create: (_) => SystemSettingsModel()),
-      ],
+      providers: receiptFilterProviders(harness),
       child: MaterialApp.router(routerConfig: router),
     ));
     await tester.pumpAndSettle();
@@ -273,7 +283,7 @@ void main() {
 
     // A filter holding the previous group's category, tag and user ids matches
     // nothing here, and would leave the badge counting invisible conditions.
-    expect(harness.receiptListModel.hasActiveFilter, isFalse);
+    expect(harness.hasActiveFilter, isFalse);
     expect(requests, isNotEmpty);
     expect(filterOf(requests.last), isEmpty);
   });
@@ -295,7 +305,7 @@ void main() {
         harness: harness,
         router: routerFor("/groups/${ReceiptFilterHarness.officeId}/receipts"));
 
-    expect(harness.receiptListModel.hasActiveFilter, isFalse);
+    expect(harness.hasActiveFilter, isFalse);
     expect(requests, hasLength(1),
         reason: "the clear must land before the first fetch, not cause a "
             "second one");
@@ -315,7 +325,7 @@ void main() {
         router:
             routerFor("/groups/${ReceiptFilterHarness.householdId}/receipts"));
 
-    expect(harness.receiptListModel.hasActiveFilter, isTrue);
+    expect(harness.hasActiveFilter, isTrue);
     expect(filterOf(requests.single),
         {"name": {"operation": "CONTAINS", "value": "Costco"}});
   });
@@ -889,6 +899,189 @@ void main() {
       expect(harness.receiptListModel.filter, isEmpty);
       expect(harness.receiptListModel.quickDateField, "date");
       expect(find.text("On Receipt Date"), findsOneWidget);
+    });
+  });
+  group("the active filter chips", () {
+    const reimbursableNo = CustomFieldFilterCondition(
+      customFieldId: 5,
+      type: api.CustomFieldType.BOOLEAN,
+      operation: api.FilterOperation.EQUALS,
+      value: false,
+    );
+    const household = "${ReceiptFilterHarness.householdId}";
+    const bar = ValueKey("receipt-active-filter-bar");
+
+    String route() => "/groups/$household/receipts";
+
+    /// A harness with [builtIn] and [custom] applied before the list mounts.
+    ReceiptFilterHarness harnessWith({
+      bool canFilterCustomFields = true,
+      List<api.CustomField> catalog = const [],
+      Map<String, ReceiptFilterCondition> builtIn = const {
+        "name": nameCondition
+      },
+      Map<int, CustomFieldFilterCondition> custom = const {5: reimbursableNo},
+    }) {
+      final harness = buildReceiptFilterHarness(
+          canFilterCustomFields: canFilterCustomFields, customFields: catalog);
+      harness.receiptListModel
+          .setFilter(builtIn, false, groupId: household, customFields: custom);
+      return harness;
+    }
+
+    List<dynamic>? sentCustomFields(api.ReceiptPagedRequestCommand command) =>
+        filterOf(command)["customFields"] as List?;
+
+    testWidgets("none without a filter", (tester) async {
+      await pumpList(tester, router: routerFor(route()));
+
+      expect(find.byKey(bar), findsNothing);
+    });
+
+    testWidgets("a chip per condition, custom ones included", (tester) async {
+      await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+
+      expect(find.text("Name contains Costco"), findsOneWidget);
+      expect(find.text("Reimbursable equals No"), findsOneWidget);
+      expect(sentCustomFields(requests.single), hasLength(1));
+    });
+
+    testWidgets("removing a custom chip refetches once, without it",
+        (tester) async {
+      final harness = await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+      requests.clear();
+
+      await tester.tap(find.byTooltip("Remove Reimbursable equals No"));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(sentCustomFields(requests.single), isNull);
+      expect(filterOf(requests.single).keys, contains("name"));
+      expect(harness.receiptListModel.customFieldFilter, isEmpty);
+    });
+
+    testWidgets("removing a built-in chip keeps the custom conditions",
+        (tester) async {
+      await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+      requests.clear();
+
+      await tester.tap(find.byTooltip("Remove Name contains Costco"));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(filterOf(requests.single).containsKey("name"), isFalse);
+      expect(sentCustomFields(requests.single), hasLength(1));
+    });
+
+    testWidgets("Clear filters refetches once, with nothing", (tester) async {
+      final harness = harnessWith(catalog: [reimbursableField]);
+      harness.receiptListModel
+          .setQuickDateField("resolvedDate", false, groupId: household);
+      await pumpList(tester, router: routerFor(route()), harness: harness);
+      requests.clear();
+
+      await tester.tap(find.byKey(const ValueKey("receipt-filter-clear-all")));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(filterOf(requests.single), isEmpty);
+      expect(find.byKey(bar), findsNothing);
+      expect(harness.receiptListModel.quickDateField, "resolvedDate",
+          reason: "clearing the conditions is not a group change");
+    });
+
+    testWidgets("without the permission: no chip, nothing sent, no catalog",
+        (tester) async {
+      // The API 403s any request carrying a custom field condition from this
+      // user, so a condition left over from a role change must stay out.
+      await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(canFilterCustomFields: false));
+
+      expect(find.text("Name contains Costco"), findsOneWidget);
+      expect(find.textContaining("Reimbursable"), findsNothing);
+      expect(find.textContaining("Custom field"), findsNothing);
+      expect(sentCustomFields(requests.single), isNull);
+      verifyNever(() => mockCustomFieldApi.getPagedCustomFields(
+          pagedRequestCommand: any(named: "pagedRequestCommand")));
+    });
+
+    testWidgets("the match count is the server's total", (tester) async {
+      listTotal = 3;
+      await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+
+      expect(find.text("3 receipts match"), findsOneWidget);
+    });
+
+    testWidgets("the bar appearing keeps the paged list's State",
+        (tester) async {
+      final harness = await pumpList(tester, router: routerFor(route()));
+      final before = tester.state(find.byType(PagedDataList));
+
+      harness.receiptListModel
+          .setFilter({"name": nameCondition}, true, groupId: household);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(bar), findsOneWidget);
+      expect(identical(tester.state(find.byType(PagedDataList)), before),
+          isTrue);
+    });
+
+    group("a field the catalog does not hold yet", () {
+      /// Mounts the list with the catalog lookup held, then lets it land.
+      Future<ReceiptFilterHarness> pumpThenLoadCatalog(
+          WidgetTester tester) async {
+        catalogGate = Completer<void>();
+        final harness = await pumpList(tester,
+            router: routerFor(route()), harness: harnessWith());
+        expect(find.text("Custom field 5 equals No"), findsOneWidget,
+            reason: "named by id until the catalog says otherwise");
+
+        catalogGate!.complete();
+        await tester.pumpAndSettle();
+        return harness;
+      }
+
+      testWidgets("is looked up, and named once it is", (tester) async {
+        catalogResponse = [reimbursableField];
+        await pumpThenLoadCatalog(tester);
+
+        expect(find.text("Reimbursable equals No"), findsOneWidget);
+        expect(requests, hasLength(1),
+            reason: "a field that still exists changes nothing on the wire");
+      });
+
+      testWidgets("is dropped, with one refetch, when it was deleted",
+          (tester) async {
+        catalogResponse = [projectCodeField];
+        final harness = await pumpThenLoadCatalog(tester);
+
+        expect(harness.receiptListModel.customFieldFilter, isEmpty);
+        expect(requests, hasLength(2));
+        expect(sentCustomFields(requests.last), isNull);
+        expect(find.textContaining("Custom field"), findsNothing);
+      });
+
+      testWidgets("is kept when the lookup fails", (tester) async {
+        when(() => mockCustomFieldApi.getPagedCustomFields(
+                  pagedRequestCommand: any(named: "pagedRequestCommand"),
+                ))
+            .thenThrow(DioException(requestOptions: RequestOptions(path: "/")));
+        final harness = await pumpList(tester,
+            router: routerFor(route()), harness: harnessWith());
+
+        expect(harness.receiptListModel.customFieldFilter, hasLength(1));
+        expect(find.text("Custom field 5 equals No"), findsOneWidget);
+        expect(requests, hasLength(1));
+      });
     });
   });
 }

@@ -818,4 +818,41 @@ void main() {
       );
     });
   });
+  group("the custom field filter tokens", () {
+    // accentLink is small text -- the row summaries, "Add Custom Field",
+    // "Clear filters" -- on the filter screen's canvas and on its cards, and
+    // onAccentWash is the count pill's 12px label on its wash: normal text, so
+    // 4.5:1 on every surface either sits on.
+    for (final (name, theme, colors) in [
+      ("light", buildAppTheme(), AppColors.light),
+      ("dark", buildAppDarkTheme(), AppColors.dark),
+    ]) {
+      test("$name: links and the count pill clear 4.5:1", () {
+        final scheme = theme.colorScheme;
+        expectAtLeast("$name accentLink on the canvas", colors.accentLink,
+            scheme.surfaceDim, 4.5);
+        expectAtLeast("$name accentLink on a card", colors.accentLink,
+            scheme.surface, 4.5);
+        expectAtLeast("$name onAccentWash on accentWash", colors.onAccentWash,
+            colors.accentWash, 4.5);
+      });
+    }
+
+    test("light values are the design's", () {
+      expect(AppColors.light.accentLink, const Color(0xFF0072B4));
+      expect(AppColors.light.accentWash, const Color(0xFFE0F3FF));
+      expect(AppColors.light.onAccentWash, const Color(0xFF006199));
+    });
+
+    test("lerp and copyWith carry them", () {
+      final atDark = AppColors.light.lerp(AppColors.dark, 1.0);
+      expect(atDark.accentLink, AppColors.dark.accentLink);
+      expect(atDark.accentWash, AppColors.dark.accentWash);
+      expect(atDark.onAccentWash, AppColors.dark.onAccentWash);
+
+      final copied = AppColors.light.copyWith(accentLink: Colors.red);
+      expect(copied.accentLink, Colors.red);
+      expect(copied.onAccentWash, AppColors.light.onAccentWash);
+    });
+  });
 }

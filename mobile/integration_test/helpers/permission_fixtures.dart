@@ -311,6 +311,10 @@ typedef LabelRef = ({int id, String name});
 /// because the filter specs need receipts that differ along the axes being
 /// filtered on -- a fixed date and a fixed status cannot exercise a date range
 /// or a status filter.
+///
+/// [customFields] are `UpsertCustomFieldValueCommand` bodies without a
+/// `receiptId` (the receipt does not exist yet), e.g.
+/// `{'customFieldId': 3, 'currencyValue': '42.50'}`.
 Future<int> createReceipt({
   required int groupId,
   required int paidByUserId,
@@ -321,6 +325,7 @@ Future<int> createReceipt({
   String status = 'OPEN',
   List<LabelRef> categories = const [],
   List<LabelRef> tags = const [],
+  List<Map<String, Object>> customFields = const [],
 }) async {
   final res = await http
       .post(
@@ -339,6 +344,7 @@ Future<int> createReceipt({
             ],
           if (tags.isNotEmpty)
             'tags': [for (final t in tags) {'id': t.id, 'name': t.name}],
+          if (customFields.isNotEmpty) 'customFields': customFields,
         }),
       )
       .timeout(const Duration(seconds: 10));
@@ -868,8 +874,10 @@ Future<PermFixture> provisionPermUser({
 
 /// Provisions a user whose APP role is "Legacy User" **minus** [permission],
 /// registering teardown for both the user and the custom role. Use for negative
-/// app-permission specs (e.g. `app.receipts.search`). The user belongs to no
-/// fixture group — the custom app role is the only thing under test.
+/// app-permission specs (e.g. `app.receipts.search`). By default the user
+/// belongs to no fixture group — the custom app role is the only thing under
+/// test. Pass [groupRoleName] (e.g. "Legacy Editor") when the scenario needs a
+/// group to browse, as the custom-field filter's permission case does.
 ///
 /// The custom role is the Legacy User permission set with exactly [permission]
 /// removed, so the only behavioral difference from a Legacy User is that single
@@ -877,7 +885,10 @@ Future<PermFixture> provisionPermUser({
 /// role-delete teardown is registered **before** [provisionPermUser] — with
 /// LIFO teardown that makes it run **after** the user delete, when the role is
 /// unassigned and deletable.
-Future<PermFixture> provisionUserWithoutAppPermission(String permission) async {
+Future<PermFixture> provisionUserWithoutAppPermission(
+  String permission, {
+  String? groupRoleName,
+}) async {
   final jwt = await apiLogin(); // admin
   final perms = (await rolePermissionsByName('Legacy User', 'APP', jwt: jwt))
       .where((p) => p != permission)
@@ -890,7 +901,7 @@ Future<PermFixture> provisionUserWithoutAppPermission(String permission) async {
   );
   addTearDown(() async => deleteRole(roleId, scope: 'APP', jwt: await apiLogin()));
 
-  return provisionPermUser(appRoleId: roleId);
+  return provisionPermUser(appRoleId: roleId, roleName: groupRoleName);
 }
 
 /// Provisions a user whose APP role is "Legacy User" **plus** [extraAppPermissions]

@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
+import 'package:receipt_wrangler_mobile/constants/custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
+import 'package:receipt_wrangler_mobile/models/custom_field_model.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
+import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
 import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/add_receipt_filter_sheet.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_filter_editor.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_filter_section.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_picker_sheet.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/no_custom_fields_sheet.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/receipt_filter_condition_card.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/receipt_filter_condition_editor.dart';
+import 'package:receipt_wrangler_mobile/shared/functions/permissions.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/bottom_submit_button.dart';
+import 'package:receipt_wrangler_mobile/shared/widgets/dashed_border.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/screen_wrapper.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter_options.dart';
 
@@ -47,6 +58,66 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
   /// half-applying, and the list never refetches mid-edit.
   late Map<String, ReceiptFilterCondition> _draft =
       Map.of(_receiptListModel.filter);
+
+  late final CustomFieldModel _customFieldModel =
+      Provider.of<CustomFieldModel>(context, listen: false);
+
+  /// Whether this user may filter on custom fields at all. Without
+  /// `app.custom-fields.read` the section is not shown and the custom draft is
+  /// never committed: the API would 403 the list.
+  late final bool _canFilterCustomFields = canFilterReceiptsByCustomFields(
+      Provider.of<PermissionsModel>(context, listen: false));
+
+  /// The custom field conditions being edited, in the order they were added.
+  /// Unlike the applied ones this may hold incomplete conditions -- a field just
+  /// picked and not yet given a value -- which [_apply] drops.
+  late Map<int, CustomFieldFilterCondition> _customDraft =
+      Map.of(_receiptListModel.customFieldFilter);
+
+  late CustomFieldCatalogStatus _catalogStatus =
+      _customFieldModel.customFields.isEmpty
+          ? CustomFieldCatalogStatus.loading
+          : CustomFieldCatalogStatus.ready;
+
+  List<api.CustomField> get _catalog => _customFieldModel.customFields;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_canFilterCustomFields) {
+      _loadCatalog();
+    }
+  }
+
+  /// Fetches the catalog afresh on every open, so a field created or deleted on
+  /// desktop since is reflected here.
+  ///
+  /// After a SUCCESSFUL load, conditions on fields that are gone (or changed
+  /// type) are dropped -- from the draft, and from the applied filter, where
+  /// they would otherwise match nothing and silently empty the list. A failed
+  /// load leaves both alone: it reads as an empty catalog, which would drop
+  /// every condition.
+  Future<void> _loadCatalog() async {
+    if (mounted && _catalogStatus == CustomFieldCatalogStatus.failed) {
+      setState(() => _catalogStatus = CustomFieldCatalogStatus.loading);
+    }
+
+    await _customFieldModel.loadCustomFields();
+    if (!mounted) {
+      return;
+    }
+
+    if (_customFieldModel.loadFailed) {
+      setState(() => _catalogStatus = CustomFieldCatalogStatus.failed);
+      return;
+    }
+
+    _receiptListModel.pruneCustomFieldFilter(_catalog);
+    setState(() {
+      _catalogStatus = CustomFieldCatalogStatus.ready;
+      _customDraft = reconcileCustomFieldFilters(_customDraft, _catalog);
+    });
+  }
 
   /// The fields with a condition, in [receiptFilterFields] order rather than
   /// the order they happen to have been added in, so the screen looks the same
@@ -101,12 +172,91 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
     setState(() => _draft.remove(field.key));
   }
 
-  void _reset() {
-    setState(() => _draft = {});
+  /// The catalog fields the draft does not filter on yet.
+  List<api.CustomField> get _unusedCustomFields =>
+      _catalog.where((field) => !_customDraft.containsKey(field.id)).toList();
+
+  /// Picks one or more fields to filter on. A single pick goes straight to its
+  /// editor; several are added as "Not set" rows to fill in one by one, since
+  /// opening a run of editors back to back reads as the app taking over.
+  Future<void> _addCustomFields() async {
+    final ids = await showCustomFieldPickerSheet(
+      context,
+      fields: _unusedCustomFields,
+      remaining: maxCustomFieldFilters - _customDraft.length,
+    );
+
+    if (ids == null || ids.isEmpty || !mounted) {
+      return;
+    }
+
+    final fields = {for (final field in _catalog) field.id: field};
+    setState(() {
+      for (final id in ids) {
+        final field = fields[id];
+        if (field != null) {
+          _customDraft[id] = newCustomFieldFilterCondition(field);
+        }
+      }
+    });
+
+    if (ids.length == 1) {
+      await _editCustomField(ids.single);
+    }
   }
 
+  Future<void> _editCustomField(int customFieldId) async {
+    final condition = _customDraft[customFieldId];
+    final field = _catalog.where((field) => field.id == customFieldId);
+    // A field the catalog does not list cannot be edited -- there is no type
+    // or option list to edit it against. Its row can still be removed.
+    if (condition == null || field.isEmpty) {
+      return;
+    }
+
+    final result = await showCustomFieldFilterEditor(
+      context,
+      field: field.first,
+      existing: condition,
+    );
+
+    // A dismissed editor leaves the row exactly as it was.
+    if (result == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      if (result.removed) {
+        _customDraft.remove(customFieldId);
+      } else if (result.condition != null) {
+        _customDraft[customFieldId] = result.condition!;
+      }
+    });
+  }
+
+  void _removeCustomField(int customFieldId) {
+    setState(() => _customDraft.remove(customFieldId));
+  }
+
+  bool get _hasDraft => _draft.isNotEmpty || _customDraft.isNotEmpty;
+
+  void _reset() {
+    setState(() {
+      _draft = {};
+      _customDraft = {};
+    });
+  }
+
+  /// Commits both drafts in one write, so the list refetches once. Incomplete
+  /// custom conditions are dropped by the model. Without the permission the
+  /// custom conditions are left exactly as they were: never shown, never sent.
   void _apply() {
-    _receiptListModel.setFilter(_draft, true, groupId: widget.groupId);
+    _receiptListModel.setFilter(
+      _draft,
+      true,
+      groupId: widget.groupId,
+      customFields: _canFilterCustomFields ? _customDraft : null,
+    );
     Navigator.of(context).pop();
   }
 
@@ -132,7 +282,7 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
             key: const ValueKey("receipt-filter-reset"),
             icon: const Icon(Icons.restart_alt),
             tooltip: "Reset filter",
-            onPressed: _draft.isEmpty ? null : _reset,
+            onPressed: _hasDraft ? _reset : null,
           ),
         ],
       ),
@@ -148,7 +298,7 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (activeFields.isEmpty)
+            if (activeFields.isEmpty && _customDraft.isEmpty)
               Padding(
                 key: const ValueKey("receipt-filter-empty"),
                 padding:
@@ -158,7 +308,7 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
               )
-            else ...[
+            else if (activeFields.isNotEmpty) ...[
               Padding(
                 key: const ValueKey("receipt-filter-count"),
                 padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
@@ -187,6 +337,22 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
               key: const ValueKey("receipt-filter-add"),
               onPressed: _addCondition,
             ),
+            if (_canFilterCustomFields) ...[
+              const SizedBox(height: 28),
+              CustomFieldFilterSection(
+                status: _catalogStatus,
+                catalog: _catalog,
+                conditions: _customDraft,
+                onAdd: _unusedCustomFields.isEmpty ||
+                        _customDraft.length >= maxCustomFieldFilters
+                    ? null
+                    : _addCustomFields,
+                onEdit: _editCustomField,
+                onRemove: _removeCustomField,
+                onRetry: _loadCatalog,
+                onShowNoFields: () => showNoCustomFieldsSheet(context),
+              ),
+            ],
             const SizedBox(height: 16),
           ],
         ),
@@ -196,9 +362,6 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
 }
 
 /// The design's dashed "+ Add filter" placeholder.
-///
-/// Flutter has no dashed border, so the outline is painted: a rounded rect
-/// walked with a [PathMetric] and stroked in alternating on/off runs.
 class _AddFilterButton extends StatelessWidget {
   const _AddFilterButton({super.key, required this.onPressed});
 
@@ -220,7 +383,7 @@ class _AddFilterButton extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
-            painter: _DashedBorderPainter(
+            painter: DashedBorderPainter(
               color: colorScheme.outline,
               radius: 14,
               strokeWidth: 1.5,
@@ -249,53 +412,4 @@ class _AddFilterButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter({
-    required this.color,
-    required this.radius,
-    required this.strokeWidth,
-    required this.dash,
-    required this.gap,
-  });
-
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final inset = strokeWidth / 2;
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(inset, inset, size.width - strokeWidth,
-            size.height - strokeWidth),
-        Radius.circular(radius),
-      ));
-
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = (distance + dash).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance = end + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.radius != radius ||
-      oldDelegate.strokeWidth != strokeWidth ||
-      oldDelegate.dash != dash ||
-      oldDelegate.gap != gap;
 }

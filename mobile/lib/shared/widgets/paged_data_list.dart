@@ -10,6 +10,7 @@ class PagedDataList extends StatefulWidget {
     required this.listItemBuilder,
     required this.noItemsFoundText,
     this.onRefreshCallbackSet,
+    this.onTotalCountChanged,
   });
 
   final Future<Response<api.PagedData>> Function(int) getPagedDataFuture;
@@ -21,6 +22,11 @@ class PagedDataList extends StatefulWidget {
 
   final void Function(VoidCallback)? onRefreshCallbackSet;
 
+  /// Called with the server's `totalCount` for the current query, each time a
+  /// page of it arrives. A response to a query that has since been refreshed
+  /// away is never reported.
+  final void Function(int totalCount)? onTotalCountChanged;
+
   @override
   _PagedDataListState createState() {
     return _PagedDataListState();
@@ -30,6 +36,12 @@ class PagedDataList extends StatefulWidget {
 class _PagedDataListState extends State<PagedDataList> {
   late final PagingController<int, api.PagedDataDataInner> _pagingController;
   int? _totalCount;
+
+  /// Bumped by every refresh, so a page requested before it can tell, when it
+  /// lands, that it answers a query that is no longer showing. The controller
+  /// already drops such a page's items; this keeps its total out of
+  /// [_totalCount] and away from [PagedDataList.onTotalCountChanged] as well.
+  int _generation = 0;
 
   @override
   void initState() {
@@ -43,9 +55,14 @@ class _PagedDataListState extends State<PagedDataList> {
         return state.nextIntPageKey;
       },
       fetchPage: (pageKey) async {
+        final generation = _generation;
         final response = await widget.getPagedDataFuture(pageKey);
+        if (generation != _generation || !mounted) {
+          return [];
+        }
         if (response.data != null) {
           _totalCount = response.data!.totalCount;
+          widget.onTotalCountChanged?.call(response.data!.totalCount);
           return response.data!.data.toList();
         }
         return [];
@@ -60,6 +77,7 @@ class _PagedDataListState extends State<PagedDataList> {
       // still satisfies `0 >= 0`, so NO page is ever requested again and the
       // list stays permanently empty. Sorting cannot reach a zero total, which
       // is why this only surfaced once the list could be filtered.
+      _generation++;
       _totalCount = null;
       _pagingController.refresh();
     });

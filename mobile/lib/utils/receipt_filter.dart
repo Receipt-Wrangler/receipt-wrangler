@@ -249,13 +249,18 @@ String receiptFilterOptionLabel(dynamic option) {
 /// Filter amounts are held in USD, the same unit `AmountField`'s
 /// `valueTransformer` produces and the API stores, so the display conversion is
 /// the same one the receipt list uses.
-String _formatAmount(double usdAmount) {
+String formatFilterAmount(double usdAmount) {
   return exchangeUSDToCustom(usdAmount.toString()).toString();
 }
 
 /// The one-line summary of [condition] shown on its card.
+///
+/// [rangeSeparator] joins the two ends of a `BETWEEN`: the cards keep the
+/// hyphen they shipped with, while the active-filter chips use desktop's en
+/// dash so a chip reads the same on both clients.
 String receiptFilterValueLabel(
-    ReceiptFilterField field, ReceiptFilterCondition condition) {
+    ReceiptFilterField field, ReceiptFilterCondition condition,
+    {String rangeSeparator = " - "}) {
   switch (field.type) {
     case ReceiptFilterFieldType.text:
       final text = (condition.value as String? ?? "").trim();
@@ -265,10 +270,11 @@ String receiptFilterValueLabel(
       if (condition.operation == api.FilterOperation.BETWEEN) {
         final pair = _numberPair(condition.value);
         if (pair == null) return "Any";
-        return "${_formatAmount(pair[0])} - ${_formatAmount(pair[1])}";
+        return "${formatFilterAmount(pair[0])}$rangeSeparator"
+            "${formatFilterAmount(pair[1])}";
       }
       final amount = (condition.value as num?)?.toDouble();
-      return amount == null ? "Any" : _formatAmount(amount);
+      return amount == null ? "Any" : formatFilterAmount(amount);
 
     case ReceiptFilterFieldType.date:
       if (condition.operation == api.FilterOperation.WITHIN_CURRENT_MONTH) {
@@ -277,7 +283,7 @@ String receiptFilterValueLabel(
       if (condition.operation == api.FilterOperation.BETWEEN) {
         final pair = _datePair(condition.value);
         if (pair == null) return "Any";
-        return "${formatDate(defaultDateFormat, pair[0])} - "
+        return "${formatDate(defaultDateFormat, pair[0])}$rangeSeparator"
             "${formatDate(defaultDateFormat, pair[1])}";
       }
       final date = condition.value as DateTime?;

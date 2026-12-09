@@ -120,12 +120,14 @@ Future<List<Map<String, dynamic>>> listCustomFields({
 
 /// Creates a custom field via `POST /api/customField/`. Returns the
 /// created field as parsed JSON. [type] is one of TEXT, DATE, SELECT,
-/// CURRENCY, BOOLEAN.
+/// CURRENCY, BOOLEAN. [options] are a SELECT field's option values; the create
+/// response does not echo their ids, so read them back with [getCustomField].
 Future<Map<String, dynamic>> createCustomField({
   required String jwt,
   required String name,
   required String type,
   String? description,
+  List<String> options = const [],
 }) async {
   final res = await http
       .post(
@@ -138,12 +140,35 @@ Future<Map<String, dynamic>> createCustomField({
           'name': name,
           'type': type,
           if (description != null) 'description': description,
+          if (options.isNotEmpty)
+            'options': [for (final value in options) {'value': value}],
         }),
       )
       .timeout(const Duration(seconds: 10));
   if (res.statusCode != 200) {
     throw StateError(
       'createCustomField($name) failed: HTTP ${res.statusCode}: ${res.body}',
+    );
+  }
+  return jsonDecode(res.body) as Map<String, dynamic>;
+}
+
+/// Reads one custom field back via `GET /api/customField/{id}`, options
+/// included.
+Future<Map<String, dynamic>> getCustomField(
+  int customFieldId, {
+  required String jwt,
+}) async {
+  final res = await http
+      .get(
+        Uri.parse('${E2eEnv.baseUrl}/customField/$customFieldId'),
+        headers: {'Cookie': 'jwt=$jwt'},
+      )
+      .timeout(const Duration(seconds: 10));
+  if (res.statusCode != 200) {
+    throw StateError(
+      'getCustomField($customFieldId) failed: '
+      'HTTP ${res.statusCode}: ${res.body}',
     );
   }
   return jsonDecode(res.body) as Map<String, dynamic>;

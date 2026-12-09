@@ -3,15 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
-import 'package:receipt_wrangler_mobile/models/category_model.dart';
-import 'package:receipt_wrangler_mobile/models/context_model.dart';
-import 'package:receipt_wrangler_mobile/models/group_model.dart';
-import 'package:receipt_wrangler_mobile/models/loading_model.dart';
-import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
-import 'package:receipt_wrangler_mobile/models/system_settings_model.dart';
-import 'package:receipt_wrangler_mobile/models/tag_model.dart';
-import 'package:receipt_wrangler_mobile/models/user_model.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/receipt_filter_button.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
 import '../helpers/receipt_filter_widget_helpers.dart';
@@ -32,8 +25,10 @@ void main() {
 
   /// Pumps the button under a router, because it reads the browsed group from
   /// the route to scope the filter screen's pickers.
-  Future<ReceiptFilterHarness> pumpButton(WidgetTester tester) async {
-    final harness = buildReceiptFilterHarness();
+  Future<ReceiptFilterHarness> pumpButton(WidgetTester tester,
+      {bool canFilterCustomFields = false}) async {
+    final harness = buildReceiptFilterHarness(
+        canFilterCustomFields: canFilterCustomFields);
 
     final router = GoRouter(
       initialLocation: "/groups/${ReceiptFilterHarness.householdId}/receipts",
@@ -48,19 +43,7 @@ void main() {
     );
 
     await tester.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider<ReceiptListModel>.value(
-            value: harness.receiptListModel),
-        ChangeNotifierProvider<GroupModel>.value(value: harness.groupModel),
-        ChangeNotifierProvider<CategoryModel>.value(
-            value: harness.categoryModel),
-        ChangeNotifierProvider<TagModel>.value(value: harness.tagModel),
-        ChangeNotifierProvider<UserModel>.value(value: harness.userModel),
-        ChangeNotifierProvider<ContextModel>(create: (_) => ContextModel()),
-        ChangeNotifierProvider<LoadingModel>(create: (_) => LoadingModel()),
-        ChangeNotifierProvider<SystemSettingsModel>(
-            create: (_) => SystemSettingsModel()),
-      ],
+      providers: receiptFilterProviders(harness),
       child: MaterialApp.router(routerConfig: router),
     ));
     await tester.pump();
@@ -101,6 +84,39 @@ void main() {
     await tester.pump();
 
     expect(badgeOf(tester).isLabelVisible, isFalse);
+  });
+
+  group("custom field conditions", () {
+    const reimbursableNo = CustomFieldFilterCondition(
+      customFieldId: 5,
+      type: api.CustomFieldType.BOOLEAN,
+      operation: api.FilterOperation.EQUALS,
+      value: false,
+    );
+
+    Future<void> applyBoth(ReceiptFilterHarness harness, WidgetTester tester) async {
+      harness.receiptListModel.setFilter({"name": nameCondition}, true,
+          groupId: "${ReceiptFilterHarness.householdId}",
+          customFields: {5: reimbursableNo});
+      await tester.pump();
+    }
+
+    testWidgets("count toward the badge with the permission", (tester) async {
+      final harness = await pumpButton(tester, canFilterCustomFields: true);
+
+      await applyBoth(harness, tester);
+
+      expect(find.text("2"), findsOneWidget);
+    });
+
+    testWidgets("do not count without it, since they are never sent",
+        (tester) async {
+      final harness = await pumpButton(tester);
+
+      await applyBoth(harness, tester);
+
+      expect(find.text("1"), findsOneWidget);
+    });
   });
 
   testWidgets("opens the filter screen", (tester) async {

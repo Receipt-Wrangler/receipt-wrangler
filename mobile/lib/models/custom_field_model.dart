@@ -11,6 +11,14 @@ class CustomFieldModel extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
 
+  bool _loadFailed = false;
+
+  /// Whether the last [loadCustomFields] failed. A failure leaves the catalog
+  /// EMPTY, which reads exactly like an install with no custom fields -- so
+  /// anything that acts on the catalog's absence (dropping filter conditions
+  /// on deleted fields) has to check this first.
+  bool get loadFailed => _loadFailed;
+
   void setCustomFields(List<CustomField> customFields) {
     _customFields = customFields;
     notifyListeners();
@@ -18,6 +26,7 @@ class CustomFieldModel extends ChangeNotifier {
 
   Future<void> loadCustomFields() async {
     _isLoading = true;
+    _loadFailed = false;
 
     try {
       var client = await OpenApiClient.client;
@@ -39,6 +48,7 @@ class CustomFieldModel extends ChangeNotifier {
       }
     } catch (e) {
       print('Error loading custom fields: $e');
+      _loadFailed = true;
       setCustomFields([]);
     } finally {
       _isLoading = false;
@@ -48,5 +58,6 @@ class CustomFieldModel extends ChangeNotifier {
   void resetModel() {
     _customFields = [];
     _isLoading = false;
+    _loadFailed = false;
   }
 }

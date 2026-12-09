@@ -159,7 +159,7 @@ change**.
 
 `dart analyze` substitutes for `flutter analyze` here (it reports the same errors) and stays scoped to
 `mobile/api` — judge a regen by the **error** count, which must be **0**. The warnings are
-pre-existing generator noise: ~78 in `mobile/api` of 112 across `mobile/`, the split recorded in
+pre-existing generator noise: ~78 in `mobile/api` of 111 across `mobile/`, the split recorded in
 `.github/workflows/ci.yml` where the analyzer is deliberately not gated. Keep those two numbers in
 sync with that comment.
 
@@ -549,15 +549,19 @@ both clients, but mobile gets no new UI.
 
 Receipts can be filtered on their custom field values. The conditions ride on the shared
 `ReceiptPagedRequestFilter` as `customFields: [{customFieldId, operation, value}]`, so one change
-reaches the receipts table, the summary, the export, the pie chart and the reports. **Backend +
-desktop; the mobile filter UI is not built yet.**
+reaches the receipts table, the summary, the export, the pie chart and the reports. **All three
+components.**
 - **The desktop UI** is a Custom Fields section in the receipts table's Filter Receipts dialog only.
   Its conditions are chipped and counted on the table like the built-in fields. See
   `desktop/CLAUDE.md` → "Custom field filters".
 - **Elsewhere on desktop** the conditions are carried, not edited. The dashboard widgets' filter
   forms have no section, and the report builder carries a saved template's conditions through
   untouched, so editing a template there does not drop them.
-- **Mobile** only carries the regenerated client.
+- **Mobile** has a Custom Fields section on its filter screen, with a field picker and an editor
+  sheet per type, and its receipts list chips every condition, built-in and custom, above an
+  "N receipts match · Clear filters" line. It sends a condition only for a user with the
+  permission, and drops conditions on deleted fields only after a successful catalog load. See
+  `mobile/CLAUDE.md` → "Custom field filters".
 
 - **Each type allows its own operations.** TEXT allows CONTAINS and EQUALS. SELECT allows CONTAINS
   over option ids. CURRENCY and DATE allow EQUALS, GREATER_THAN, LESS_THAN and BETWEEN, and DATE also

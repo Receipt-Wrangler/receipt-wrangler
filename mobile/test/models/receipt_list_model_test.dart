@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
 import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_date_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
 import '../helpers/receipt_filter_test_helpers.dart';
+import '../helpers/receipt_form_test_helpers.dart';
 
 /// The model owns the *applied* filter -- the filter screen edits its own draft
 /// and commits through `setFilter`. Two contracts here are load-bearing beyond
@@ -27,7 +29,8 @@ void main() {
   final monthCondition = monthFilterCondition(const FilterMonth(2026, 9));
 
   Map<String, dynamic> serializedFilterOf(ReceiptListModel model) {
-    final command = model.receiptPagedRequestCommand;
+    final command =
+        model.receiptPagedRequestCommand(canFilterCustomFields: true);
     return Map<String, dynamic>.from(api.standardSerializers.serializeWith(
         api.ReceiptPagedRequestFilter.serializer, command.filter!) as Map);
   }
@@ -35,8 +38,8 @@ void main() {
   group("defaults", () {
     test("starts unfiltered", () {
       expect(model.filter, isEmpty);
-      expect(model.activeFilterCount, 0);
-      expect(model.hasActiveFilter, isFalse);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 0);
+      expect(model.hasActiveFilter(canFilterCustomFields: true), isFalse);
     });
 
     test("an unfiltered command carries an empty filter", () {
@@ -49,8 +52,8 @@ void main() {
     test("stores the conditions and counts them", () {
       model.setFilter({"name": nameCondition, "amount": amountCondition}, false, groupId: groupId);
 
-      expect(model.activeFilterCount, 2);
-      expect(model.hasActiveFilter, isTrue);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 2);
+      expect(model.hasActiveFilter(canFilterCustomFields: true), isTrue);
       expect(model.filter.keys, containsAll(["name", "amount"]));
     });
 
@@ -85,7 +88,7 @@ void main() {
 
       conditions["amount"] = amountCondition;
 
-      expect(model.activeFilterCount, 1);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 1);
     });
 
     test("replaces rather than merges", () {
@@ -145,7 +148,7 @@ void main() {
       model.clearFilter(false);
 
       expect(model.filter, isEmpty);
-      expect(model.activeFilterCount, 0);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 0);
       expect(serializedFilterOf(model), isEmpty);
     });
 
@@ -212,7 +215,8 @@ void main() {
       model.setPage(4, false);
       model.setFilter({"name": nameCondition}, false, groupId: groupId);
 
-      final command = model.receiptPagedRequestCommand;
+      final command =
+          model.receiptPagedRequestCommand(canFilterCustomFields: true);
 
       expect(command.orderBy, "amount");
       expect(command.sortDirection, api.SortDirection.asc);
@@ -238,8 +242,10 @@ void main() {
       // reference, so a cached one would be shared between requests.
       model.setFilter({"name": nameCondition}, false, groupId: groupId);
 
-      final first = model.receiptPagedRequestCommand;
-      final second = model.receiptPagedRequestCommand;
+      final first =
+          model.receiptPagedRequestCommand(canFilterCustomFields: true);
+      final second =
+          model.receiptPagedRequestCommand(canFilterCustomFields: true);
 
       expect(identical(first.filter, second.filter), isFalse);
       expect(first.filter, second.filter);
@@ -253,7 +259,7 @@ void main() {
 
       // It still counts toward the badge -- the user authored it -- but an empty
       // date value would become `date = ''` server-side and match nothing.
-      expect(model.activeFilterCount, 1);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 1);
       expect(serializedFilterOf(model), isEmpty);
     });
   });
@@ -403,6 +409,136 @@ void main() {
       model.clearFilter(false);
 
       expect(model.quickDateField, defaultQuickDateFieldKey);
+    });
+  });
+  group("custom field conditions", () {
+    const project = CustomFieldFilterCondition(
+      customFieldId: 1,
+      type: api.CustomFieldType.TEXT,
+      operation: api.FilterOperation.CONTAINS,
+      value: "ACME",
+    );
+    const reimbursable = CustomFieldFilterCondition(
+      customFieldId: 5,
+      type: api.CustomFieldType.BOOLEAN,
+      operation: api.FilterOperation.EQUALS,
+      value: false,
+    );
+
+    List<dynamic>? sentCustomFields({required bool canFilterCustomFields}) {
+      final command = model.receiptPagedRequestCommand(
+          canFilterCustomFields: canFilterCustomFields);
+      final json = api.standardSerializers.serializeWith(
+          api.ReceiptPagedRequestFilter.serializer, command.filter!) as Map;
+      return json["customFields"] as List?;
+    }
+
+    test("ride on the request beside the built-in conditions", () {
+      model.setFilter({"name": nameCondition}, false,
+          groupId: groupId, customFields: {1: project, 5: reimbursable});
+
+      expect(serializedFilterOf(model).keys, containsAll(["name"]));
+      expect(sentCustomFields(canFilterCustomFields: true), [
+        {"customFieldId": 1, "operation": "CONTAINS", "value": "ACME"},
+        {"customFieldId": 5, "operation": "EQUALS", "value": false},
+      ]);
+    });
+
+    test("are never sent, counted or summarized without the permission", () {
+      // The API 403s any request carrying one from a user without
+      // app.custom-fields.read, which would take the whole list down.
+      model.setFilter({"name": nameCondition}, false,
+          groupId: groupId, customFields: {1: project});
+
+      expect(sentCustomFields(canFilterCustomFields: false), isNull);
+      expect(model.activeFilterCount(canFilterCustomFields: false), 1);
+      expect(model.activeFilterCount(canFilterCustomFields: true), 2);
+
+      final summary = model.receiptSummaryCommand(canFilterCustomFields: false);
+      final json = api.standardSerializers.serializeWith(
+          api.ReceiptSummaryCommand.serializer, summary) as Map;
+      expect((json["filter"] as Map).containsKey("customFields"), isFalse);
+    });
+
+    test("an incomplete condition is not stored, so it is not counted", () {
+      model.setFilter({}, false, groupId: groupId, customFields: {
+        1: project.copyWith(value: "  "),
+        5: reimbursable,
+      });
+
+      expect(model.customFieldFilter.keys, [5]);
+    });
+
+    test("setFilter without customFields keeps them", () {
+      // Every month step goes through setFilterField -> setFilter; were null
+      // to mean "none", stepping the month would wipe the custom conditions.
+      model.setFilter({}, false, groupId: groupId, customFields: {1: project});
+
+      model.setFilterField("name", nameCondition, groupId: groupId);
+      model.setFilter({"name": nameCondition}, false, groupId: groupId);
+
+      expect(model.customFieldFilter, {1: project});
+    });
+
+    test("setCustomFieldFilter writes one field and notifies once", () {
+      var notifications = 0;
+      model.addListener(() => notifications++);
+      model.setFilter({}, false,
+          groupId: groupId, customFields: {1: project, 5: reimbursable});
+
+      model.setCustomFieldFilter(1, null, groupId: groupId);
+
+      expect(model.customFieldFilter.keys, [5]);
+      expect(notifications, 1);
+    });
+
+    test("alone they scope the filter to a group, so a group change clears",
+        () {
+      model.setFilter({}, false, groupId: groupId, customFields: {1: project});
+      expect(model.filterGroupId, groupId);
+
+      model.clearFilter(false);
+
+      expect(model.customFieldFilter, isEmpty);
+      expect(model.filterGroupId, isNull);
+    });
+
+    group("pruneCustomFieldFilter", () {
+      test("drops a deleted field and notifies", () {
+        model.setFilter({}, false,
+            groupId: groupId, customFields: {1: project, 5: reimbursable});
+        var notifications = 0;
+        model.addListener(() => notifications++);
+
+        model.pruneCustomFieldFilter([
+          buildCustomField(
+              id: 5, name: "Reimbursable", type: api.CustomFieldType.BOOLEAN),
+        ]);
+
+        expect(model.customFieldFilter.keys, [5]);
+        expect(notifications, 1);
+      });
+
+      test("does not notify when nothing was dropped", () {
+        // A notification refetches the list.
+        model.setFilter({}, false, groupId: groupId, customFields: {1: project});
+        var notifications = 0;
+        model.addListener(() => notifications++);
+
+        model.pruneCustomFieldFilter(
+            [buildCustomField(id: 1, name: "Project Code")]);
+
+        expect(notifications, 0);
+        expect(model.filterGroupId, groupId);
+      });
+
+      test("unscopes the filter once nothing group-scoped is left", () {
+        model.setFilter({}, false, groupId: groupId, customFields: {1: project});
+
+        model.pruneCustomFieldFilter(const []);
+
+        expect(model.filterGroupId, isNull);
+      });
     });
   });
 }

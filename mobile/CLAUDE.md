@@ -367,7 +367,9 @@ Text is `#F8FAFC` / `#E2E8F0`, muted `#94A3B8`. Primary stays `#27B1FF`, but `on
 
 **App colours that are not M3 roles live in `ThemeExtension<AppColors>`**
 (`lib/theme/app_colors.dart`). It holds status tones, notice surfaces, card hairline and shadow, row
-dividers, history chips, total boxes, comment bubbles, the split icon and disabled fills. Read it
+dividers, history chips, total boxes, comment bubbles, the split icon, disabled fills and the
+custom-field filter's accent tokens (`accentLink`, `accentWash`, `onAccentWash`; see "Custom field
+filters"). Read it
 with `context.appColors` or `theme.appColors`, which falls back to `AppColors.light` for a theme
 built without the extension. **`AppColors.light` equals the literals it replaced** (the
 `colors.dart` constants, `Colors.grey[200]`, `Colors.black.withValues(alpha: 0.06)` and so on).
@@ -1544,7 +1546,9 @@ already capable, so nothing there changed.
 
 Entry point is a badged filter action in the receipts app bar (`ReceiptFilterButton`, added to
 `GroupAppBar`'s existing route-gated `actions`). It pushes `ReceiptFilterScreen`, which lists the
-active conditions as cards, offers "Add filter", and commits with **"Apply Filter"**.
+active conditions as cards, offers "Add filter", and commits with **"Apply Filter"**. The same screen
+carries a Custom Fields section below the cards, and the badge counts its conditions too, but only
+for a user holding `app.custom-fields.read` -- see "Custom field filters" below.
 
 - **`lib/constants/receipt_filter_fields.dart` is the single field table** -- key, label, icon,
   hint and type for the ten fields, plus `filterOperationsByType` and `filterOperationLabels`.
@@ -1807,6 +1811,129 @@ is what makes the field picker testable at all: the API stamps `resolved_date` w
 create, so its two date columns fall in different months, and filtering "this month" returns the
 *other* row on `resolvedDate` than on `date`. Nothing but a real column change on the wire produces
 that.
+
+### Custom field filters
+
+The receipts list can also be filtered on custom field values -- the mobile half of the root
+`CLAUDE.md` -> "Custom Field Filtering", and a port of desktop's dialog section (`desktop/CLAUDE.md`
+-> "Custom field filters"). **Client-only**: the generated client already carried
+`ReceiptPagedRequestFilter.customFields`. It follows the mobile panels of the design project's
+"Custom Field Filtering" canvas, minus its "Open Web App" button (the app has no `url_launcher`).
+
+What it adds:
+- **A Custom Fields section** on `ReceiptFilterScreen`, below the built-in cards and "Add filter"
+  (`custom_field_filter_section.dart`). Each row shows the field, its type and an accent summary
+  ("Not set" while incomplete), and opens its editor on tap.
+- **A field picker sheet** with search, type chips and multi-select (`custom_field_picker_sheet.dart`).
+  Picking exactly one field opens its editor at once; picking several adds them as "Not set" rows.
+  Incomplete rows are dropped on Apply.
+- **One editor sheet per type** (`custom_field_filter_editor.dart`): operation chips (hidden when the
+  type has one), the type's input, a sentence describing the condition, "Remove Filter" and "Apply".
+  Apply is enabled only for a complete condition.
+- **A no-fields card and sheet** when the install has no custom fields (`no_custom_fields_sheet.dart`),
+  which says an administrator creates them in the web app.
+- **A chip row on the receipts list** (`lib/groups/widgets/active_receipt_filter_bar.dart`): one
+  removable pill per condition, built-in and custom alike, then "N receipts match" and "Clear
+  filters". It is always mounted and collapses to nothing when there are no chips.
+- Shared pieces the built-in editor now uses too: `compact_filter_sheet.dart` (the keyboard-safe
+  sheet frame and header), `filter_editor_parts.dart` (the tinted chip theme, `FilterTapField`, the
+  section label, the date bounds) and `lib/shared/widgets/dashed_border.dart`.
+
+**Storage and writes (`ReceiptListModel`).**
+- `_customFieldFilter` is a `Map<int, CustomFieldFilterCondition>`, insertion-ordered, holding
+  **complete conditions only**. It is group-scoped exactly like the built-in filter: it is part of
+  `_hasGroupScopedState`, of `clearFilter`'s early-return guard and of its reset.
+- **`setFilter(..., customFields:)` treats `null` as "keep".** Every month step goes through
+  `setFilterField` -> `setFilter`; if `null` meant "clear", the stepper would wipe the custom
+  conditions on every tap. `{}` clears them.
+- `setCustomFieldFilter(id, condition?)` is the single-field write (a chip's X), and notifies once.
+- **"Clear filters" is `setFilter({}, true, customFields: {})`, not `clearFilter`.** It keeps the
+  quick-date field choice; `clearFilter` is the group-change reset and resets that too.
+
+**The permission strip.** `activeFilterCount`, `hasActiveFilter`, `receiptPagedRequestCommand` and
+`receiptSummaryCommand` all take a **required** `canFilterCustomFields`, so every call site decides.
+Callers pass `canFilterReceiptsByCustomFields(PermissionsModel)` (`lib/shared/functions/permissions.dart`),
+read at request time. Without `app.custom-fields.read` a custom condition is never sent (the API 403s
+any request carrying one, list and summary alike), never counted and never chipped; the section is
+hidden and the catalog is not fetched. A condition can still be sitting on the model -- applied
+before an AppData refresh revoked the permission -- which is why the strip is in the request builder
+rather than only in the UI. The e2e's no-permission case fails with the strip removed; verify that
+when changing it.
+
+**Encoding (`lib/utils/receipt_custom_field_filter.dart`)** mirrors desktop's
+`receipt-custom-field-filter.ts`; the per-type wire rules are in the root `CLAUDE.md`. The traps:
+- **Never read `b.customFields`** on the filter builder. built_value's lazy list builder emits `[]`
+  once touched, and the key must be absent when there are no conditions.
+  `applyCustomFieldFilters` assigns it only when the list is non-empty.
+- `WITHIN_CURRENT_MONTH` carries **no `value` key**, and a BOOLEAN `false` is kept (dropping it as
+  falsy would remove the condition, and every row would match).
+- A DATE value is a **bare `yyyy-MM-dd` built from the picked day's parts** -- never
+  `zuluDateFormat` or `startOfDay`. The server reads it as a calendar day.
+- `BETWEEN` goes out sorted; text is capped at 255 **runes** and sent untrimmed; currency at
+  `|x| < 1e14`; at most 50 conditions, one per field.
+- A condition records the field's **type at the time it was written**. `reconcileCustomFieldFilters`
+  drops a condition whose field was deleted, changed type, or no longer allows its operation.
+
+**Reconcile only after a SUCCESSFUL catalog load.** A failed load looks exactly like an empty
+catalog, and reconciling against it would wipe every condition. `CustomFieldModel.loadFailed`
+carries the difference. On a failed load the section keeps the applied rows (still removable) and
+shows "Custom fields could not be loaded." with a Retry button. The filter screen reconciles both
+its draft and the model when the catalog lands; the model notifies only when something was dropped.
+
+**The list side** (`group_receipts_list.dart`):
+- A chip's X calls `setFilterField(key, null)` for a built-in key and `setCustomFieldFilter(id, null)`
+  for `custom_<id>`. Chip labels follow desktop's `filter-chips.ts` format
+  (`lib/utils/receipt_filter_labels.dart`).
+- A **catalog catch-up load** runs only when a chip names an id the catalog does not hold, so the
+  chip can show the field's name. It reconciles on success like the filter screen does.
+- **"N receipts match" is the server's total**, reported through `PagedDataList.onTotalCountChanged`.
+  A refresh bumps a generation counter, so a response to a query that has since been refreshed away
+  neither reports nor writes `_totalCount`.
+- The bar appearing must not cost `PagedDataList` its State (the `GlobalKey` from "Receipt summary"
+  covers it, and `group_receipts_list_test.dart` pins it).
+
+**A pagination race the tests have to step around.** In infinite_scroll_pagination 5.1.1, a
+`refresh()` that lands during the first-page fetch, before any frame has rendered the loading state,
+leaves `PagedLayoutBuilder.didUpdateWidget` comparing equal states, so it never refetches. The app
+does not hit it, because the catalog catch-up goes over the network. A widget test with an instant
+mock does. `group_receipts_list_test.dart` therefore holds the catalog response on a `Completer`
+(`catalogGate`) until after the first page has landed.
+
+**Theme tokens** (`AppColors`), each light value a design literal:
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `accentLink` | `#0072B4` | `#5DC4FF` | text links and row summaries |
+| `accentWash` | `#E0F3FF` | `#13304C` | count pill, icon tiles, tinted chip fill |
+| `onAccentWash` | `#006199` | `#85D2FF` | text and icons on `accentWash` |
+
+`accentLink` is `$primary-palette` 800, the stop "Theme & color roles" names as the AA-clearing
+accent. `app_theme_test.dart` pins 4.5:1 for `accentLink` on `surfaceDim` and `surface`, and for
+`onAccentWash` on `accentWash`, in both themes.
+
+**Tests.**
+- Unit: `test/utils/receipt_custom_field_filter_test.dart` (every type x operation through the real
+  serializer), `test/utils/receipt_filter_labels_test.dart`, `test/constants/custom_field_filter_test.dart`,
+  `test/models/custom_field_model_test.dart`, and new groups in `receipt_list_model_test.dart`.
+- Widget: the section, picker, editor (including a keyboard-inset pair), chip bar and
+  `receipt_filter_screen_custom_fields_test.dart`, plus new cases in `group_receipts_list_test.dart`,
+  `receipt_filter_button_test.dart` and `paged_data_list_test.dart`. The shared harness
+  (`test/helpers/receipt_filter_widget_helpers.dart`) provides `CustomFieldModel` and
+  `PermissionsModel`, **without** the permission by default; fixtures are in
+  `test/helpers/custom_field_filter_test_helpers.dart`.
+- **E2e: `integration_test/receipt_custom_field_filter_test.dart`**, against the real API, with
+  drivers in `integration_test/helpers/receipt_custom_field_filter_actions.dart`. Six cases: a text
+  condition and its chip X; select + currency BETWEEN + date + Yes combined, then Clear filters;
+  "No" matching `false` but never a missing value; `WITHIN_CURRENT_MONTH`; a field deleted
+  elsewhere reconciling away; and a user without the permission getting no section and no 403. It
+  seeds its own stamped fields (the catalog is install-wide) and types each into the picker's search
+  box rather than scrolling to it. Its date values are relative to today, so the runner must be UTC.
+  `provisionUserWithoutAppPermission` gained a `groupRoleName` for the last case.
+
+**Demo:** `tool/custom-field-filter.gif` plus ten light/dark stills in
+`build/custom-field-filter-shots/`, regenerated by `tool/record_custom_field_filter_demo.sh` (Route 2
+of "Recording a demo GIF"). The receipts endpoint is a filter-aware fake that decodes the
+`customFields` the client sent, so the list in the GIF narrows because of what was encoded.
 
 ### App time zone (server-side; mobile not yet zone-aware)
 
@@ -2235,15 +2362,17 @@ Recording the **full app** (rather than a harness) against a live API adds three
 
 #### Route 2 — widget-test frame capture
 
-`tool/demo_capture/` holds the machinery and four demos — an animated GIF pair for the
+`tool/demo_capture/` holds the machinery and the demos — among them an animated GIF pair for the
 keyboard-inset fix, a single before/after still for the floating-button clearance fix, the
-receipt-summary placement pair, and a reference still of the summary bar itself:
+receipt-summary placement pair, a reference still of the summary bar itself, and the custom-field
+filter's GIF and stills:
 
 ```bash
 cd mobile && ./tool/record_keyboard_demo.sh          # -> tool/*-keyboard.gif
 cd mobile && ./tool/record_clearance_shot.sh         # -> tool/receipt-form-clearance.png
 cd mobile && ./tool/record_summary_position_demo.sh  # -> tool/receipt-summary-position.gif
 cd mobile && ./tool/record_summary_shot.sh           # -> tool/receipt-summary-bar.png
+cd mobile && ./tool/record_custom_field_filter_demo.sh  # -> tool/custom-field-filter.gif + stills
 ```
 
 **Judge a LOOK from the still, not from a frame of the GIF.** `writeSideBySideGif` quantises to an
