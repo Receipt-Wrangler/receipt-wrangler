@@ -83,10 +83,17 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
   /// field is gone, which the prune after the load handles.
   bool _catalogRequested = false;
 
+  late final PermissionsModel _permissionsModel =
+      Provider.of<PermissionsModel>(context, listen: false);
+
   /// Read at request time rather than cached: the permission arrives with
   /// AppData, which is re-fetched during a session.
-  bool get _canFilterCustomFields => canFilterReceiptsByCustomFields(
-      Provider.of<PermissionsModel>(context, listen: false));
+  bool get _canFilterCustomFields =>
+      canFilterReceiptsByCustomFields(_permissionsModel);
+
+  /// The permission as the loaded query was built with it. See
+  /// [_refreshForPermissionChange].
+  late bool _queriedWithCustomFields;
 
   @override
   void initState() {
@@ -95,6 +102,8 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
     // themselves, so a notification from this model means the applied filter
     // changed -- which is the one state change the list cannot see for itself.
     _receiptListModel.addListener(_refreshForFilterChange);
+    _queriedWithCustomFields = _canFilterCustomFields;
+    _permissionsModel.addListener(_refreshForPermissionChange);
   }
 
   @override
@@ -147,7 +156,28 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
   @override
   void dispose() {
     _receiptListModel.removeListener(_refreshForFilterChange);
+    _permissionsModel.removeListener(_refreshForPermissionChange);
     super.dispose();
+  }
+
+  /// Refetches when an AppData refresh grants or revokes the custom field
+  /// permission while custom conditions are applied. The permission decides
+  /// whether those conditions go on the wire, so without this the next page
+  /// would be built for a different query than the pages already loaded: after
+  /// a revoke, unfiltered rows appended to filtered ones, with a count and a
+  /// summary describing two different result sets.
+  ///
+  /// Compares the value because `storeAppData` notifies on every refresh, and
+  /// twice, whether or not anything changed.
+  void _refreshForPermissionChange() {
+    final canFilter = _canFilterCustomFields;
+    if (canFilter == _queriedWithCustomFields) {
+      return;
+    }
+    _queriedWithCustomFields = canFilter;
+    if (_receiptListModel.customFieldFilter.isNotEmpty) {
+      _refreshForFilterChange();
+    }
   }
 
   void _refreshForFilterChange() {

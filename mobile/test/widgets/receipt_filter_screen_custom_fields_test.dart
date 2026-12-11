@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,16 +40,22 @@ void main() {
   late List<api.CustomField> catalog;
   late bool failCatalog;
 
+  /// When set, the catalog request waits for it: the window in which a screen
+  /// opened over a cached catalog is usable before the reload lands.
+  Completer<void>? catalogGate;
+
   setUp(() {
     final client = _MockOpenapi();
     customFieldApi = _MockCustomFieldApi();
     catalog = [projectCodeField, expenseTypeField, mileageCostField, reimbursableField];
     failCatalog = false;
+    catalogGate = null;
 
     when(() => client.getCustomFieldApi()).thenReturn(customFieldApi);
     when(() => customFieldApi.getPagedCustomFields(
           pagedRequestCommand: any(named: "pagedRequestCommand"),
         )).thenAnswer((_) async {
+      await catalogGate?.future;
       if (failCatalog) {
         throw DioException(requestOptions: RequestOptions(path: "/"));
       }
@@ -64,13 +72,14 @@ void main() {
     WidgetTester tester, {
     bool canFilterCustomFields = true,
     Map<int, CustomFieldFilterCondition> applied = const {},
+    List<api.CustomField> cached = const [],
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(400, 860);
     addTearDown(tester.view.reset);
 
-    final harness =
-        buildReceiptFilterHarness(canFilterCustomFields: canFilterCustomFields);
+    final harness = buildReceiptFilterHarness(
+        canFilterCustomFields: canFilterCustomFields, customFields: cached);
     harness.receiptListModel
         .setFilter({}, false, groupId: groupId, customFields: applied);
 
@@ -206,6 +215,49 @@ void main() {
         findsNothing);
     expect(harness.receiptListModel.customFieldFilter, isEmpty,
         reason: "it would match nothing and silently empty the list");
+  });
+
+  group("a reload that lands after the screen was used", () {
+    // A cached catalog that still lists the field, so the screen opens ready
+    // and the user can act before the reload says the field is gone.
+    const row5 = ValueKey("custom-field-filter-row-5");
+
+    testWidgets("still prunes the applied filter after the screen closed",
+        (tester) async {
+      catalogGate = Completer();
+      final harness = await openScreen(tester,
+          cached: [projectCodeField, reimbursableField],
+          applied: {5: reimbursableNo});
+      expect(find.byKey(row5), findsOneWidget);
+
+      await tapKey(tester, "receipt-filter-close");
+      catalog = [projectCodeField];
+      catalogGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(harness.receiptListModel.customFieldFilter, isEmpty,
+          reason: "nothing else would drop it, and it would match nothing");
+    });
+
+    testWidgets("an editor left open cannot put the deleted field back",
+        (tester) async {
+      catalogGate = Completer();
+      final harness = await openScreen(tester,
+          cached: [projectCodeField, reimbursableField],
+          applied: {5: reimbursableNo});
+
+      await tapKey(tester, "custom-field-filter-row-5");
+      catalog = [projectCodeField];
+      catalogGate!.complete();
+      await tester.pumpAndSettle();
+
+      await tapKey(tester, "custom-field-filter-boolean-yes");
+      await tapKey(tester, "custom-field-filter-apply");
+      expect(find.byKey(row5), findsNothing);
+
+      await tapKey(tester, "receipt-filter-apply");
+      expect(harness.receiptListModel.customFieldFilter, isEmpty);
+    });
   });
 
   testWidgets("a failed catalog load drops nothing and offers Retry",

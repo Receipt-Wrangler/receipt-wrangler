@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_filter_editor.dart';
@@ -140,33 +141,95 @@ void main() {
   });
 
   group("currency", () {
+    // The amounts are set through the form rather than typed: the currency
+    // controller reads keystrokes as cents, so typed text tests the controller
+    // rather than this editor (mobile/CLAUDE.md, widget-test practices).
+    void setAmount(WidgetTester tester, String name, String raw) =>
+        tester.state<FormBuilderState>(find.byType(FormBuilder))
+            .fields[name]!
+            .didChange(raw);
+
+    TextField amountInput(WidgetTester tester, String key) =>
+        tester.widget<TextField>(find
+            .descendant(
+                of: find.byKey(ValueKey(key)), matching: find.byType(TextField))
+            .first);
+
     testWidgets("Apply waits for both ends of a range", (tester) async {
-      final result = await runEditor(tester, field: mileage, act: (tester) async {
-        await tester.tap(operationChip(api.FilterOperation.BETWEEN));
-        await tester.pumpAndSettle();
-        expect(applyEnabled(tester), isFalse);
-        expect(sentence(tester),
-            "Enter both amounts to filter on Mileage Cost.");
+      await openEditor(tester, field: mileage);
+      await tester.tap(operationChip(api.FilterOperation.BETWEEN));
+      await tester.pump();
+      expect(applyEnabled(tester), isFalse);
+      expect(sentence(tester), "Enter both amounts to filter on Mileage Cost.");
 
-        await tester.enterText(
-            find.widgetWithText(TextField, "Start"), "20.00");
-        await tester.pumpAndSettle();
-        expect(applyEnabled(tester), isFalse);
+      for (final key in [
+        "custom-field-filter-amount-start",
+        "custom-field-filter-amount-end",
+      ]) {
+        expect(amountInput(tester, key).keyboardType,
+            const TextInputType.numberWithOptions(signed: true, decimal: true));
+      }
 
-        await tester.enterText(find.widgetWithText(TextField, "End"), "150.00");
-        await tester.pumpAndSettle();
-        expect(applyEnabled(tester), isTrue);
-        expect(
-            sentence(tester),
-            "Shows receipts where Mileage Cost is between "
-            "${formatFilterAmount(20)} and ${formatFilterAmount(150)}.");
+      setAmount(tester, "valueStart", "20.00");
+      await tester.pump();
+      expect(applyEnabled(tester), isFalse);
 
-        await tester.tap(find.byKey(applyKey));
-      });
+      setAmount(tester, "valueEnd", "150.00");
+      await tester.pump();
+      expect(applyEnabled(tester), isTrue);
+    });
+
+    testWidgets("a saved range round-trips through Apply", (tester) async {
+      final result = await runEditor(
+        tester,
+        field: mileage,
+        existing: CustomFieldFilterCondition(
+          customFieldId: mileage.id,
+          type: api.CustomFieldType.CURRENCY,
+          operation: api.FilterOperation.BETWEEN,
+          value: [20.0, 150.0],
+        ),
+        act: (tester) async {
+          expect(applyEnabled(tester), isTrue);
+          expect(
+              sentence(tester),
+              "Shows receipts where Mileage Cost is between "
+              "${formatFilterAmount(20)} and ${formatFilterAmount(150)}.");
+
+          await tester.tap(find.byKey(applyKey));
+        },
+      );
 
       expect(result!.removed, isFalse);
       expect(result.condition!.operation, api.FilterOperation.BETWEEN);
       expect(result.condition!.value, [20.0, 150.0]);
+    });
+
+    // A hidden input must not hand its old amount back when its operation
+    // returns: the boxes look blank, so Apply would send an End nobody sees.
+    testWidgets("an amount hidden by another operation does not come back",
+        (tester) async {
+      await openEditor(
+        tester,
+        field: mileage,
+        existing: CustomFieldFilterCondition(
+          customFieldId: mileage.id,
+          type: api.CustomFieldType.CURRENCY,
+          operation: api.FilterOperation.BETWEEN,
+          value: [20.0, 150.0],
+        ),
+      );
+
+      await tester.tap(operationChip(api.FilterOperation.EQUALS));
+      await tester.pump();
+      await tester.tap(operationChip(api.FilterOperation.BETWEEN));
+      await tester.pump();
+
+      setAmount(tester, "valueStart", "30.00");
+      await tester.pump();
+
+      expect(applyEnabled(tester), isFalse,
+          reason: "End is blank, so the range is incomplete");
     });
 
     testWidgets("an untouched amount cannot be applied", (tester) async {
@@ -291,9 +354,13 @@ void main() {
     const screenHeight = 800.0;
     const keyboard = 320.0;
 
-    Future<Rect> applyRect(WidgetTester tester, {required double inset}) async {
+    Future<Rect> applyRect(
+      WidgetTester tester, {
+      required double inset,
+      Size size = const Size(400, screenHeight),
+    }) async {
       tester.view.devicePixelRatio = 1.0;
-      tester.view.physicalSize = const Size(400, screenHeight);
+      tester.view.physicalSize = size;
       tester.view.viewInsets = FakeViewPadding(bottom: inset);
       addTearDown(tester.view.reset);
 
@@ -305,6 +372,23 @@ void main() {
       final rect = await applyRect(tester, inset: keyboard);
 
       expect(rect.bottom, lessThanOrEqualTo(screenHeight - keyboard));
+    });
+
+    // A landscape phone leaves less height above the keyboard than a pinned
+    // header and footer take together, so the header has to scroll away
+    // rather than push the buttons under the keyboard.
+    testWidgets("Apply stays above it on a short landscape screen",
+        (tester) async {
+      const landscape = Size(800, 400);
+      const landscapeKeyboard = 240.0;
+
+      final rect = await applyRect(tester,
+          inset: landscapeKeyboard, size: landscape);
+
+      expect(tester.takeException(), isNull);
+      expect(rect.bottom,
+          lessThanOrEqualTo(landscape.height - landscapeKeyboard));
+      expect(find.byKey(removeKey).hitTestable(), findsOneWidget);
     });
 
     testWidgets("control: without it, Apply sits at the bottom",

@@ -125,9 +125,11 @@ class ReceiptFilterConditionEditorState
 
   /// Re-reads the amount inputs whenever the form reports a change.
   ///
-  /// Only the keys the current operation actually renders are read: FormBuilder
-  /// runs with `clearValueOnUnregister: false`, so a field left behind by the
-  /// previous operation still has an entry in the value map.
+  /// Only the keys the current operation actually renders are read. The form
+  /// runs with `clearValueOnUnregister: true`, so an input the previous
+  /// operation hid cannot hand its old amount back when the same key is shown
+  /// again -- BETWEEN 20-150, then Equals, then BETWEEN with only From filled
+  /// would otherwise save 150 as the hidden To.
   void _syncAmountsFromForm() {
     final state = _formKey.currentState;
     if (state == null) {
@@ -172,6 +174,7 @@ class ReceiptFilterConditionEditorState
   Widget build(BuildContext context) {
     return FormBuilder(
       key: _formKey,
+      clearValueOnUnregister: true,
       onChanged: _onFormChanged,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

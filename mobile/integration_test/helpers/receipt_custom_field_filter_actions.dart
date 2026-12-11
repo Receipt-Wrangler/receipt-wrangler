@@ -70,8 +70,8 @@ Future<void> addCustomFieldCondition(
   required int customFieldId,
   required String fieldName,
 }) async {
-  // The section shows a loading line until the catalog fetch lands, and only
-  // then the link.
+  // With no catalog cached the section shows a loading line until the fetch
+  // lands, and only then the link. A cached catalog shows the link at once.
   await scrollToAndTap(tester, addCustomFieldButton());
 
   final search = find.byKey(const ValueKey('custom-field-picker-search'));

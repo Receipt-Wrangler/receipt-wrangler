@@ -237,10 +237,13 @@ void main() {
     // Opening the filter screen reloads the catalog, and a successful load
     // reconciles the applied filter against it: the row goes, and the list
     // refetches without the condition.
+    //
+    // Wait for the row itself to go. The catalog loaded on the first open still
+    // lists the field, so the screen opens ready with its row and Add already
+    // showing -- neither says the reload has landed.
     await openFilterScreen(tester);
     await pumpUntilFound(tester, customFieldSection());
-    await pumpUntilFound(tester, addCustomFieldButton());
-    expect(customFieldRow(seed.projectId), findsNothing);
+    await pumpUntilGone(tester, customFieldRow(seed.projectId));
     await settleTap(tester, find.byKey(const ValueKey('receipt-filter-close')));
     await pumpUntilGone(tester, addFilterButton());
 

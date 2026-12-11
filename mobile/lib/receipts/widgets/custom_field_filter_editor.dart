@@ -103,8 +103,9 @@ class _CustomFieldFilterEditorState extends State<CustomFieldFilterEditor> {
   }
 
   /// Re-reads the amount inputs whenever the form reports a change. Only the
-  /// keys the current operation renders are read, since FormBuilder keeps an
-  /// unregistered field's value.
+  /// keys the current operation renders are read. The form runs with
+  /// `clearValueOnUnregister: true`, so an input the previous operation hid
+  /// cannot hand its old amount back when the same key is shown again.
   void _syncAmounts() {
     final state = _formKey.currentState;
     if (state == null || _type != api.CustomFieldType.CURRENCY) {
@@ -153,6 +154,10 @@ class _CustomFieldFilterEditorState extends State<CustomFieldFilterEditor> {
       ),
       body: FormBuilder(
         key: _formKey,
+        // Without this a re-registered input takes back its old raw value
+        // while its new controller shows blank: BETWEEN 20-150, then Equals,
+        // then BETWEEN again with only Start filled would apply 150 as End.
+        clearValueOnUnregister: true,
         onChanged: _syncAmounts,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

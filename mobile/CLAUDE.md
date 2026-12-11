@@ -1837,13 +1837,21 @@ What it adds:
 - **One editor sheet per type** (`custom_field_filter_editor.dart`): operation chips (hidden when the
   type has one), the type's input, a sentence describing the condition, "Remove Filter" and "Apply".
   Apply is enabled only for a complete condition.
+  - **Its `FormBuilder` runs with `clearValueOnUnregister: true`**, and so does the built-in
+    editor's. With the default, an amount input hidden by an operation change keeps its value in
+    the form, and when the same key mounts again its new controller shows blank while the form
+    still holds the old amount. BETWEEN 20-150, then Equals, then BETWEEN with only Start filled,
+    applied `[30, 150]`. Values still carry between single-value operations: the new input
+    registers before the old one unregisters, so the form ignores the old one's unregister.
 - **A no-fields card and sheet** when the install has no custom fields (`no_custom_fields_sheet.dart`),
   which says an administrator creates them in the web app.
 - **A chip row on the receipts list** (`lib/groups/widgets/active_receipt_filter_bar.dart`): one
   removable pill per condition, built-in and custom alike, then "N receipts match" and "Clear
   filters". It is always mounted and collapses to nothing when there are no chips.
 - Shared pieces the built-in editor now uses too: `compact_filter_sheet.dart` (the keyboard-safe
-  sheet frame and header), `filter_editor_parts.dart` (the tinted chip theme, `FilterTapField`, the
+  sheet frame and header; outside the picker's fill layout the header scrolls with the body and only
+  the footer is pinned, because a landscape phone with the keyboard up leaves less height than a
+  pinned header and footer need -- Apply ended up under the keyboard), `filter_editor_parts.dart` (the tinted chip theme, `FilterTapField`, the
   section label, the date bounds) and `lib/shared/widgets/dashed_border.dart`.
 
 **Storage and writes (`ReceiptListModel`).**
@@ -1867,6 +1875,11 @@ before an AppData refresh revoked the permission -- which is why the strip is in
 rather than only in the UI. The e2e's no-permission case fails with the strip removed; verify that
 when changing it.
 
+The list also **listens to `PermissionsModel`** and refetches when the permission flips while a
+custom condition is applied. Reading it at request time alone is not enough: the next page would be
+built for a different query than the pages already loaded, so a revoke appended unfiltered rows to
+filtered ones. It compares the value, because `storeAppData` notifies on every refresh, twice.
+
 **Encoding (`lib/utils/receipt_custom_field_filter.dart`)** mirrors desktop's
 `receipt-custom-field-filter.ts`; the per-type wire rules are in the root `CLAUDE.md`. The traps:
 - **Never read `b.customFields`** on the filter builder. built_value's lazy list builder emits `[]`
@@ -1886,6 +1899,16 @@ catalog, and reconciling against it would wipe every condition. `CustomFieldMode
 carries the difference. On a failed load the section keeps the applied rows (still removable) and
 shows "Custom fields could not be loaded." with a Retry button. The filter screen reconciles both
 its draft and the model when the catalog lands; the model notifies only when something was dropped.
+- **Concurrent `loadCustomFields` calls share one request.** Two overlapping loads on the one model
+  raced: a failed one landing around a successful one left a filled catalog flagged as failed (so
+  nothing reconciled), or wiped the newer catalog.
+- **The applied filter is pruned before the screen's `mounted` check.** It outlives the screen, and a
+  user who closes or applies before the reload lands would otherwise keep a condition on a deleted
+  field -- the list only reloads for an id it does not hold, which never catches a type change.
+- **An editor result is re-reconciled** against the catalog when it returns, since the reload can
+  land, and drop the field, while the editor is open.
+- The screen opens **ready** when a catalog is cached, rows and Add included, so "Add is showing"
+  does not mean the reload has landed. The e2e waits for the deleted field's row to go instead.
 
 **The list side** (`group_receipts_list.dart`):
 - A chip's X calls `setFilterField(key, null)` for a built-in key and `setCustomFieldFilter(id, null)`

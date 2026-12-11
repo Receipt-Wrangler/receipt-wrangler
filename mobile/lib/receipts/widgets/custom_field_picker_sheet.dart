@@ -65,6 +65,11 @@ class _CustomFieldPickerState extends State<CustomFieldPicker> {
   bool get _atLimit => _selected.length >= widget.remaining;
 
   void _toggle(int id, bool selected) {
+    // The rows only stop offering a tick once they rebuild, so two taps landing
+    // in one frame could both get past the limit the rows check.
+    if (selected && _atLimit) {
+      return;
+    }
     setState(() {
       if (selected) {
         _selected.add(id);

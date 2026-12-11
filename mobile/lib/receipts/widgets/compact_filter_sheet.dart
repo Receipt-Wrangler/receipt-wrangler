@@ -36,7 +36,11 @@ Future<T?> showCompactFilterSheet<T>(
 ///
 /// [fillHeight] gives the sheet most of the screen and hands [body] bounded
 /// constraints, for a body that scrolls itself (the picker's list). Otherwise
-/// the sheet is only as tall as its content and the frame scrolls the body.
+/// the sheet is only as tall as its content and the frame scrolls the header
+/// and body together, so only the footer is pinned. That is what keeps the
+/// footer's buttons reachable on a short screen -- a landscape phone with the
+/// keyboard up can leave less height than a pinned header and footer take
+/// between them. The cost is that a long body scrolls the header away.
 class CompactFilterSheetFrame extends StatelessWidget {
   const CompactFilterSheetFrame({
     super.key,
@@ -58,30 +62,45 @@ class CompactFilterSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final column = Column(
-      mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _horizontal),
-          child: header,
-        ),
-        const SizedBox(height: 20),
-        if (fillHeight)
-          Expanded(child: body)
-        else
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: _horizontal),
-              child: body,
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(_horizontal, 16, _horizontal, 24),
-          child: footer,
-        ),
-      ],
+    final footerPadding = Padding(
+      padding: const EdgeInsets.fromLTRB(_horizontal, 16, _horizontal, 24),
+      child: footer,
     );
+
+    final column = fillHeight
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _horizontal),
+                child: header,
+              ),
+              const SizedBox(height: 20),
+              Expanded(child: body),
+              footerPadding,
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: _horizontal),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      const SizedBox(height: 20),
+                      body,
+                    ],
+                  ),
+                ),
+              ),
+              footerPadding,
+            ],
+          );
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),

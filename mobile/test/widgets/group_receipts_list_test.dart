@@ -1012,6 +1012,44 @@ void main() {
           pagedRequestCommand: any(named: "pagedRequestCommand")));
     });
 
+    // AppData is re-fetched mid-session, so the permission can change under a
+    // loaded list. The next page would otherwise be built for a different
+    // query than the pages already shown.
+    testWidgets("a permission revoked mid-session refetches without them",
+        (tester) async {
+      final harness = await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+      requests.clear();
+
+      harness.permissionsModel.setPermissions(const [], const {});
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(sentCustomFields(requests.single), isNull);
+      expect(filterOf(requests.single).keys, contains("name"));
+      expect(find.textContaining("Reimbursable"), findsNothing);
+
+      // storeAppData notifies on every refresh, changed or not.
+      requests.clear();
+      harness.permissionsModel.setPermissions(const [], const {});
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty,
+          reason: "a refresh that changes nothing must not refetch");
+    });
+
+    testWidgets("a permission change with no custom condition refetches nothing",
+        (tester) async {
+      final harness = await pumpList(tester,
+          router: routerFor(route()), harness: harnessWith(custom: const {}));
+      requests.clear();
+
+      harness.permissionsModel.setPermissions(const [], const {});
+      await tester.pumpAndSettle();
+
+      expect(requests, isEmpty, reason: "the query did not change");
+    });
+
     testWidgets("the match count is the server's total", (tester) async {
       listTotal = 3;
       await pumpList(tester,

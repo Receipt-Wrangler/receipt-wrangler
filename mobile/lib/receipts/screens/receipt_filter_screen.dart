@@ -103,6 +103,15 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
     }
 
     await _customFieldModel.loadCustomFields();
+
+    // The applied filter outlives this screen, so reconcile it even when the
+    // user closed or applied before the catalog landed. Nothing else would:
+    // the list only reloads the catalog for an id it does not hold, which
+    // never catches a field that changed type.
+    if (!_customFieldModel.loadFailed) {
+      _receiptListModel.pruneCustomFieldFilter(_catalog);
+    }
+
     if (!mounted) {
       return;
     }
@@ -112,7 +121,6 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
       return;
     }
 
-    _receiptListModel.pruneCustomFieldFilter(_catalog);
     setState(() {
       _catalogStatus = CustomFieldCatalogStatus.ready;
       _customDraft = reconcileCustomFieldFilters(_customDraft, _catalog);
@@ -230,6 +238,12 @@ class _ReceiptFilterScreen extends State<ReceiptFilterScreen> {
         _customDraft.remove(customFieldId);
       } else if (result.condition != null) {
         _customDraft[customFieldId] = result.condition!;
+        // The catalog can reload while the editor is open (see _loadCatalog),
+        // dropping this field. Only a successful load may drop a row.
+        if (_catalogStatus == CustomFieldCatalogStatus.ready &&
+            !_customFieldModel.loadFailed) {
+          _customDraft = reconcileCustomFieldFilters(_customDraft, _catalog);
+        }
       }
     });
   }

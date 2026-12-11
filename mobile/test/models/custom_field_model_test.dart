@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -70,6 +72,67 @@ void main() {
     await model.loadCustomFields();
 
     expect(model.loadFailed, isFalse);
+  });
+
+  group("overlapping loads", () {
+    /// Answers each request from the next completer, so a test decides the
+    /// order the responses land in.
+    List<Completer<Response<api.PagedData>>> queueResponses(int count) {
+      final completers = List.generate(
+          count, (_) => Completer<Response<api.PagedData>>());
+      var next = 0;
+      when(() => customFieldApi.getPagedCustomFields(
+            pagedRequestCommand: any(named: "pagedRequestCommand"),
+          )).thenAnswer((_) => completers[next++].future);
+      return completers;
+    }
+
+    test("a load started while one is running joins it", () async {
+      final responses = queueResponses(2);
+      final model = CustomFieldModel();
+
+      final first = model.loadCustomFields();
+      final second = model.loadCustomFields();
+      responses[0].complete(customFieldCatalogResponse([projectCodeField]));
+      await Future.wait([first, second]);
+
+      verify(() => customFieldApi.getPagedCustomFields(
+            pagedRequestCommand: any(named: "pagedRequestCommand"),
+          )).called(1);
+      expect(model.customFields.map((field) => field.name), ["Project Code"]);
+      expect(model.isLoading, isFalse);
+    });
+
+    // The race the join prevents: with two requests, the failed one landing
+    // between the other's start and finish used to leave a filled catalog
+    // flagged as failed, which the filter screen reads as "do not reconcile".
+    test("the catalog and the failure flag never disagree", () async {
+      final responses = queueResponses(2);
+      final model = CustomFieldModel();
+
+      final first = model.loadCustomFields();
+      final second = model.loadCustomFields();
+      responses[0].completeError(
+          DioException(requestOptions: RequestOptions(path: "/")));
+      if (!responses[1].isCompleted) {
+        responses[1].complete(customFieldCatalogResponse([projectCodeField]));
+      }
+      await Future.wait([first, second]);
+
+      expect(model.loadFailed && model.customFields.isNotEmpty, isFalse);
+    });
+
+    test("a load after the last one finished starts a new request", () async {
+      respondWith([projectCodeField]);
+      final model = CustomFieldModel();
+
+      await model.loadCustomFields();
+      await model.loadCustomFields();
+
+      verify(() => customFieldApi.getPagedCustomFields(
+            pagedRequestCommand: any(named: "pagedRequestCommand"),
+          )).called(2);
+    });
   });
 
   test("resetModel clears the failure", () async {

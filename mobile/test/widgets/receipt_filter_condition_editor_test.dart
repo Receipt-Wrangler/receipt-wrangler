@@ -185,6 +185,32 @@ void main() {
       expect(saveEnabled(tester), isFalse);
     });
 
+    // A hidden input must not hand its old amount back when its operation
+    // returns: the boxes look blank, so Save would send a To nobody sees.
+    testWidgets("an amount hidden by another operation does not come back",
+        (tester) async {
+      await pumpEditor(
+        tester,
+        fieldKey: "amount",
+        existing: const ReceiptFilterCondition(
+            operation: api.FilterOperation.BETWEEN, value: [20.0, 150.0]),
+      );
+
+      await tester.tap(operationChip(api.FilterOperation.EQUALS));
+      await tester.pump();
+      await tester.tap(operationChip(api.FilterOperation.BETWEEN));
+      await tester.pump();
+
+      tester
+          .state<FormBuilderState>(find.byType(FormBuilder))
+          .fields["valueStart"]!
+          .didChange("30.00");
+      await tester.pump();
+
+      expect(saveEnabled(tester), isFalse,
+          reason: "To is blank, so the range is incomplete");
+    });
+
     testWidgets("an empty selection cannot be saved", (tester) async {
       await pumpEditor(tester, fieldKey: "status");
 

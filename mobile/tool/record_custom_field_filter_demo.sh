@@ -17,4 +17,4 @@ cd "$(dirname "$0")/.."
 
 flutter test tool/demo_capture/custom_field_filter_demo_test.dart
 
-ls -la tool/custom-field-filter.gif build/custom-field-filter-shots/
+ls -la tool/custom-field-filter.gif "${CUSTOM_FIELD_FILTER_SHOT_DIR:-build/custom-field-filter-shots}"

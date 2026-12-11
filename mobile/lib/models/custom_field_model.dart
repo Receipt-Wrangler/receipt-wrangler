@@ -24,7 +24,18 @@ class CustomFieldModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadCustomFields() async {
+  Future<void>? _inFlight;
+
+  /// Loads the catalog. A call made while a load is already running joins that
+  /// load rather than starting a second one. Two loads overlapping on this one
+  /// model would race: whichever finished last would decide [customFields] and
+  /// [loadFailed], so a failed load could wipe a newer successful catalog, or
+  /// leave [loadFailed] set over one -- and the filter screen reconciles on
+  /// exactly that pair.
+  Future<void> loadCustomFields() =>
+      _inFlight ??= _load().whenComplete(() => _inFlight = null);
+
+  Future<void> _load() async {
     _isLoading = true;
     _loadFailed = false;
 

@@ -152,6 +152,20 @@ void main() {
     expect(picked, [3]);
   });
 
+  // The rows drop their tick callback only once they rebuild, so the limit has
+  // to hold for two taps that land in the same frame too.
+  testWidgets("two taps in one frame still stop at the limit", (tester) async {
+    final picked = await runPicker(tester, remaining: 1, act: (tester) async {
+      await tester.tap(row(3));
+      await tester.tap(row(2));
+      await tester.pump();
+
+      await tester.tap(find.byKey(done));
+    });
+
+    expect(picked, [3]);
+  });
+
   testWidgets("Clear all empties the pick", (tester) async {
     final picked = await runPicker(tester, act: (tester) async {
       await tester.tap(row(3));
