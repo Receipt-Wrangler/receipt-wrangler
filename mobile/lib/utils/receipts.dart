@@ -143,12 +143,14 @@ ReceiptPagedRequestFilterBuilder dashboardConfigurationToFilter(
   }
 
   configuration.forEach((key, value) {
-    if (value.toString().length == 0) {
+    // Only a `{operation, value}` map is a built-in condition. Anything else
+    // (a `customFields` list, which this widget does not apply) would throw at
+    // `asMap`.
+    if (value == null || !value.isMap || value.toString().length == 0) {
       return;
     }
 
-    var valueMap =
-        (value?.asMap as Map<String, dynamic>) ?? Map<String, dynamic>();
+    var valueMap = value.asMap as Map<String, dynamic>;
     var filterObject = JsonObject({
       "operation": valueMap["operation"] ?? "",
       "value": valueMap["value"] ?? null,

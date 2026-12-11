@@ -128,7 +128,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ReceiptFilterConditionCard), findsNothing);
-      expect(harness.receiptListModel.activeFilterCount, 1,
+      expect(harness.activeFilterCount, 1,
           reason: "the list must not refetch until Apply");
     });
 
@@ -141,7 +141,7 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(emptyKey), findsOneWidget);
-      expect(harness.receiptListModel.activeFilterCount, 2);
+      expect(harness.activeFilterCount, 2);
     });
 
     testWidgets("leaving without applying discards the edits", (tester) async {
@@ -171,7 +171,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey("receipt-filter-close")));
       await tester.pumpAndSettle();
 
-      expect(harness.receiptListModel.activeFilterCount, 1);
+      expect(harness.activeFilterCount, 1);
       expect(harness.receiptListModel.filter.containsKey("name"), isTrue);
     });
   });
@@ -188,7 +188,7 @@ void main() {
       await tester.tap(find.byKey(applyKey));
       await tester.pump();
 
-      expect(harness.receiptListModel.activeFilterCount, 0);
+      expect(harness.activeFilterCount, 0);
       expect(notifications, 1,
           reason: "the list refetches on each notification");
     });
@@ -209,7 +209,7 @@ void main() {
       await tester.tap(find.byKey(applyKey));
       await tester.pump();
 
-      expect(harness.receiptListModel.hasActiveFilter, isFalse);
+      expect(harness.hasActiveFilter, isFalse);
     });
   });
 

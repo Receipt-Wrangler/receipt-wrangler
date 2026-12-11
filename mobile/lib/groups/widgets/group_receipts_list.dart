@@ -3,14 +3,19 @@ import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
 import 'package:receipt_wrangler_mobile/constants/receipts.dart';
+import 'package:receipt_wrangler_mobile/groups/widgets/active_receipt_filter_bar.dart';
 import 'package:receipt_wrangler_mobile/groups/widgets/receipt_list_item.dart';
+import 'package:receipt_wrangler_mobile/models/custom_field_model.dart';
+import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
 import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/receipt_month_picker_sheet.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/receipt_month_stepper.dart';
+import 'package:receipt_wrangler_mobile/shared/functions/permissions.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/paged_data_list.dart';
 import 'package:receipt_wrangler_mobile/utils/group.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_date_filter.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_filter_labels.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter_options.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_summary.dart';
 
@@ -65,6 +70,31 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
   late final ReceiptListModel _receiptListModel =
       Provider.of<ReceiptListModel>(context, listen: false);
 
+  late final CustomFieldModel _customFieldModel =
+      Provider.of<CustomFieldModel>(context, listen: false);
+
+  /// How many receipts the applied filter matches, as the list's last page
+  /// reported it; null from the moment the filter changes until the first page
+  /// of the new result lands, so a stale count never sits beside a new filter.
+  int? _matchCount;
+
+  /// Whether this State already asked for the custom field catalog to name a
+  /// chip. Once per mount: a catalog that loaded without the field means the
+  /// field is gone, which the prune after the load handles.
+  bool _catalogRequested = false;
+
+  late final PermissionsModel _permissionsModel =
+      Provider.of<PermissionsModel>(context, listen: false);
+
+  /// Read at request time rather than cached: the permission arrives with
+  /// AppData, which is re-fetched during a session.
+  bool get _canFilterCustomFields =>
+      canFilterReceiptsByCustomFields(_permissionsModel);
+
+  /// The permission as the loaded query was built with it. See
+  /// [_refreshForPermissionChange].
+  late bool _queriedWithCustomFields;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +102,8 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
     // themselves, so a notification from this model means the applied filter
     // changed -- which is the one state change the list cannot see for itself.
     _receiptListModel.addListener(_refreshForFilterChange);
+    _queriedWithCustomFields = _canFilterCustomFields;
+    _permissionsModel.addListener(_refreshForPermissionChange);
   }
 
   @override
@@ -102,8 +134,11 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
       // badge mid-frame. The refresh below is the visible half -- and is null on
       // a first mount, where the clear simply lands before the first fetch.
       _receiptListModel.clearFilter(false);
+      _matchCount = null;
       _refreshCallback?.call();
     }
+
+    _loadCatalogForChips();
 
     // Guarded on the group, not run unconditionally: this method fires for any inherited
     // widget change, and the summary is an UNPAGED aggregate.
@@ -121,7 +156,28 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
   @override
   void dispose() {
     _receiptListModel.removeListener(_refreshForFilterChange);
+    _permissionsModel.removeListener(_refreshForPermissionChange);
     super.dispose();
+  }
+
+  /// Refetches when an AppData refresh grants or revokes the custom field
+  /// permission while custom conditions are applied. The permission decides
+  /// whether those conditions go on the wire, so without this the next page
+  /// would be built for a different query than the pages already loaded: after
+  /// a revoke, unfiltered rows appended to filtered ones, with a count and a
+  /// summary describing two different result sets.
+  ///
+  /// Compares the value because `storeAppData` notifies on every refresh, and
+  /// twice, whether or not anything changed.
+  void _refreshForPermissionChange() {
+    final canFilter = _canFilterCustomFields;
+    if (canFilter == _queriedWithCustomFields) {
+      return;
+    }
+    _queriedWithCustomFields = canFilter;
+    if (_receiptListModel.customFieldFilter.isNotEmpty) {
+      _refreshForFilterChange();
+    }
   }
 
   void _refreshForFilterChange() {
@@ -134,8 +190,9 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
     // here because every notifying writer is a user EVENT -- the filter screen's
     // Apply and the month stepper's tap (setFilterField) -- while the group reset
     // and the date-field re-point write silently.
-    setState(() {});
+    setState(() => _matchCount = null);
     _refreshCallback?.call();
+    _loadCatalogForChips();
     // The filter changed, so the figures did too. Stepping the month reaches here and
     // must, since it narrows the result set. What does NOT is the sort setters and the
     // date-field re-point, which call _refreshCallback directly (or nothing at all) with
@@ -194,6 +251,7 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
                 groupId: int.parse(groupId),
                 receiptSummaryCommand: _receiptListModel.receiptSummaryCommand(
                   configurationGroupId: request.configurationGroupId,
+                  canFilterCustomFields: _canFilterCustomFields,
                 ),
               );
       // A response that is no longer the latest is dropped rather than painted.
@@ -237,6 +295,74 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
     // chip stays unhighlighted for the whole round trip, and forever if the request fails.
     setState(() => _receiptListModel.setSummaryConfigGroupId(groupId, false));
     _fetchSummary(getGroupId(context));
+  }
+
+  /// Loads the custom field catalog when an applied custom condition names a
+  /// field it does not list, so its chip can show the field's name rather than
+  /// "Custom field 12". The filter screen loads the catalog whenever it opens,
+  /// so this only runs when the list is reached without it -- after a restart
+  /// of the screen stack, say.
+  ///
+  /// After a SUCCESSFUL load the applied conditions are pruned against it: a
+  /// field that is still missing was deleted, and its condition would match
+  /// nothing. A failed load reads as an empty catalog, so it prunes nothing.
+  Future<void> _loadCatalogForChips() async {
+    if (_catalogRequested ||
+        _customFieldModel.isLoading ||
+        !_canFilterCustomFields) {
+      return;
+    }
+
+    final known = {for (final field in _customFieldModel.customFields) field.id};
+    final missing = _receiptListModel.customFieldFilter.keys
+        .any((id) => !known.contains(id));
+    if (!missing) {
+      return;
+    }
+
+    _catalogRequested = true;
+    await _customFieldModel.loadCustomFields();
+    if (!mounted) {
+      return;
+    }
+
+    if (!_customFieldModel.loadFailed) {
+      // Notifies only when it drops something, which refetches the list.
+      _receiptListModel.pruneCustomFieldFilter(_customFieldModel.customFields);
+    }
+    setState(() {});
+  }
+
+  List<ReceiptFilterChip> _buildFilterChips() {
+    return [
+      ...buildReceiptFilterChips(_receiptListModel.filter),
+      if (_canFilterCustomFields)
+        ...buildCustomFieldFilterChips(_receiptListModel.customFieldFilter,
+            _customFieldModel.customFields),
+    ];
+  }
+
+  /// A chip's X: removes that one condition, which notifies and so refetches
+  /// once through [_refreshForFilterChange].
+  void _removeFilterChip(String key) {
+    final groupId = getGroupId(context);
+    final customFieldId = customFieldIdFromChipKey(key);
+
+    if (customFieldId != null) {
+      _receiptListModel.setCustomFieldFilter(customFieldId, null,
+          groupId: groupId);
+    } else {
+      _receiptListModel.setFilterField(key, null, groupId: groupId);
+    }
+  }
+
+  /// "Clear filters": every condition, built-in and custom, in ONE write so the
+  /// list refetches once. Deliberately not [ReceiptListModel.clearFilter],
+  /// which also re-points the month stepper at its default date field -- a
+  /// view choice, not a condition, and not the user's to lose here.
+  void _clearAllFilters() {
+    _receiptListModel.setFilter({}, true,
+        groupId: getGroupId(context), customFields: {});
   }
 
   /// The quick date control: a month stepper over the date field the chip row
@@ -467,6 +593,19 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
       children: [
         buildMonthStepper(),
         buildSortFilterBar(),
+        // Always mounted, collapsing to nothing without chips, so the paged list
+        // keeps its place among its siblings as filters come and go. Listens to
+        // the catalog on its own: a rename changes a chip's label but no
+        // condition, so nothing else would rebuild it -- and only the bar
+        // rebuilds, so the list does not refetch.
+        Consumer<CustomFieldModel>(
+          builder: (context, _, __) => ActiveReceiptFilterBar(
+            chips: _buildFilterChips(),
+            matchCount: _matchCount,
+            onRemove: _removeFilterChip,
+            onClearAll: _clearAllFilters,
+          ),
+        ),
         // Both slots are PINNED for free: PagedDataList returns an Expanded, so it takes
         // the remaining height and the bar never scrolls with the list. That is what
         // makes the bottom position reachable at all under infinite scroll -- and it is
@@ -477,7 +616,13 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
           onRefreshCallbackSet: (callback) {
             _refreshCallback = callback;
           },
-          noItemsFoundText: _receiptListModel.hasActiveFilter
+          onTotalCountChanged: (count) {
+            if (mounted && count != _matchCount) {
+              setState(() => _matchCount = count);
+            }
+          },
+          noItemsFoundText: _receiptListModel.hasActiveFilter(
+                  canFilterCustomFields: _canFilterCustomFields)
               ? "No receipts match this filter"
               : "No receipts found",
           listItemBuilder: (context, receipt, index) {
@@ -487,7 +632,8 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
           getPagedDataFuture: (pageKey) {
             var model = Provider.of<ReceiptListModel>(context, listen: false);
             model.setPage(pageKey, false);
-            var command = model.receiptPagedRequestCommand;
+            var command = model.receiptPagedRequestCommand(
+                canFilterCustomFields: _canFilterCustomFields);
 
             return OpenApiClient.client.getReceiptApi().getReceiptsForGroup(
                   groupId: int.parse(getGroupId(context)),

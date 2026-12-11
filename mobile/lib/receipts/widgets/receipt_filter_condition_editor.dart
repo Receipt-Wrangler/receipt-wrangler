@@ -9,6 +9,7 @@ import 'package:receipt_wrangler_mobile/enums/form_state.dart';
 import 'package:receipt_wrangler_mobile/models/context_model.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/models/user_model.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/filter_editor_parts.dart';
 import 'package:receipt_wrangler_mobile/shared/functions/multi_select_bottom_sheet.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/amount_field.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/category_select_field.dart';
@@ -16,7 +17,6 @@ import 'package:receipt_wrangler_mobile/shared/widgets/multi-select-field.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/tag_select_field.dart';
 import 'package:receipt_wrangler_mobile/theme/app_theme.dart';
 import 'package:receipt_wrangler_mobile/utils/bottom_sheet.dart';
-import 'package:receipt_wrangler_mobile/utils/date.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter_options.dart';
 
@@ -125,9 +125,11 @@ class ReceiptFilterConditionEditorState
 
   /// Re-reads the amount inputs whenever the form reports a change.
   ///
-  /// Only the keys the current operation actually renders are read: FormBuilder
-  /// runs with `clearValueOnUnregister: false`, so a field left behind by the
-  /// previous operation still has an entry in the value map.
+  /// Only the keys the current operation actually renders are read. The form
+  /// runs with `clearValueOnUnregister: true`, so an input the previous
+  /// operation hid cannot hand its old amount back when the same key is shown
+  /// again -- BETWEEN 20-150, then Equals, then BETWEEN with only From filled
+  /// would otherwise save 150 as the hidden To.
   void _syncAmountsFromForm() {
     final state = _formKey.currentState;
     if (state == null) {
@@ -135,8 +137,8 @@ class ReceiptFilterConditionEditorState
     }
 
     if (_operation == api.FilterOperation.BETWEEN) {
-      final start = _readAmount(state, _startKey);
-      final end = _readAmount(state, _endKey);
+      final start = readFilterAmount(state, _startKey);
+      final end = readFilterAmount(state, _endKey);
       if (start == null || end == null) {
         _setValue(null);
         return;
@@ -145,22 +147,7 @@ class ReceiptFilterConditionEditorState
       return;
     }
 
-    _setValue(_readAmount(state, _valueKey));
-  }
-
-  /// The amount in [key], or null when the user has not entered one.
-  ///
-  /// AmountField's `valueTransformer` maps an empty box to "0.00", so the
-  /// transformed value cannot tell "untouched" from "typed zero" -- and zero is
-  /// a filter the API honours (`amount = 0`), so guessing wrong silently hides
-  /// every receipt. Emptiness therefore comes from the RAW value and the
-  /// transformed one is only parsed once there is something to parse.
-  double? _readAmount(FormBuilderState state, String key) {
-    final raw = state.getRawValue<dynamic>(key);
-    if (raw == null || (raw is String && raw.trim().isEmpty)) {
-      return null;
-    }
-    return _parseAmount(state.instantValue[key]);
+    _setValue(readFilterAmount(state, _valueKey));
   }
 
   void _syncTextFromForm() {
@@ -169,15 +156,6 @@ class ReceiptFilterConditionEditorState
       return;
     }
     _setValue(state.instantValue[_valueKey] as String? ?? "");
-  }
-
-  /// AmountField's `valueTransformer` hands back a USD decimal string, the same
-  /// unit the API stores amounts in.
-  double? _parseAmount(dynamic raw) {
-    if (raw is double) return raw;
-    if (raw is num) return raw.toDouble();
-    if (raw is String) return double.tryParse(raw);
-    return null;
   }
 
   void _save() {
@@ -196,6 +174,7 @@ class ReceiptFilterConditionEditorState
   Widget build(BuildContext context) {
     return FormBuilder(
       key: _formKey,
+      clearValueOnUnregister: true,
       onChanged: _onFormChanged,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,29 +217,14 @@ class ReceiptFilterConditionEditorState
     final colorScheme = Theme.of(context).colorScheme;
 
     return [
-      const _SectionLabel("Operation"),
+      const FilterSectionLabel("Operation"),
       const SizedBox(height: 8),
-      // Deliberately NOT the app's filled accent chip. That treatment means
-      // "a value you picked" -- the categories and statuses in the field below
-      // are drawn that way. These pick a *mode*, so they take the tinted
-      // treatment instead and the two rows stay tellable apart on one sheet.
-      ChipTheme(
-        data: ChipTheme.of(context).copyWith(
-          selectedColor: colorScheme.primaryContainer,
-          // Material 3 resolves the label colour out of `labelStyle` rather
-          // than `secondaryLabelStyle`, so the selected state has to be
-          // restated here or the chip inherits the theme's white-on-primary
-          // and vanishes into the tint.
-          labelStyle: ChipTheme.of(context).labelStyle?.copyWith(
-                color: WidgetStateColor.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSecondaryContainer),
-              ),
-          shape: StadiumBorder(
-            side: BorderSide(color: colorScheme.outline),
-          ),
-        ),
+      // The tinted mode treatment, not the app's filled accent chip -- see
+      // TintedChipTheme.
+      TintedChipTheme(
+        selectedFill: colorScheme.primaryContainer,
+        selectedLabel: colorScheme.onPrimaryContainer,
+        selectedBorder: context.appColors.selectedChipBorder,
         child: Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -272,9 +236,6 @@ class ReceiptFilterConditionEditorState
                     labelStyle: const TextStyle(fontSize: 13),
                     selected: _operation == operation,
                     showCheckmark: false,
-                    side: _operation == operation
-                        ? BorderSide(color: context.appColors.selectedChipBorder)
-                        : null,
                     onSelected: (_) => _pickOperation(operation),
                   ))
               .toList(),
@@ -329,7 +290,7 @@ class ReceiptFilterConditionEditorState
               key: ValueKey("receipt-filter-amount-start-${_operation.name}"),
               label: "From",
               fieldName: _startKey,
-              initialAmount: _amountText(pair?[0]),
+              initialAmount: filterAmountText(pair?[0]),
               formState: WranglerFormState.edit,
               validator: _noValidation,
             ),
@@ -343,7 +304,7 @@ class ReceiptFilterConditionEditorState
               key: ValueKey("receipt-filter-amount-end-${_operation.name}"),
               label: "To",
               fieldName: _endKey,
-              initialAmount: _amountText(pair?[1]),
+              initialAmount: filterAmountText(pair?[1]),
               formState: WranglerFormState.edit,
               validator: _noValidation,
             ),
@@ -356,7 +317,7 @@ class ReceiptFilterConditionEditorState
       key: ValueKey("receipt-filter-amount-${_operation.name}"),
       label: widget.field.label,
       fieldName: _valueKey,
-      initialAmount: _amountText(_value),
+      initialAmount: filterAmountText(_value),
       formState: WranglerFormState.edit,
       validator: _noValidation,
     );
@@ -375,7 +336,7 @@ class ReceiptFilterConditionEditorState
     }
 
     if (_operation == api.FilterOperation.BETWEEN) {
-      return _TapField(
+      return FilterTapField(
         fieldKey: const ValueKey("receipt-filter-date-range"),
         label: widget.field.label,
         text: receiptFilterValueLabel(widget.field,
@@ -384,7 +345,7 @@ class ReceiptFilterConditionEditorState
       );
     }
 
-    return _TapField(
+    return FilterTapField(
       fieldKey: const ValueKey("receipt-filter-date"),
       label: widget.field.label,
       text: receiptFilterValueLabel(widget.field,
@@ -398,8 +359,8 @@ class ReceiptFilterConditionEditorState
     final picked = await showDatePicker(
       context: context,
       initialDate: current,
-      firstDate: _firstSelectableDate,
-      lastDate: _lastSelectableDate,
+      firstDate: filterFirstSelectableDate,
+      lastDate: filterLastSelectableDate,
     );
 
     // The pickers open on the ROOT navigator while this editor lives in a
@@ -423,8 +384,8 @@ class ReceiptFilterConditionEditorState
     final picked = await showDateRangePicker(
       context: context,
       initialDateRange: existing,
-      firstDate: _firstSelectableDate,
-      lastDate: _lastSelectableDate,
+      firstDate: filterFirstSelectableDate,
+      lastDate: filterLastSelectableDate,
     );
 
     if (!mounted) {
@@ -605,79 +566,9 @@ class ReceiptFilterConditionEditorState
     );
   }
 
-  String _amountText(dynamic amount) {
-    // `num`, not `double`: isReceiptFilterConditionValid accepts any num and
-    // the encoder sends an int as a number, so narrowing to double here would
-    // seed the field at zero and silently rewrite the condition on reopen.
-    return amount is num ? amount.toDouble().toString() : "0";
-  }
-
   static String? _noValidation(String? _) => null;
 
   static const _valueKey = "value";
   static const _startKey = "valueStart";
   static const _endKey = "valueEnd";
-}
-
-/// Bounds wide enough that a receipt date is never unreachable, without letting
-/// the picker scroll to the year 275760.
-final DateTime _firstSelectableDate = DateTime(2000);
-final DateTime _lastSelectableDate = DateTime(startOfDay(DateTime.now()).year + 5);
-
-/// A read-only, tappable field that reads like the app's other inputs.
-///
-/// The same shape MultiSelectField uses: an opaque GestureDetector wrapping the
-/// InputDecorator, so the label, the border and the padding gutters are all one
-/// tap target rather than just the text.
-class _TapField extends StatelessWidget {
-  const _TapField({
-    required this.fieldKey,
-    required this.label,
-    required this.text,
-    required this.onTap,
-  });
-
-  final Key fieldKey;
-
-  final String label;
-
-  final String text;
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      key: fieldKey,
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon: const Icon(Icons.calendar_today),
-        ),
-        child: Text(text),
-      ),
-    );
-  }
-}
-
-/// The design's uppercase micro-label above a section of the editor.
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.66,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
 }

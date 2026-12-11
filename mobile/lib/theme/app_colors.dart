@@ -91,6 +91,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.rowDivider,
     required this.accentText,
     required this.selectedChipBorder,
+    required this.accentLink,
+    required this.accentWash,
+    required this.onAccentWash,
     required this.historyRemovedSurface,
     required this.historyRemovedText,
     required this.historyAddedSurface,
@@ -132,6 +135,18 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Border of a chip in the tinted "selected mode" treatment (the filter
   /// editor's operation chips).
   final Color selectedChipBorder;
+
+  /// Small accent text that has to read as a link or a value on white: the
+  /// receipts list's "Clear filters", a custom field filter's summary line.
+  /// `$primary-palette` 800 in light, which clears 4.5:1 where [accentText]
+  /// (700) does not; the same light accent as [accentText] in dark.
+  final Color accentLink;
+
+  /// The custom field filter's accent wash -- its count pill, icon tiles and
+  /// the tinted chip fill -- and the text and icons drawn on it. The design's
+  /// `#E0F3FF` / `#006199` pair in light.
+  final Color accentWash;
+  final Color onAccentWash;
 
   /// The receipt history's change chips and its two boxes.
   final Color historyRemovedSurface;
@@ -205,6 +220,9 @@ class AppColors extends ThemeExtension<AppColors> {
     rowDivider: palette.slate100,
     accentText: palette.accentBlueDark,
     selectedChipBorder: palette.selectedChipBorder,
+    accentLink: Color(0xFF0072B4), // $primary-palette 800
+    accentWash: Color(0xFFE0F3FF),
+    onAccentWash: Color(0xFF006199), // $primary-palette 900
     historyRemovedSurface: palette.historyRemovedSurface,
     historyRemovedText: palette.historyRemovedText,
     historyAddedSurface: palette.historyAddedSurface,
@@ -284,6 +302,9 @@ class AppColors extends ThemeExtension<AppColors> {
     rowDivider: Color(0xFF334155),
     accentText: Color(0xFF5DC4FF),
     selectedChipBorder: Color(0x6627B1FF), // primary at 40%
+    accentLink: Color(0xFF5DC4FF),
+    accentWash: Color(0xFF13304C),
+    onAccentWash: Color(0xFF85D2FF),
     historyRemovedSurface: Color(0x38D63333),
     historyRemovedText: Color(0xFFF2BFBF),
     historyAddedSurface: Color(0x2E4CAF50),
@@ -321,6 +342,9 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? rowDivider,
     Color? accentText,
     Color? selectedChipBorder,
+    Color? accentLink,
+    Color? accentWash,
+    Color? onAccentWash,
     Color? historyRemovedSurface,
     Color? historyRemovedText,
     Color? historyAddedSurface,
@@ -346,6 +370,9 @@ class AppColors extends ThemeExtension<AppColors> {
       rowDivider: rowDivider ?? this.rowDivider,
       accentText: accentText ?? this.accentText,
       selectedChipBorder: selectedChipBorder ?? this.selectedChipBorder,
+      accentLink: accentLink ?? this.accentLink,
+      accentWash: accentWash ?? this.accentWash,
+      onAccentWash: onAccentWash ?? this.onAccentWash,
       historyRemovedSurface:
           historyRemovedSurface ?? this.historyRemovedSurface,
       historyRemovedText: historyRemovedText ?? this.historyRemovedText,
@@ -384,6 +411,9 @@ class AppColors extends ThemeExtension<AppColors> {
       rowDivider: mix(rowDivider, other.rowDivider),
       accentText: mix(accentText, other.accentText),
       selectedChipBorder: mix(selectedChipBorder, other.selectedChipBorder),
+      accentLink: mix(accentLink, other.accentLink),
+      accentWash: mix(accentWash, other.accentWash),
+      onAccentWash: mix(onAccentWash, other.onAccentWash),
       historyRemovedSurface: mix(
         historyRemovedSurface,
         other.historyRemovedSurface,

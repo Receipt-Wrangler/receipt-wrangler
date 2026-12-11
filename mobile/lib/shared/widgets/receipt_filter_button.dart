@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
 import 'package:receipt_wrangler_mobile/models/receipt-list-model.dart';
 import 'package:receipt_wrangler_mobile/receipts/screens/receipt_filter_screen.dart';
+import 'package:receipt_wrangler_mobile/shared/functions/permissions.dart';
 import 'package:receipt_wrangler_mobile/utils/group.dart';
 
 /// The receipts app bar's filter action, badged with how many conditions are
@@ -18,8 +20,11 @@ class ReceiptFilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // listen: true -- the badge has to follow setFilter.
-    final count = context.watch<ReceiptListModel>().activeFilterCount;
+    // listen: true -- the badge has to follow setFilter. Custom field conditions
+    // count only for a user who may send them.
+    final count = context.watch<ReceiptListModel>().activeFilterCount(
+        canFilterCustomFields: canFilterReceiptsByCustomFields(
+            context.watch<PermissionsModel>()));
     final groupId = getGroupId(context);
 
     return Badge(

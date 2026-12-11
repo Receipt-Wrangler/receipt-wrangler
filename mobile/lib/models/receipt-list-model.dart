@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:openapi/openapi.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_filter_fields.dart';
+import 'package:receipt_wrangler_mobile/constants/custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/constants/receipts.dart';
+import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
 class ReceiptListModel extends ChangeNotifier {
@@ -27,6 +29,18 @@ class ReceiptListModel extends ChangeNotifier {
   /// Unmodifiable so a caller cannot mutate the applied filter behind the
   /// model's back and leave the badge count disagreeing with the query.
   Map<String, ReceiptFilterCondition> get filter => Map.unmodifiable(_filter);
+
+  /// The applied custom field conditions, keyed by custom field id, in the
+  /// order they were added. Complete conditions only: [setFilter] and
+  /// [setCustomFieldFilter] drop anything that would not encode.
+  ///
+  /// Kept beside [_filter] rather than inside it because the built-in filter is
+  /// keyed by a fixed set of wire fields, while these are keyed by catalog ids
+  /// and ride on the request as one `customFields` list.
+  Map<int, CustomFieldFilterCondition> _customFieldFilter = {};
+
+  Map<int, CustomFieldFilterCondition> get customFieldFilter =>
+      Map.unmodifiable(_customFieldFilter);
 
   /// The group this model's quick-filter **state** belongs to, or null when it
   /// holds none.
@@ -68,20 +82,50 @@ class ReceiptListModel extends ChangeNotifier {
   /// Recomputed on every write rather than tracked, so a field toggled away
   /// from the default and back leaves nothing group-scoped behind.
   bool get _hasGroupScopedState =>
-      _filter.isNotEmpty || _quickDateField != defaultQuickDateFieldKey;
+      _filter.isNotEmpty ||
+      _customFieldFilter.isNotEmpty ||
+      _quickDateField != defaultQuickDateFieldKey;
 
   /// How many conditions are narrowing the list, i.e. the app bar's badge.
-  int get activeFilterCount => _filter.length;
+  ///
+  /// Custom field conditions count only when [canFilterCustomFields] -- the
+  /// caller's `app.custom-fields.read` -- because without it they are never
+  /// sent (see [receiptPagedRequestCommand]), so counting them would badge a
+  /// filter that is not narrowing anything. Required, rather than defaulted,
+  /// so no call site can forget the permission.
+  int activeFilterCount({required bool canFilterCustomFields}) =>
+      _filter.length +
+      (canFilterCustomFields ? _customFieldFilter.length : 0);
 
-  bool get hasActiveFilter => _filter.isNotEmpty;
+  bool hasActiveFilter({required bool canFilterCustomFields}) =>
+      activeFilterCount(canFilterCustomFields: canFilterCustomFields) > 0;
 
-  ReceiptPagedRequestCommand get receiptPagedRequestCommand =>
+  /// The filter both commands send, built fresh on every call: the paged and
+  /// summary commands must never share one builder, whose nested
+  /// `ListBuilder`s are mutable.
+  ///
+  /// Custom field conditions are left off entirely unless
+  /// [canFilterCustomFields]. The API 403s ANY request carrying one from a
+  /// caller without `app.custom-fields.read` -- the list and the summary both
+  /// -- so a condition kept from before a permission change would otherwise
+  /// take the whole screen down.
+  ReceiptPagedRequestFilter _requestFilter(bool canFilterCustomFields) {
+    final builder = buildReceiptPagedRequestFilter(_filter);
+    if (canFilterCustomFields) {
+      applyCustomFieldFilters(
+          builder, _customFieldFilter.values);
+    }
+    return builder.build();
+  }
+
+  ReceiptPagedRequestCommand receiptPagedRequestCommand(
+          {required bool canFilterCustomFields}) =>
       (ReceiptPagedRequestCommandBuilder()
             ..page = _page
             ..pageSize = 10
             ..orderBy = _orderBy
             ..sortDirection = _sortDirection
-            ..filter = buildReceiptPagedRequestFilter(_filter))
+            ..filter.replace(_requestFilter(canFilterCustomFields)))
           .build();
 
   /// The same applied filter, shaped for the summary endpoint.
@@ -95,9 +139,12 @@ class ReceiptListModel extends ChangeNotifier {
   /// disagree about what is filtered -- and so nobody hands ONE
   /// `buildReceiptPagedRequestFilter` result to both commands, which share a mutable
   /// nested builder.
-  ReceiptSummaryCommand receiptSummaryCommand({int? configurationGroupId}) =>
+  ReceiptSummaryCommand receiptSummaryCommand({
+    int? configurationGroupId,
+    required bool canFilterCustomFields,
+  }) =>
       (ReceiptSummaryCommandBuilder()
-            ..filter = buildReceiptPagedRequestFilter(_filter)
+            ..filter.replace(_requestFilter(canFilterCustomFields))
             ..configurationGroupId = configurationGroupId)
           .build();
 
@@ -160,12 +207,21 @@ class ReceiptListModel extends ChangeNotifier {
   /// know its group is one that can never be cleaned up: it silently follows the
   /// user into the next group, where its category, tag and user ids match
   /// nothing. Making the compiler ask is the point.
+  ///
+  /// [customFields] replaces the custom field conditions; **null keeps them**.
+  /// Every single-field write ([setFilterField], i.e. every month step) goes
+  /// through here, and a null-means-clear rule would wipe the custom
+  /// conditions on each one. Pass `{}` to clear them.
   void setFilter(
     Map<String, ReceiptFilterCondition> filter,
     bool notify, {
     required String groupId,
+    Map<int, CustomFieldFilterCondition>? customFields,
   }) {
     _filter = Map.of(filter);
+    if (customFields != null) {
+      _customFieldFilter = _completeOnly(customFields);
+    }
     _filterGroupId = _hasGroupScopedState ? groupId : null;
     if (notify) {
       notifyListeners();
@@ -194,6 +250,62 @@ class ReceiptListModel extends ChangeNotifier {
     }
 
     setFilter(next, true, groupId: groupId);
+  }
+
+  /// Replaces, or with a null [condition] removes, one custom field's
+  /// condition -- a chip's X on the receipts list. Notifies, so the list
+  /// refetches once.
+  void setCustomFieldFilter(
+    int customFieldId,
+    CustomFieldFilterCondition? condition, {
+    required String groupId,
+  }) {
+    final next = Map.of(_customFieldFilter);
+    if (condition == null) {
+      next.remove(customFieldId);
+    } else {
+      next[customFieldId] = condition;
+    }
+
+    setFilter(_filter, true, groupId: groupId, customFields: next);
+  }
+
+  /// Drops the custom field conditions the [catalog] says can no longer match
+  /// as authored (see `reconcileCustomFieldFilters`), notifying only when one
+  /// was dropped -- a notification refetches the list.
+  ///
+  /// **Pass only a catalog from a load that succeeded.** A failed load reads as
+  /// an empty catalog, which would drop every condition.
+  void pruneCustomFieldFilter(Iterable<CustomField> catalog) {
+    final kept = reconcileCustomFieldFilters(_customFieldFilter, catalog);
+    if (kept.length == _customFieldFilter.length) {
+      return;
+    }
+
+    _customFieldFilter = kept;
+    if (!_hasGroupScopedState) {
+      _filterGroupId = null;
+    }
+    notifyListeners();
+  }
+
+  /// [conditions] minus any that would not encode, keyed by their own field id
+  /// and capped at the API's limit -- the rules `toCustomFieldFilterConditions`
+  /// applies on the wire, applied at rest so the badge and chips count only
+  /// what is sent.
+  static Map<int, CustomFieldFilterCondition> _completeOnly(
+      Map<int, CustomFieldFilterCondition> conditions) {
+    final kept = <int, CustomFieldFilterCondition>{};
+    for (final condition in conditions.values) {
+      if (kept.length >= maxCustomFieldFilters) {
+        break;
+      }
+      if (!kept.containsKey(condition.customFieldId) &&
+          isCustomFieldFilterConditionComplete(condition)) {
+        kept[condition.customFieldId] = condition;
+      }
+    }
+    return kept;
   }
 
   /// Re-points the quick date control at another date field.
@@ -229,11 +341,12 @@ class ReceiptListModel extends ChangeNotifier {
   /// is what gets this *called* for a field-only change: together they stop the
   /// stepper arriving in a new group still pointed at `resolvedDate`.
   void clearFilter(bool notify) {
-    if (_filter.isEmpty && _quickDateField == defaultQuickDateFieldKey) {
+    if (!_hasGroupScopedState) {
       return;
     }
 
     _filter = {};
+    _customFieldFilter = {};
     _filterGroupId = null;
     _quickDateField = defaultQuickDateFieldKey;
     if (notify) {

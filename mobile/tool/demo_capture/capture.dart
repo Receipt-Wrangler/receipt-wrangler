@@ -397,3 +397,17 @@ void writeSideBySideGif({
 
 String canvasLabel(img.Image frame) =>
     '${frame.width * 2 + _panelGap}x${frame.height}';
+
+/// Writes one captured frame as a PNG still.
+///
+/// Synchronous for the same reason the GIF writers are: `testWidgets` runs in
+/// fake-async, where `File.writeAsBytes` never completes.
+void writePng(img.Image frame, String path) {
+  final bytes = img.encodePng(frame);
+  final file = File(path);
+  file.parent.createSync(recursive: true);
+  file.writeAsBytesSync(bytes);
+
+  // ignore: avoid_print
+  print('wrote $path — ${(bytes.length / 1024).toStringAsFixed(0)} KB');
+}

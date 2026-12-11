@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -97,5 +99,154 @@ void main() {
 
     expect(find.text("User 9"), findsOneWidget);
     expect(find.text("User 1"), findsNothing);
+  });
+  group("onTotalCountChanged", () {
+    /// Each fetch takes the next completer, so a test decides when, and in
+    /// which order, responses land.
+    Future<({List<Completer<Response<api.PagedData>>> pending, VoidCallback refresh, List<int> totals})>
+        pumpGated(WidgetTester tester) async {
+      final pending = <Completer<Response<api.PagedData>>>[];
+      final totals = <int>[];
+      VoidCallback? refresh;
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(children: [
+            PagedDataList(
+              onRefreshCallbackSet: (callback) => refresh = callback,
+              onTotalCountChanged: totals.add,
+              noItemsFoundText: "No receipts found",
+              listItemBuilder: (context, item, index) => Text((item
+                      .anyOf.values.values
+                      .whereType<api.UserView>()
+                      .first)
+                  .displayName),
+              getPagedDataFuture: (_) {
+                final completer = Completer<Response<api.PagedData>>();
+                pending.add(completer);
+                return completer.future;
+              },
+            ),
+          ]),
+        ),
+      ));
+      await tester.pump();
+
+      return (pending: pending, refresh: refresh!, totals: totals);
+    }
+
+    testWidgets("reports the total each response carries", (tester) async {
+      final list = await pumpGated(tester);
+
+      list.pending.single.complete(respond(page(const [1, 2], 2)));
+      await tester.pumpAndSettle();
+
+      expect(list.totals, [2]);
+    });
+
+    testWidgets("a response a refresh overtook reports nothing", (tester) async {
+      // The receipts list prints "N receipts match" from this: the old
+      // filter's total must not overwrite the new one when it lands late.
+      final list = await pumpGated(tester);
+      final stale = list.pending.single;
+
+      list.refresh();
+      await tester.pump();
+      list.pending.last.complete(respond(page(const [9], 1)));
+      await tester.pumpAndSettle();
+
+      stale.complete(respond(page(const [1, 2, 3], 3)));
+      await tester.pumpAndSettle();
+
+      expect(list.totals, [1]);
+      expect(find.text("User 9"), findsOneWidget);
+      expect(find.text("User 1"), findsNothing);
+    });
+  });
+
+  // infinite_scroll_pagination 5.1.1 starts a fetch only when the state it is
+  // handed differs from the one it last built. A refresh that lands after the
+  // first fetch started but before a frame showed it loading resets to exactly
+  // the state already built, so nothing restarts the page and the dropped
+  // fetch never finishes it: a spinner forever. The receipts list reaches this
+  // when a catalog prune refreshes it within one frame of mounting.
+  testWidgets("a refresh before the first page's loading frame still loads it",
+      (tester) async {
+    final pending = <Completer<Response<api.PagedData>>>[];
+    VoidCallback? refresh;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          PagedDataList(
+            onRefreshCallbackSet: (callback) => refresh = callback,
+            noItemsFoundText: "No receipts found",
+            listItemBuilder: (context, item, index) => Text((item
+                    .anyOf.values.values
+                    .whereType<api.UserView>()
+                    .first)
+                .displayName),
+            getPagedDataFuture: (_) {
+              final completer = Completer<Response<api.PagedData>>();
+              pending.add(completer);
+              return completer.future;
+            },
+          ),
+        ]),
+      ),
+    ));
+    expect(pending, hasLength(1), reason: "the first fetch has started");
+
+    refresh!();
+    await tester.pump();
+    await tester.pump();
+
+    expect(pending, hasLength(2), reason: "the refresh must refetch page 1");
+    pending.last.complete(respond(page(const [9], 1)));
+    pending.first.complete(respond(page(const [1], 1)));
+    await tester.pumpAndSettle();
+
+    expect(find.text("User 9"), findsOneWidget);
+    expect(find.text("User 1"), findsNothing);
+    expect(pending, hasLength(2), reason: "and nothing more");
+  });
+
+  testWidgets("control: an ordinary refresh fetches page 1 once",
+      (tester) async {
+    final pending = <Completer<Response<api.PagedData>>>[];
+    VoidCallback? refresh;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          PagedDataList(
+            onRefreshCallbackSet: (callback) => refresh = callback,
+            noItemsFoundText: "No receipts found",
+            listItemBuilder: (context, item, index) => Text((item
+                    .anyOf.values.values
+                    .whereType<api.UserView>()
+                    .first)
+                .displayName),
+            getPagedDataFuture: (_) {
+              final completer = Completer<Response<api.PagedData>>();
+              pending.add(completer);
+              return completer.future;
+            },
+          ),
+        ]),
+      ),
+    ));
+    pending.single.complete(respond(page(const [1], 1)));
+    await tester.pumpAndSettle();
+
+    refresh!();
+    await tester.pump();
+    await tester.pump();
+
+    expect(pending, hasLength(2), reason: "one refetch, not two");
+    pending.last.complete(respond(page(const [9], 1)));
+    await tester.pumpAndSettle();
+    expect(find.text("User 9"), findsOneWidget);
+    expect(pending, hasLength(2));
   });
 }

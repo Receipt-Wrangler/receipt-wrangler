@@ -50,3 +50,13 @@ bool canViewReceiptHistory(PermissionsModel permissionsModel, int groupId) {
   return permissionsModel.hasGroupPermission(
       groupId, Permission.groupPeriodReceiptsPeriodHistoryPeriodRead);
 }
+
+/// Whether the current user may filter receipts on custom field values. Gates
+/// on `app.custom-fields.read`: the API 403s any receipts or summary request
+/// that carries a custom field condition from a caller without it, so without
+/// the permission the filter screen hides its Custom Fields section and the
+/// conditions are never sent.
+bool canFilterReceiptsByCustomFields(PermissionsModel permissionsModel) {
+  return permissionsModel
+      .hasAppPermission(Permission.appPeriodCustomFieldsPeriodRead);
+}
