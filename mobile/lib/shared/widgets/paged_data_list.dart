@@ -80,6 +80,20 @@ class _PagedDataListState extends State<PagedDataList> {
       _generation++;
       _totalCount = null;
       _pagingController.refresh();
+
+      // The layout refetches only when the state it is handed differs from the
+      // one it last built. A refresh landing after the first fetch started but
+      // before any frame showed it loading resets to exactly that built state,
+      // so nothing would restart page 1 and the dropped fetch never ends it.
+      // Normally the layout's own fetch is already in flight by now; the guard
+      // makes this a no-op then (as does fetchNextPage's own in-flight check),
+      // and it can never fetch past page 1.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final state = _pagingController.value;
+        if (mounted && state.pages == null && !state.isLoading) {
+          _pagingController.fetchNextPage();
+        }
+      });
     });
   }
 

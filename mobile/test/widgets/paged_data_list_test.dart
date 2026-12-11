@@ -163,4 +163,90 @@ void main() {
       expect(find.text("User 1"), findsNothing);
     });
   });
+
+  // infinite_scroll_pagination 5.1.1 starts a fetch only when the state it is
+  // handed differs from the one it last built. A refresh that lands after the
+  // first fetch started but before a frame showed it loading resets to exactly
+  // the state already built, so nothing restarts the page and the dropped
+  // fetch never finishes it: a spinner forever. The receipts list reaches this
+  // when a catalog prune refreshes it within one frame of mounting.
+  testWidgets("a refresh before the first page's loading frame still loads it",
+      (tester) async {
+    final pending = <Completer<Response<api.PagedData>>>[];
+    VoidCallback? refresh;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          PagedDataList(
+            onRefreshCallbackSet: (callback) => refresh = callback,
+            noItemsFoundText: "No receipts found",
+            listItemBuilder: (context, item, index) => Text((item
+                    .anyOf.values.values
+                    .whereType<api.UserView>()
+                    .first)
+                .displayName),
+            getPagedDataFuture: (_) {
+              final completer = Completer<Response<api.PagedData>>();
+              pending.add(completer);
+              return completer.future;
+            },
+          ),
+        ]),
+      ),
+    ));
+    expect(pending, hasLength(1), reason: "the first fetch has started");
+
+    refresh!();
+    await tester.pump();
+    await tester.pump();
+
+    expect(pending, hasLength(2), reason: "the refresh must refetch page 1");
+    pending.last.complete(respond(page(const [9], 1)));
+    pending.first.complete(respond(page(const [1], 1)));
+    await tester.pumpAndSettle();
+
+    expect(find.text("User 9"), findsOneWidget);
+    expect(find.text("User 1"), findsNothing);
+    expect(pending, hasLength(2), reason: "and nothing more");
+  });
+
+  testWidgets("control: an ordinary refresh fetches page 1 once",
+      (tester) async {
+    final pending = <Completer<Response<api.PagedData>>>[];
+    VoidCallback? refresh;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          PagedDataList(
+            onRefreshCallbackSet: (callback) => refresh = callback,
+            noItemsFoundText: "No receipts found",
+            listItemBuilder: (context, item, index) => Text((item
+                    .anyOf.values.values
+                    .whereType<api.UserView>()
+                    .first)
+                .displayName),
+            getPagedDataFuture: (_) {
+              final completer = Completer<Response<api.PagedData>>();
+              pending.add(completer);
+              return completer.future;
+            },
+          ),
+        ]),
+      ),
+    ));
+    pending.single.complete(respond(page(const [1], 1)));
+    await tester.pumpAndSettle();
+
+    refresh!();
+    await tester.pump();
+    await tester.pump();
+
+    expect(pending, hasLength(2), reason: "one refetch, not two");
+    pending.last.complete(respond(page(const [9], 1)));
+    await tester.pumpAndSettle();
+    expect(find.text("User 9"), findsOneWidget);
+    expect(pending, hasLength(2));
+  });
 }

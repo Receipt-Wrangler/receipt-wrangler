@@ -41,6 +41,10 @@ Future<T?> showCompactFilterSheet<T>(
 /// footer's buttons reachable on a short screen -- a landscape phone with the
 /// keyboard up can leave less height than a pinned header and footer take
 /// between them. The cost is that a long body scrolls the header away.
+///
+/// A [fillHeight] sheet falls back to that same trade when the screen is too
+/// short to pin its header as well (below [_minFillHeight]): the body gets a
+/// fixed height and scrolls with the header, so the footer stays reachable.
 class CompactFilterSheetFrame extends StatelessWidget {
   const CompactFilterSheetFrame({
     super.key,
@@ -67,48 +71,80 @@ class CompactFilterSheetFrame extends StatelessWidget {
       child: footer,
     );
 
-    final column = fillHeight
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _horizontal),
-                child: header,
-              ),
-              const SizedBox(height: 20),
-              Expanded(child: body),
-              footerPadding,
-            ],
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: _horizontal),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      header,
-                      const SizedBox(height: 20),
-                      body,
-                    ],
-                  ),
-                ),
-              ),
-              footerPadding,
-            ],
+    // Only the footer is pinned; [scrolled] scrolls with the header above it.
+    Widget pinnedFooter(Widget scrolled) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(child: SingleChildScrollView(child: scrolled)),
+            footerPadding,
+          ],
+        );
+
+    final Widget content;
+    if (!fillHeight) {
+      content = pinnedFooter(Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _horizontal),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [header, const SizedBox(height: 20), body],
+        ),
+      ));
+    } else {
+      final paddedHeader = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _horizontal),
+        child: header,
+      );
+      content = LayoutBuilder(builder: (context, constraints) {
+        final height = constraints.maxHeight * _fillHeightFactor;
+        if (height >= _minFillHeight) {
+          return FractionallySizedBox(
+            heightFactor: _fillHeightFactor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                paddedHeader,
+                const SizedBox(height: 20),
+                Expanded(child: body),
+                footerPadding,
+              ],
+            ),
           );
+        }
+
+        // Too short to pin the header and the body's own controls as well:
+        // a landscape phone, with or without the keyboard, leaves the list no
+        // room at all. The body gets a fixed height and scrolls with the
+        // header, the same trade the non-fill layout makes.
+        return pinnedFooter(Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            paddedHeader,
+            const SizedBox(height: 20),
+            SizedBox(height: _shortBodyHeight, child: body),
+          ],
+        ));
+      });
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: fillHeight
-          ? FractionallySizedBox(heightFactor: 0.9, child: column)
-          : column,
+      child: content,
     );
   }
+
+  static const _fillHeightFactor = 0.9;
+
+  /// Below this, a [fillHeight] sheet stops pinning its header: the header,
+  /// gap and footer take about 160 of it, and the picker's search, type chips
+  /// and count row about as much again before its list gets a row.
+  static const _minFillHeight = 360.0;
+
+  /// The body's height when it scrolls with the header: the picker's controls
+  /// plus about three rows of its list.
+  static const _shortBodyHeight = 320.0;
 }
 
 /// A compact sheet's title block: an optional tinted icon tile, the title, and

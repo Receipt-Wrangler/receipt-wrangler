@@ -93,6 +93,14 @@ void main() {
 
       final first = model.loadCustomFields();
       final second = model.loadCustomFields();
+
+      // Joining means waiting: a second caller that returned at once would
+      // read an empty catalog while the first still loads.
+      var secondDone = false;
+      unawaited(second.whenComplete(() => secondDone = true));
+      await Future<void>.delayed(Duration.zero);
+      expect(secondDone, isFalse);
+
       responses[0].complete(customFieldCatalogResponse([projectCodeField]));
       await Future.wait([first, second]);
 

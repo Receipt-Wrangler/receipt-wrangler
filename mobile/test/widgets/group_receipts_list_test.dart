@@ -1050,6 +1050,27 @@ void main() {
       expect(requests, isEmpty, reason: "the query did not change");
     });
 
+    // A rename keeps the id and type, so the prune drops nothing and notifies
+    // nobody. The catalog landing is the only signal, e.g. a reload the filter
+    // screen started and was closed (back or X) before it finished.
+    testWidgets("a renamed field's chip follows the catalog, without a refetch",
+        (tester) async {
+      final harness = await pumpList(tester,
+          router: routerFor(route()),
+          harness: harnessWith(catalog: [reimbursableField]));
+      requests.clear();
+
+      harness.customFieldModel.setCustomFields([
+        buildCustomField(
+            id: 5, name: "Reimbursed", type: api.CustomFieldType.BOOLEAN),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.text("Reimbursed equals No"), findsOneWidget);
+      expect(find.text("Reimbursable equals No"), findsNothing);
+      expect(requests, isEmpty, reason: "no condition changed");
+    });
+
     testWidgets("the match count is the server's total", (tester) async {
       listTotal = 3;
       await pumpList(tester,
@@ -1106,6 +1127,27 @@ void main() {
         expect(requests, hasLength(2));
         expect(sentCustomFields(requests.last), isNull);
         expect(find.textContaining("Custom field"), findsNothing);
+      });
+
+      // No gate: the lookup lands, and the prune refreshes the list, before
+      // the first page's loading frame -- the race the gate above steps
+      // around. Bounded pumps, because the bug is a spinner that never settles.
+      testWidgets("is dropped, and the list still loads, when the lookup is instant",
+          (tester) async {
+        catalogResponse = [projectCodeField];
+        final harness = harnessWith();
+        await tester.pumpWidget(MultiProvider(
+          providers: receiptFilterProviders(harness),
+          child: MaterialApp.router(routerConfig: routerFor(route())),
+        ));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        expect(harness.receiptListModel.customFieldFilter, isEmpty);
+        expect(requests, hasLength(2), reason: "page 1 is fetched again");
+        expect(sentCustomFields(requests.last), isNull);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
       });
 
       testWidgets("is kept when the lookup fails", (tester) async {

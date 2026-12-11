@@ -355,9 +355,17 @@ class _CustomFieldFilterEditorState extends State<CustomFieldFilterEditor> {
             (option.value ?? "").toLowerCase().contains(query))
         .toList();
 
+    // Reads the live selection, not the list captured at build: two taps in
+    // one frame both run before a rebuild, and the second would otherwise
+    // drop the first.
     void toggle(int id, bool on) {
-      final next = List<int>.from(selected);
+      final current = _condition.value;
+      final next =
+          current is List ? List<int>.from(current.cast<int>()) : <int>[];
       if (on) {
+        if (next.contains(id)) {
+          return;
+        }
         next.add(id);
       } else {
         next.remove(id);

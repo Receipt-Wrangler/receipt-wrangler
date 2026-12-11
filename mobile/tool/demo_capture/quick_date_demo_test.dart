@@ -12,6 +12,7 @@ import 'package:receipt_wrangler_mobile/client/client.dart';
 import 'package:receipt_wrangler_mobile/groups/widgets/group_receipts_list.dart';
 import 'package:receipt_wrangler_mobile/models/category_model.dart';
 import 'package:receipt_wrangler_mobile/models/context_model.dart';
+import 'package:receipt_wrangler_mobile/models/custom_field_model.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/models/loading_model.dart';
 import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
@@ -162,6 +163,8 @@ Widget _app(ReceiptFilterHarness harness) {
       ChangeNotifierProvider<TagModel>.value(value: harness.tagModel),
       ChangeNotifierProvider<UserModel>.value(value: harness.userModel),
       ChangeNotifierProvider<ContextModel>(create: (_) => ContextModel()),
+      ChangeNotifierProvider<CustomFieldModel>.value(
+          value: harness.customFieldModel),
       ChangeNotifierProvider<LoadingModel>(create: (_) => LoadingModel()),
       ChangeNotifierProvider<PermissionsModel>(
           create: (_) => PermissionsModel()),

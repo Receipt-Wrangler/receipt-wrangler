@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openapi/openapi.dart' as api;
+import 'package:receipt_wrangler_mobile/receipts/widgets/compact_filter_sheet.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_picker_sheet.dart';
 
 import '../helpers/receipt_filter_widget_helpers.dart';
@@ -27,6 +28,8 @@ void main() {
     WidgetTester tester, {
     List<api.CustomField>? offered,
     int remaining = 50,
+    Size size = const Size(400, 860),
+    double keyboard = 0,
     required Future<void> Function(WidgetTester tester) act,
   }) async {
     List<int>? captured;
@@ -35,7 +38,8 @@ void main() {
     // Phone-sized, so the list builds every row: it is lazy, and the default
     // 800x600 surface leaves room for three.
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(400, 860);
+    tester.view.physicalSize = size;
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
     addTearDown(tester.view.reset);
 
     await pumpWithFilterHarness(
@@ -178,5 +182,40 @@ void main() {
     });
 
     expect(picked, isEmpty);
+  });
+  group("the sheet's height", () {
+    // The search field raises the keyboard, and on a landscape phone that
+    // leaves less room than the header, the search and chips and the footer
+    // take between them: the list got nothing and Done sat under the keyboard.
+    testWidgets("a short landscape screen keeps Done above the keyboard",
+        (tester) async {
+      const landscape = Size(800, 400);
+      const keyboard = 240.0;
+
+      final picked = await runPicker(tester,
+          size: landscape, keyboard: keyboard, act: (tester) async {
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(find.byKey(done)).bottom,
+            lessThanOrEqualTo(landscape.height - keyboard));
+        await tester.tap(find.byKey(done));
+      });
+
+      expect(picked, isEmpty, reason: "Done was tappable and closed the sheet");
+    });
+
+    testWidgets("control: a phone keeps its pinned header and bounded list",
+        (tester) async {
+      await runPicker(tester, act: (tester) async {
+        expect(
+            find.ancestor(
+                of: find.byType(FilterSheetHeader),
+                matching: find.byType(SingleChildScrollView)),
+            findsNothing,
+            reason: "the header only scrolls on a short screen");
+        expect(tester.getSize(find.byType(ListView)).height,
+            greaterThan(300));
+        await tester.tap(find.byKey(done));
+      });
+    });
   });
 }

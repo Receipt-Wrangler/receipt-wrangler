@@ -594,12 +594,17 @@ class _GroupReceiptsList extends State<GroupReceiptsList> {
         buildMonthStepper(),
         buildSortFilterBar(),
         // Always mounted, collapsing to nothing without chips, so the paged list
-        // keeps its place among its siblings as filters come and go.
-        ActiveReceiptFilterBar(
-          chips: _buildFilterChips(),
-          matchCount: _matchCount,
-          onRemove: _removeFilterChip,
-          onClearAll: _clearAllFilters,
+        // keeps its place among its siblings as filters come and go. Listens to
+        // the catalog on its own: a rename changes a chip's label but no
+        // condition, so nothing else would rebuild it -- and only the bar
+        // rebuilds, so the list does not refetch.
+        Consumer<CustomFieldModel>(
+          builder: (context, _, __) => ActiveReceiptFilterBar(
+            chips: _buildFilterChips(),
+            matchCount: _matchCount,
+            onRemove: _removeFilterChip,
+            onClearAll: _clearAllFilters,
+          ),
         ),
         // Both slots are PINNED for free: PagedDataList returns an Expanded, so it takes
         // the remaining height and the bar never scrolls with the list. That is what

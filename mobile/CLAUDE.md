@@ -1849,10 +1849,15 @@ What it adds:
   removable pill per condition, built-in and custom alike, then "N receipts match" and "Clear
   filters". It is always mounted and collapses to nothing when there are no chips.
 - Shared pieces the built-in editor now uses too: `compact_filter_sheet.dart` (the keyboard-safe
-  sheet frame and header; outside the picker's fill layout the header scrolls with the body and only
-  the footer is pinned, because a landscape phone with the keyboard up leaves less height than a
-  pinned header and footer need -- Apply ended up under the keyboard), `filter_editor_parts.dart` (the tinted chip theme, `FilterTapField`, the
+  sheet frame and header), `filter_editor_parts.dart` (the tinted chip theme, `FilterTapField`, the
   section label, the date bounds) and `lib/shared/widgets/dashed_border.dart`.
+- **The sheet frame pins only its footer on a short screen.** A landscape phone with the keyboard up
+  leaves less height than a pinned header and footer need, and Apply or Done ended up under the
+  keyboard. The editors' layout always scrolls the header with the body. The picker's fill layout
+  does so below `_minFillHeight` (360 px after the 0.9 height factor), with the body at a fixed
+  `_shortBodyHeight`; landscape with no keyboard is below that too. Portrait phones, keyboard up
+  included, keep the pinned header and the bounded list. `custom_field_picker_sheet_test.dart` pins
+  both sides.
 
 **Storage and writes (`ReceiptListModel`).**
 - `_customFieldFilter` is a `Map<int, CustomFieldFilterCondition>`, insertion-ordered, holding
@@ -1916,18 +1921,28 @@ its draft and the model when the catalog lands; the model notifies only when som
   (`lib/utils/receipt_filter_labels.dart`).
 - A **catalog catch-up load** runs only when a chip names an id the catalog does not hold, so the
   chip can show the field's name. It reconciles on success like the filter screen does.
+- **The chip bar listens to `CustomFieldModel`** through a `Consumer`, so a renamed field's chip
+  follows the catalog. A rename changes no condition, so the prune notifies nobody, and nothing else
+  rebuilds the bar when a reload lands after the filter screen closed. Only the bar rebuilds, so the
+  list does not refetch. Any harness mounting `GroupReceiptsList` therefore needs a
+  `CustomFieldModel` provider (the demo captures under `tool/` included).
 - **"N receipts match" is the server's total**, reported through `PagedDataList.onTotalCountChanged`.
   A refresh bumps a generation counter, so a response to a query that has since been refreshed away
   neither reports nor writes `_totalCount`.
 - The bar appearing must not cost `PagedDataList` its State (the `GlobalKey` from "Receipt summary"
   covers it, and `group_receipts_list_test.dart` pins it).
 
-**A pagination race the tests have to step around.** In infinite_scroll_pagination 5.1.1, a
+**A pagination race, guarded in `PagedDataList`.** In infinite_scroll_pagination 5.1.1, a
 `refresh()` that lands during the first-page fetch, before any frame has rendered the loading state,
-leaves `PagedLayoutBuilder.didUpdateWidget` comparing equal states, so it never refetches. The app
-does not hit it, because the catalog catch-up goes over the network. A widget test with an instant
-mock does. `group_receipts_list_test.dart` therefore holds the catalog response on a `Completer`
-(`catalogGate`) until after the first page has landed.
+leaves `PagedLayoutBuilder.didUpdateWidget` comparing equal states, so it never refetches, and the
+dropped fetch never ends the spinner. The app can hit it: the catalog catch-up's prune refreshes the
+list, and against a LAN or localhost server that round trip can finish within the first frame.
+`PagedDataList`'s refresh callback therefore schedules a post-frame `fetchNextPage()`, guarded on
+`pages == null && !isLoading`. That is a no-op whenever the layout's own fetch is in flight,
+and it can never fetch past page 1. Pinned by `paged_data_list_test.dart` (plus a control that an
+ordinary refresh fetches once) and by the "lookup is instant" case in
+`group_receipts_list_test.dart`. The other tests there still hold the catalog response on a
+`Completer` (`catalogGate`), so they assert one ordering rather than racing.
 
 **Theme tokens** (`AppColors`), each light value a design literal:
 

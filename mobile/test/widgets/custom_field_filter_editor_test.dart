@@ -3,6 +3,7 @@ import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:receipt_wrangler_mobile/receipts/widgets/custom_field_filter_editor.dart';
+import 'package:receipt_wrangler_mobile/receipts/widgets/filter_editor_parts.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_custom_field_filter.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter.dart';
 
@@ -196,6 +197,12 @@ void main() {
               "Shows receipts where Mileage Cost is between "
               "${formatFilterAmount(20)} and ${formatFilterAmount(150)}.");
 
+          // The inputs, not only the seeded condition: initialAmount in,
+          // valueTransformer out.
+          final form = tester.state<FormBuilderState>(find.byType(FormBuilder));
+          expect(readFilterAmount(form, "valueStart"), 20.0);
+          expect(readFilterAmount(form, "valueEnd"), 150.0);
+
           await tester.tap(find.byKey(applyKey));
         },
       );
@@ -253,6 +260,20 @@ void main() {
         await tester.pump();
         expect(sentence(tester),
             "Shows receipts where Expense Type is Travel or Meals.");
+        await tester.tap(find.byKey(applyKey));
+      });
+
+      expect(result!.condition!.value, [201, 202]);
+    });
+
+    testWidgets("two taps in one frame keep both options", (tester) async {
+      final field = selectField(["Travel", "Meals", "Lodging"]);
+
+      final result = await runEditor(tester, field: field, act: (tester) async {
+        // No pump between: both callbacks run before the editor rebuilds.
+        await tester.tap(find.byKey(const ValueKey("custom-field-filter-option-201")));
+        await tester.tap(find.byKey(const ValueKey("custom-field-filter-option-202")));
+        await tester.pump();
         await tester.tap(find.byKey(applyKey));
       });
 
