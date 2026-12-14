@@ -30,7 +30,7 @@ const XTypeGroup receiptFileTypeGroup = XTypeGroup(
 ///
 /// Needs **no runtime permission** on either platform — that is the point of
 /// the system pickers. Do not route it through `ensureCameraAccess` or
-/// `Gal.requestAccess` (that one is for *saving* to the library), and never
+/// `Gal.requestPermission` (that one is for *saving* to the library), and never
 /// declare `READ_MEDIA_IMAGES`: Play Console requires a restricted-permission
 /// declaration for it when the system picker would do.
 ///

@@ -21,9 +21,9 @@ Future<void> saveReceiptImageToGallery(
       return;
     }
 
-    // Gal.requestAccess() returns false when the user denies gallery access;
+    // Gal.requestPermission() returns false when the user denies gallery access;
     // bail out instead of falling through to a putImageBytes that would throw.
-    if (!await Gal.requestAccess()) {
+    if (!await Gal.requestPermission()) {
       if (context.mounted) {
         showErrorSnackbar(context, "Gallery access denied");
       }

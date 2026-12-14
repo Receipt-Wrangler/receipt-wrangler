@@ -11,10 +11,10 @@ class AuthModel extends ChangeNotifier {
 
   api.Claims? get claims => _claims;
 
+  // No AndroidOptions: v11 removed `encryptedSharedPreferences`. The v10
+  // builds already migrated that data to the default cipher (their default
+  // `migrateOnAlgorithmChange: true`), so the defaults read it as-is.
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
-      aOptions: AndroidOptions(
-        encryptedSharedPreferences: true,
-      ),
       iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock));
 
   final String _refreshTokenKey = "refreshToken";

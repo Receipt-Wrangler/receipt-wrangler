@@ -36,11 +36,11 @@ void main() {
       return null;
     });
     messenger.setMockMethodCallHandler(gal, (call) async {
-      if (call.method == 'requestAccess') {
+      if (call.method == 'requestPermission') {
         galCalls += 1;
         return galGate.future;
       }
-      if (call.method == 'hasAccess') return true;
+      if (call.method == 'hasPermission') return true;
       return null;
     });
   });
@@ -87,7 +87,7 @@ void main() {
       return null;
     });
     messenger.setMockMethodCallHandler(gal, (call) async {
-      if (call.method == 'requestAccess') {
+      if (call.method == 'requestPermission') {
         galCalls += 1;
         return true;
       }

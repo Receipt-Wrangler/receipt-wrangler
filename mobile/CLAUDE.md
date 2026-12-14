@@ -982,7 +982,7 @@ class-level seam would be redundant *and* would stub out the bytes→`MultipartF
 **No runtime permission is required and none must be added.** The Android Photo Picker and PHPicker
 both work without one — that is their whole point, and Play Console requires a restricted-permission
 declaration to justify `READ_MEDIA_IMAGES` when the system picker would do. Do **not** route these
-through `ensureCameraAccess` or `Gal.requestAccess`: the latter is for *saving* to the library
+through `ensureCameraAccess` or `Gal.requestPermission`: the latter is for *saving* to the library
 (`saveReceiptImageToGallery`), which is what `WRITE_EXTERNAL_STORAGE` and
 `NSPhotoLibraryAddUsageDescription` are for. `NSPhotoLibraryUsageDescription` already existed and
 needed no change.
@@ -1063,7 +1063,7 @@ snackbar and nothing else, because both already sit inside a surface that offers
 tap away — opening a second Quick Scan flow over the top would be wrong. The latter two went
 uncaught at first, so a denied camera threw out of an async `onTap` and the scan icon simply
 appeared to do nothing. Pinned by `test/widgets/quick_scan_sheet_test.dart` ("a denied camera
-explains itself instead of escaping"), which asserts on the **permission-request count** rather than
+explains itself instead of escaping"), which asserts on the **scanner invocation count** rather than
 the snackbar count — `ScaffoldMessenger` renders one snackbar into *every* registered `Scaffold`, and
 while the sheet is open that is both the sheet's and the route's underneath, so `findsOneWidget`
 would fail for a reason that has nothing to do with the code under test.
@@ -1097,8 +1097,12 @@ deliberately for the iOS 26.x render-pause freeze (GitHub #617).
 mirroring the settable `OpenApiClient.client` and `QrScannerScreen`'s `debugForce*` flags.
 
 Two latent bugs on this path were fixed alongside: `scanImagesMultiPart` dereferenced a null with
-`!` (the scanner returns null on cancel, now an ordinary flow), and `getPictures` re-requests camera
-permission itself and **throws** when it is missing (now caught → photo-library fallback). A third —
+`!` (the scanner returns null on cancel, now an ordinary flow), and the scanner re-checks camera
+permission itself and **throws** when it is missing (now caught → photo-library fallback). Since
+cunning_document_scanner 3.0 that check is **native** (`permission_denied` from the channel, surfaced
+as `CunningDocumentScannerException`), not a Dart-side permission_handler request, so a widget test
+drives it with `installDocumentScannerChannelMock(..., errorCode: 'permission_denied')`. The app
+calls `scanDocuments` and reads `ScanResult.images`; `getPictures` is deprecated and goes in 4.0. A third —
 `getGalleryImages` throwing off android/ios — is gone with the picker rework below, which deleted the
 `Platform.operatingSystem` switch entirely.
 
@@ -3153,7 +3157,7 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 - **Reaching the receipt entry points:** a **tap** on the scan slot is a direct action, so manual entry is reached by **holding** it — `openManualReceiptForm(tester)` (`helpers/receipt_test_helpers.dart`) is the shared path, and it works on every screen and in every flag state (the receipts-screen overflow menu does not). Use `scanNavSlot()` rather than `find.text('Add')` when you only need to *reach* the slot: its label is "Scan" or "Add" depending on the caller's gates.
 - **Driving camera permission states:** set `debugCameraAccessOverride` (`lib/utils/permissions.dart`) rather than swapping the permission channel mock — login bootstrap also touches permission_handler, and the override pins only the branch under test. See `quick_scan_camera_denied_test.dart`. The suite uses the first-party `integration_test` package, which **cannot** drive native OS permission dialogs; that would need Patrol.
 - **Shared channel mocks live in `test/helpers/channel_mocks.dart`,** not here: the widget suite is the gating one and must not import from `integration_test/`. `helpers/platform_mocks.dart` re-exports them, along with `test/helpers/image_picker_mock.dart` (`installImagePickerMock` / `installFailingImagePickerMock`) which lives there for the same reason. `installPermissionMocks(status:, requestStatus:)` is the parameterised variant (`PermissionStatusWire` names the wire ints); `installCameraGalleryPermissionMocks()` is the always-granted one the scanner path needs.
-- **Document-scanner mock must grant camera permission on every platform:** `CunningDocumentScanner.getPictures` requests `Permission.camera` **itself** (Dart-side, via `permission_handler`) before invoking its native channel, so `installDocumentScannerMock()` also calls `installCameraGalleryPermissionMocks()` (extracted from `installLinuxDesktopMocks`) on **all** platforms — not just Linux. Without it, iOS/Android hit the real permission_handler: the fire-and-forget `requestPermissions()` in `main.dart` leaves an app-init camera request **pending** (its native dialog is never dismissed in a headless test), and `getPictures`' own camera request then collides with it → `PlatformException(ERROR_ALREADY_REQUESTING_PERMISSIONS)`. Granting up front makes both requests resolve instantly with no dialog. Only this scan path needs the mobile grant; every other spec hits permission_handler natively (one fire-and-forget request, never a second) and stays green. `flutter_secure_storage` stays **real** on iOS/Android (only Linux mocks it).
+- **Document-scanner mock grants camera permission on every platform:** `installDocumentScannerMock()` also calls `installCameraGalleryPermissionMocks()` (extracted from `installLinuxDesktopMocks`) on **all** platforms — not just Linux. It dates from cunning_document_scanner 2.x, whose `getPictures` requested `Permission.camera` Dart-side and collided with the pending app-init request from `main.dart` (`PlatformException(ERROR_ALREADY_REQUESTING_PERMISSIONS)`). 3.x checks the camera natively, and the channel mock answers `scanDocuments` before any native code runs, so the grant is now belt and braces: it keeps every permission_handler call on these paths instant with no dialog. `flutter_secure_storage` stays **real** on iOS/Android (only Linux mocks it).
 - **Linux build linker/ar:** the desktop build resolves its toolchain from the installed clang's dir (e.g. `/usr/lib/llvm-19/bin`). With only `clang` installed you get `Failed to find any of [ld.lld, ld]` then `[llvm-ar, ar]` — install `lld` **and** the matching `llvm` package (see the Flutter SDK Setup apt line above) so `ld.lld` / `llvm-ar` land in that dir.
 - **Headless display:** Flutter Linux desktop apps render through GTK and exit immediately without a display. `run-e2e.sh` auto-wraps in `xvfb-run` when `$DISPLAY` is unset. If you see "The log reader stopped unexpectedly, or never started," your display setup isn't working — check `xvfb-run --help` or set `DISPLAY` to a real X server.
 - **`libsecret-1-dev` at build time:** the `flutter_secure_storage_linux` plugin's CMakeLists.txt does a `pkg_check_modules(libsecret-1>=0.18.4)` — if the dev headers aren't installed, the build fails with "The following required packages were not found: libsecret-1". Installed as a prereq above.

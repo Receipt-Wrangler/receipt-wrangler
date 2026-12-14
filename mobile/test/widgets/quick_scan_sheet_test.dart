@@ -175,7 +175,10 @@ void main() {
       // Deliberately the message and not fallBackToPhotos -- that opens a whole
       // new Quick Scan flow, and this sheet is already open with a photo source
       // one tap away in its own app bar.
-      final permCalls = installPermissionMocks(status: PermissionStatusWire.denied);
+      // The scanner checks the camera natively and reports a refusal as
+      // `permission_denied`, which the plugin surfaces as that exception.
+      final scanCalls = installDocumentScannerChannelMock(const <String>[],
+          errorCode: 'permission_denied');
       addTearDown(clearPermissionMocks);
 
       await pumpSheet(tester,
@@ -188,11 +191,10 @@ void main() {
           reason: 'the permission failure must not escape the callback');
       // findsWidgets, not findsOneWidget: ScaffoldMessenger renders the snack
       // bar into every registered Scaffold, and while the sheet is open that is
-      // both the sheet's and the route's underneath. `requests` is the honest
-      // proof it was REPORTED once -- the scanner asks for camera permission
-      // exactly once per invocation.
+      // both the sheet's and the route's underneath. `scans` is the honest
+      // proof it was REPORTED once -- one tap invokes the scanner once.
       expect(find.text(cameraDeniedFallbackMessage), findsWidgets);
-      expect(permCalls.requests, 1, reason: 'one tap, one attempt');
+      expect(scanCalls.scans, 1, reason: 'one tap, one attempt');
     });
 
     testWidgets('routes each entry to its own picker', (tester) async {

@@ -23,8 +23,9 @@ Future<List<UploadMultipartFileData>> scanImagesMultiPart(
   // Null is what the scanner returns when the user backs out of it, which the
   // Scan entry point makes an ordinary flow rather than an edge case -- so it
   // must read as "no pages", not as a null dereference.
-  var filePaths =
-      await CunningDocumentScanner.getPictures(noOfPages: numberOfPages) ?? [];
+  final scan =
+      await CunningDocumentScanner.scanDocuments(noOfPages: numberOfPages);
+  final filePaths = scan?.images ?? const <String>[];
 
   if (filePaths.isEmpty) {
     return files;
