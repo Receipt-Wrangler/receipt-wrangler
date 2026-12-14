@@ -64,6 +64,8 @@ void main() {
   const pageIndicatorKey = ValueKey('quick-scan-page-indicator');
   const previousPageKey = ValueKey('quick-scan-previous-page');
   const nextPageKey = ValueKey('quick-scan-next-page');
+  const submitKey = ValueKey('quick-scan-submit');
+  const deleteImageKey = ValueKey('quick-scan-delete-image');
 
   late BuildContext capturedContext;
 
@@ -388,8 +390,7 @@ void main() {
             'scroll assertion below would pass without any scrolling');
 
     await tester.tap(find.descendant(
-        of: find.byType(BottomSubmitButton),
-        matching: find.byType(FilledButton)));
+        of: find.byKey(submitKey), matching: find.byType(FilledButton)));
     await tester.pumpAndSettle();
 
     expect(find.text('2 of 2'), findsOneWidget,
@@ -412,6 +413,72 @@ void main() {
 
     expect(find.text(requiredError), findsNothing,
         reason: 'the error clears as soon as the field is filled in');
+  });
+
+  testWidgets(
+      'deleting a page while the carousel moves still reveals the right one',
+      (tester) async {
+    // The delete icon stays live while the reveal animates to the page with
+    // the missing field, and it removes from the same list the reveal holds.
+    // Reading that page back by index afterwards threw a RangeError here: the
+    // list is one page long and the index still says the second.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final client = _MockOpenapi();
+    OpenApiClient.client = client;
+
+    final settings = buildGroupReceiptSettings(groupId: 5).rebuild((b) => b
+      ..quickScanPaidByEnabled = false
+      ..quickScanStatusEnabled = false
+      ..quickScanCommentEnabled = true
+      ..quickScanCommentRequired = true);
+    final filled = buildQuickScanImage(groupId: 5)..comment = 'Team lunch';
+    final missing = buildQuickScanImage(groupId: 5);
+
+    await pumpSheet(
+      tester,
+      aiEnabled: true,
+      permissions: [
+        quickScan,
+        create,
+        api.Permission.groupPeriodCommentsPeriodCreate,
+      ],
+      groups: [
+        buildGroup(id: 5, name: 'Household', receiptSettings: settings),
+      ],
+      initialImages: [filled, missing],
+    );
+
+    const requiredError = 'This field cannot be empty.';
+    final comment = find.byWidgetPredicate(
+        (w) => w is FormBuilderTextField && w.name == 'comment');
+
+    await tester.tap(find.descendant(
+        of: find.byKey(submitKey), matching: find.byType(FilledButton)));
+    await tester.pump();
+    // The carousel has only just started moving, so this deletes the page
+    // still on screen: the filled one.
+    await tester.tap(find.byKey(deleteImageKey));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(requiredError), findsOneWidget,
+        reason: 'the page left is the one missing its comment');
+    expect(tester.widget<FormBuilderTextField>(comment).initialValue,
+        isNot('Team lunch'),
+        reason: 'the filled page is the one that was deleted');
+    final viewport = tester.getRect(find
+        .ancestor(
+          of: comment,
+          matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down),
+        )
+        .first);
+    expect(tester.getRect(comment).bottom, lessThanOrEqualTo(viewport.bottom),
+        reason: 'the reveal still scrolls to the missing field');
+    verifyNever(() => client.getReceiptApi());
   });
 
   testWidgets('the submit button stays clear of an open keyboard',

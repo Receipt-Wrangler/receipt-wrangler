@@ -165,6 +165,7 @@ Widget _getSubmitButton(
       }
 
       return BottomSubmitButton(
+        key: const ValueKey("quick-scan-submit"),
         onPressed: () async {
           final loadingModel = Provider.of<LoadingModel>(context, listen: false);
           await _submitQuickScan(context, imageSubject,
@@ -344,6 +345,11 @@ Future<void> _revealQuickScanErrors(
     image.showValidationErrors = true;
   }
   imageSubject.add(images);
+  // Held by identity, not by index: the delete icon stays live while the
+  // carousel animates and removes from this same list, so after the waits
+  // `images[index]` can be out of range or a different image. A deleted
+  // image's form is unmounted, so its state reads null below.
+  final target = images[index];
 
   if (infiniteScrollController.hasClients &&
       infiniteScrollController.selectedItem != index) {
@@ -353,7 +359,7 @@ Future<void> _revealQuickScanErrors(
   // exists, with its errors laid out, only after the next frame.
   await WidgetsBinding.instance.endOfFrame;
 
-  final form = images[index].formKey.currentState;
+  final form = target.formKey.currentState;
   if (form == null) {
     return;
   }
@@ -407,6 +413,7 @@ Widget _getDeleteIcon(
             final isCompleted = completedSnapshot.hasData && completedSnapshot.data == true;
 
             return DeleteButton(
+              key: const ValueKey("quick-scan-delete-image"),
               onPressed: isCompleted
                   ? null
                   : () {

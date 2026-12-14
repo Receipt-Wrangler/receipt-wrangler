@@ -1265,6 +1265,10 @@ showing the snackbar, calls `_revealQuickScanErrors` (`lib/shared/functions/quic
   form's `State`, because the carousel builds only the page on screen and destroys the others.
 - **The carousel animates to that page** if it is not already showing (`animateToItem`), then waits
   for `endOfFrame` so its form is mounted.
+- **The page is held as the `QuickScanImage`, not its index.** The delete icon stays live during
+  that wait and removes from the same list, so `images[index]` afterwards could be out of range (a
+  `RangeError`) or another page. A deleted page's form is unmounted, so its `formKey` reads null
+  and the reveal stops there.
 - **`validate(focusOnInvalid: false)`**, then the topmost field with an error (by
   `localToGlobal().dy`) is scrolled into view with that page's **own** vertical scrollable:
   `Scrollable.maybeOf(context, axis: Axis.vertical)?.position.ensureVisible(...)`.
@@ -1287,7 +1291,8 @@ the later autovalidate passes reuse.
   `quick_scan_sheet_test.dart` ("a blocked submit shows the page with the missing field, scrolled
   to it": a two-page sheet, the page indicator at "2 of 2", the comment's rect inside its page's
   viewport, no keyboard, no API call, and the error clearing on input). Both fail against the old
-  wiring; the sheet test also fails with the `ensureVisible` removed.
+  wiring; the sheet test also fails with the `ensureVisible` removed. "deleting a page while the
+  carousel moves still reveals the right one" fails with the index read back in.
 - **E2E:** `expectQuickScanSubmitBlocked` (`integration_test/helpers/quick_scan_actions.dart`) now
   also waits for a field's `This field cannot be empty.`, so every existing blocked-submit spec
   (`quick_scan_submit_test`, `quick_scan_config_response_test`, `receipt_role_requirements_test`)
