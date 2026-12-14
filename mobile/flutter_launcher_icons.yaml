@@ -1,3 +1,10 @@
+# Run from mobile/ when assets/logo.png changes:
+#
+#   dart pub global activate flutter_launcher_icons
+#   dart pub global run flutter_launcher_icons
+#
+# It is deliberately NOT in pubspec.yaml: it is a one-off generator, and as a
+# dependency its pinned cli_util ^0.4.1 blocked flutter_svg >=2.6.0.
 flutter_launcher_icons:
   image_path: "assets/logo.png"
   android:

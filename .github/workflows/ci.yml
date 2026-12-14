@@ -136,7 +136,7 @@ jobs:
       # the two in sync so unit and e2e runs can't drift onto different SDKs.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
       - name: Install dependencies

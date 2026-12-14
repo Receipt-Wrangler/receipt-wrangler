@@ -78,7 +78,8 @@ EXPOSE 80
 # build toolchain; libsecret-1-dev is required to build the
 # flutter_secure_storage_linux plugin (pkg-config fails CMake without it);
 # libwebkit2gtk-4.1-dev + libsoup-3.0-dev are required by desktop_webview_window,
-# which flutter_web_auth_2 pulls in transitively -- its Linux CMakeLists
+# which flutter_web_auth_2 pulls in transitively (via
+# flutter_web_auth_2_desktop_webview since 6.x) -- its Linux CMakeLists
 # pkg_check_modules on both, so without them `flutter test -d linux`
 # (mobile/run-e2e.sh) fails to build every plugin, not just that one;
 # xvfb lets the integration_test suite run headlessly under `xvfb-run`.
@@ -92,7 +93,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # stable hash from
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 # (current_release.stable → releases[].version).
-ENV FLUTTER_VERSION=3.41.7
+ENV FLUTTER_VERSION=3.50.3
 RUN curl -fL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
       -o /tmp/flutter.tar.xz \
     && tar xf /tmp/flutter.tar.xz -C /opt \
