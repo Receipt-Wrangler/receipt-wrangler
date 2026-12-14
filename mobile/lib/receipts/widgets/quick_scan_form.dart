@@ -35,13 +35,18 @@ class QuickScanForm extends StatefulWidget {
       required this.image,
       required this.index,
       required this.onFormChangeCallback,
-      this.enabled = true});
+      this.enabled = true,
+      this.showErrors = false});
 
   final GlobalKey<FormBuilderState> formKey;
   final QuickScanImage image;
   final int index;
   final void Function(QuickScanFormValues values) onFormChangeCallback;
   final bool enabled;
+
+  /// Shows every field's error, so a refused submit marks what is missing,
+  /// and keeps them current, so each one clears as soon as it is filled in.
+  final bool showErrors;
 
   @override
   State<QuickScanForm> createState() => _QuickScanForm();
@@ -52,10 +57,38 @@ class _QuickScanForm extends State<QuickScanForm> {
       Provider.of<UserPreferencesModel>(context, listen: false).userPreferences;
   int groupId = 0;
 
+  /// Whether this form has run its first, non-focusing validation. Form-level
+  /// autovalidate waits for it: Flutter's Form validates on its first build,
+  /// and until `validate(focusOnInvalid: false)` has run, flutter_form_builder
+  /// focuses the first invalid field -- so a revealed page would open with its
+  /// comment focused and the keyboard over the page.
+  bool _errorsShown = false;
+
   @override
   initState() {
     super.initState();
     groupId = widget.image.groupId ?? 0;
+    if (widget.showErrors) {
+      _showErrorsAfterFrame();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant QuickScanForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showErrors && !_errorsShown) {
+      _showErrorsAfterFrame();
+    }
+  }
+
+  void _showErrorsAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _errorsShown) {
+        return;
+      }
+      widget.formKey.currentState?.validate(focusOnInvalid: false);
+      setState(() => _errorsShown = true);
+    });
   }
 
   void onValueChange() {
@@ -187,11 +220,12 @@ class _QuickScanForm extends State<QuickScanForm> {
     );
   }
 
-  Widget _buildCategoryField() {
+  Widget _buildCategoryField(bool required) {
     return CategorySelectField(
       fieldName: "categories",
       label: "Categories",
       groupId: groupId,
+      required: required,
       initialCategories:
           (widget.formKey.currentState?.fields["categories"]?.value
                   as List<api.Category>?) ??
@@ -207,11 +241,12 @@ class _QuickScanForm extends State<QuickScanForm> {
     );
   }
 
-  Widget _buildTagField() {
+  Widget _buildTagField(bool required) {
     return TagSelectField(
       fieldName: "tags",
       label: "Tags",
       groupId: groupId,
+      required: required,
       initialTags: (widget.formKey.currentState?.fields["tags"]?.value
               as List<api.Tag>?) ??
           widget.image.tags,
@@ -267,12 +302,16 @@ class _QuickScanForm extends State<QuickScanForm> {
     final showStatus = config.showStatus;
     final requireStatus = config.requireStatus;
     final showCategories = config.showCategories;
+    final requireCategories = config.requireCategories;
     final showTags = config.showTags;
+    final requireTags = config.requireTags;
     final showComment = config.showComment;
     final requireComment = config.requireComment;
 
     return FormBuilder(
         key: widget.formKey,
+        autovalidateMode:
+            _errorsShown ? AutovalidateMode.always : AutovalidateMode.disabled,
         child: Column(
           children: [
             textFieldSpacing,
@@ -295,14 +334,14 @@ class _QuickScanForm extends State<QuickScanForm> {
               visible: showCategories,
               child: Column(children: [
                 textFieldSpacing,
-                _buildCategoryField(),
+                _buildCategoryField(requireCategories),
               ]),
             ),
             Visibility(
               visible: showTags,
               child: Column(children: [
                 textFieldSpacing,
-                _buildTagField(),
+                _buildTagField(requireTags),
               ]),
             ),
             Visibility(

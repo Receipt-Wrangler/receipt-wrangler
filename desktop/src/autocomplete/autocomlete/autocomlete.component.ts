@@ -1,6 +1,7 @@
-import { Component, computed, effect, ElementRef, inject, OnInit, signal, TemplateRef, input, viewChild } from "@angular/core";
+import { Component, computed, DoCheck, effect, ElementRef, inject, OnInit, signal, TemplateRef, input, viewChild } from "@angular/core";
 import { FormArray, FormControl, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatAutocomplete, MatOption } from "@angular/material/autocomplete";
+import { ErrorStateMatcher } from "@angular/material/core";
 import { Store } from "@ngxs/store";
 import { map, Observable, of, startWith } from "rxjs";
 import { BaseInputComponent } from "../../base-input";
@@ -20,7 +21,7 @@ import { OptionDisplayPipe } from "./option-display.pipe";
 })
 export class AutocomleteComponent
   extends BaseInputComponent
-  implements OnInit {
+  implements OnInit, DoCheck {
   public readonly inputId = input<string>("");
 
   /** The native input's id: the bound one, else derived from the label. */
@@ -53,6 +54,26 @@ export class AutocomleteComponent
   public readonly matAutocompleteTrigger = viewChild.required(MatAutocompleteTrigger);
 
   public readonly inputMultiple = viewChild.required<ElementRef>("inputMultiple");
+
+  private readonly chipGrid = viewChild(MatChipGrid);
+
+  private readonly defaultErrorStateMatcher = new ErrorStateMatcher();
+
+  /**
+   * Shows the field in error once the control the PARENT owns is invalid and touched, so a
+   * parent's `markAllAsTouched()` highlights it. Material's own matcher only sees the control
+   * behind the form-field control: here that is the internal `filterFormControl` (single
+   * select) or nothing at all (multiple: the `mat-chip-grid` has no form binding), so on its own
+   * a required autocomplete never turned red on submit. The default matcher stays as a fallback
+   * so a single select still turns red when the user tabs out of it empty.
+   */
+  protected readonly errorStateMatcher: ErrorStateMatcher = {
+    isErrorState: (control, form) => {
+      const bound = this.inputFormControl();
+      return (bound.invalid && bound.touched)
+        || this.defaultErrorStateMatcher.isErrorState(control, form);
+    },
+  };
 
   public filteredOptions: Observable<any[]> = of([]);
 
@@ -99,6 +120,13 @@ export class AutocomleteComponent
     if (!this.multiple()) {
       this.initSingleAutocomplete();
     }
+  }
+
+  // MatInput re-runs its matcher on every check, but MatChipGrid only does so when it has an
+  // NgControl, which ours never does. Checked here rather than on the bound control's events:
+  // setRequired() toggles validators with emitEvent: false, which no event would report.
+  public ngDoCheck(): void {
+    this.chipGrid()?.updateErrorState();
   }
 
   private setSingleOptionSelected(): void {

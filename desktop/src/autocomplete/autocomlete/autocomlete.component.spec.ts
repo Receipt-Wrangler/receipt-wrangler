@@ -1,7 +1,7 @@
 import type { Mock } from "vitest";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, } from "@angular/forms";
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators, } from "@angular/forms";
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, } from "@angular/material/autocomplete";
 import { NgxsModule, Store } from "@ngxs/store";
 import { BaseInputComponent } from "../../base-input";
@@ -254,6 +254,67 @@ describe("AutocomleteComponent", () => {
   // Both required viewChildren are stubbed rather than rendered: #inputMultiple
   // sits behind @if (multiple) and the real MatAutocompleteTrigger drives a
   // CDK overlay, neither of which this branch is about.
+  // The parent owns the control and calls markAllAsTouched() on a blocked submit; the field must
+  // turn red even though the user never touched its inner input (single) or there is no form
+  // binding on the chip grid at all (multiple).
+  describe("error state follows the bound control", () => {
+    function render(control: FormControl | FormArray, multiple: boolean): ComponentFixture<AutocomleteComponent> {
+      const errorFixture = TestBed.createComponent(AutocomleteComponent);
+      errorFixture.componentRef.setInput("label", "Paid By");
+      errorFixture.componentRef.setInput("multiple", multiple);
+      errorFixture.componentRef.setInput("inputFormControl", control as FormControl);
+      errorFixture.detectChanges();
+      return errorFixture;
+    }
+
+    // Zoneless: detectChanges() only refreshes views marked dirty, and touching a control marks
+    // nothing. In the app the parent's submit click is what schedules the check.
+    function refresh(f: ComponentFixture<AutocomleteComponent>): void {
+      f.componentRef.changeDetectorRef.markForCheck();
+      f.detectChanges();
+    }
+
+    function formField(f: ComponentFixture<AutocomleteComponent>): HTMLElement {
+      return f.nativeElement.querySelector("mat-form-field");
+    }
+
+    function errorText(f: ComponentFixture<AutocomleteComponent>): string {
+      return f.nativeElement.querySelector("mat-error")?.textContent?.trim() ?? "";
+    }
+
+    it("single select shows the error only once the bound control is touched", () => {
+      const control = new FormControl(null, Validators.required);
+      const errorFixture = render(control, false);
+
+      expect(formField(errorFixture).classList).not.toContain("mat-form-field-invalid");
+      expect(errorText(errorFixture)).toEqual("");
+
+      control.markAsTouched();
+      refresh(errorFixture);
+
+      expect(formField(errorFixture).classList).toContain("mat-form-field-invalid");
+      expect(errorText(errorFixture)).toEqual("Paid By is required.");
+    });
+
+    it("multiple select shows the error once the bound FormArray is touched, and clears on a pick", () => {
+      const control = new FormArray<FormControl>([], Validators.required);
+      const errorFixture = render(control, true);
+
+      expect(formField(errorFixture).classList).not.toContain("mat-form-field-invalid");
+
+      control.markAsTouched();
+      refresh(errorFixture);
+
+      expect(formField(errorFixture).classList).toContain("mat-form-field-invalid");
+      expect(errorText(errorFixture)).toEqual("Paid By is required.");
+
+      control.push(new FormControl({ id: 1 }));
+      refresh(errorFixture);
+
+      expect(formField(errorFixture).classList).not.toContain("mat-form-field-invalid");
+    });
+  });
+
   describe("panel behavior after selecting in multiple mode", () => {
     function selectAnOption(): {
       openPanel: Mock;

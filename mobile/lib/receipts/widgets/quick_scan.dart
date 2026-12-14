@@ -134,6 +134,7 @@ class QuickScan extends StatelessWidget {
                   image: imageSubject.value[realIndex],
                   index: realIndex,
                   enabled: !isCompleted,
+                  showErrors: imageSubject.value[realIndex].showValidationErrors,
                   onFormChangeCallback: (values) {
                     var newImage = imageSubject.value[realIndex];
                     newImage.groupId = values.groupId;

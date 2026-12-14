@@ -155,6 +155,7 @@ List<QuickScanImage> buildQuickScanImages(
 Widget _getSubmitButton(
     BuildContext context,
     BehaviorSubject<List<QuickScanImage>> imageSubject,
+    InfiniteScrollController infiniteScrollController,
     BehaviorSubject<bool> isCompletedSubject) {
   return StreamBuilder<bool>(
     stream: isCompletedSubject.stream,
@@ -166,7 +167,8 @@ Widget _getSubmitButton(
       return BottomSubmitButton(
         onPressed: () async {
           final loadingModel = Provider.of<LoadingModel>(context, listen: false);
-          await _submitQuickScan(context, imageSubject.value, loadingModel, isCompletedSubject);
+          await _submitQuickScan(context, imageSubject,
+              infiniteScrollController, loadingModel, isCompletedSubject);
         },
       );
     },
@@ -175,9 +177,11 @@ Widget _getSubmitButton(
 
 Future<void> _submitQuickScan(
     BuildContext context,
-    List<QuickScanImage> images,
+    BehaviorSubject<List<QuickScanImage>> imageSubject,
+    InfiniteScrollController infiniteScrollController,
     LoadingModel loadingModel,
     BehaviorSubject<bool> isCompletedSubject) async {
+  final images = imageSubject.value;
   List<int> groupIds = [];
   List<int> paidByUserIds = [];
   List<api.ReceiptStatus> statuses = [];
@@ -195,12 +199,12 @@ Future<void> _submitQuickScan(
   final permissionsModel = Provider.of<PermissionsModel>(context, listen: false);
 
   var errored = false;
+  int? invalidIndex;
   for (var (index, image) in images.indexed) {
     final groupId = image.groupId ?? 0;
     if (groupId <= 0) {
       errored = true;
-      showErrorSnackbar(
-          context, "Please fix error on quick scan ${index + 1} to continue");
+      invalidIndex = index;
       break;
     }
 
@@ -274,8 +278,7 @@ Future<void> _submitQuickScan(
     }
 
     if (errored) {
-      showErrorSnackbar(
-          context, "Please fix error on quick scan ${index + 1} to continue");
+      invalidIndex = index;
       break;
     }
 
@@ -288,7 +291,11 @@ Future<void> _submitQuickScan(
     comments.add(comment);
   }
 
-  if (errored) {
+  if (invalidIndex != null) {
+    showErrorSnackbar(context,
+        "Please fix error on quick scan ${invalidIndex + 1} to continue");
+    await _revealQuickScanErrors(
+        imageSubject, infiniteScrollController, invalidIndex);
     return;
   }
 
@@ -320,6 +327,70 @@ Future<void> _submitQuickScan(
   }
 
   return;
+}
+
+/// Shows the user what is missing rather than only saying something is: every
+/// image's form starts showing its errors (and clears each one as it is
+/// filled in), the carousel moves to the image at [index], and that page
+/// scrolls to its topmost invalid field. Nothing is focused, so the keyboard
+/// stays down when that field is the comment.
+Future<void> _revealQuickScanErrors(
+  BehaviorSubject<List<QuickScanImage>> imageSubject,
+  InfiniteScrollController infiniteScrollController,
+  int index,
+) async {
+  final images = imageSubject.value;
+  for (final image in images) {
+    image.showValidationErrors = true;
+  }
+  imageSubject.add(images);
+
+  if (infiniteScrollController.hasClients &&
+      infiniteScrollController.selectedItem != index) {
+    await infiniteScrollController.animateToItem(index);
+  }
+  // The carousel builds only the page on screen, so the target page's form
+  // exists, with its errors laid out, only after the next frame.
+  await WidgetsBinding.instance.endOfFrame;
+
+  final form = images[index].formKey.currentState;
+  if (form == null) {
+    return;
+  }
+  form.validate(focusOnInvalid: false);
+
+  // Topmost by position, not by registration order: a field hidden by one
+  // group's config and shown by the next registers again at the end.
+  BuildContext? targetContext;
+  RenderBox? targetBox;
+  double? targetTop;
+  for (final field in form.fields.values.where((field) => field.hasError)) {
+    final box = field.context.findRenderObject();
+    if (box is! RenderBox || !box.attached) {
+      continue;
+    }
+    final top = box.localToGlobal(Offset.zero).dy;
+    if (targetTop == null || top < targetTop) {
+      targetContext = field.context;
+      targetBox = box;
+      targetTop = top;
+    }
+  }
+  if (targetContext == null || targetBox == null) {
+    return;
+  }
+
+  // Only the page's own vertical scroll view. Scrollable.ensureVisible would
+  // walk every scrollable above it too, the horizontal carousel included.
+  await Scrollable.maybeOf(
+    targetContext,
+    axis: Axis.vertical,
+  )?.position.ensureVisible(
+    targetBox,
+    alignment: 0.5,
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeInOut,
+  );
 }
 
 Widget _getDeleteIcon(
@@ -491,7 +562,8 @@ showQuickScanBottomSheet(BuildContext context,
           _getQueuedConfirmation(isCompletedSubject),
           _getManualEntryLink(
               context, availability.canCreateManual, isCompletedSubject),
-          _getSubmitButton(context, imageSubject, isCompletedSubject),
+          _getSubmitButton(context, imageSubject, infiniteScrollController,
+              isCompletedSubject),
         ],
       ));
 }

@@ -191,7 +191,9 @@ Future<void> openQuickScanImageForm(WidgetTester tester) async {
 }
 
 /// Taps the form's submit button and waits for the fix-error snackbar (a
-/// required+empty field short-circuits the submit before any API call).
+/// required+empty field short-circuits the submit before any API call), then
+/// for the missing field to be marked with its error text -- the snackbar
+/// alone does not say which field it means.
 Future<void> expectQuickScanSubmitBlocked(WidgetTester tester) async {
   await pumpUntilFound(tester, find.byType(BottomSubmitButton).hitTestable());
   await tester.tap(find.byType(BottomSubmitButton));
@@ -200,6 +202,7 @@ Future<void> expectQuickScanSubmitBlocked(WidgetTester tester) async {
     find.textContaining('Please fix error on quick scan'),
     timeout: const Duration(seconds: 10),
   );
+  await pumpUntilFound(tester, find.text('This field cannot be empty.'));
 }
 
 /// Taps the form's submit button and waits for the success snackbar (the scan

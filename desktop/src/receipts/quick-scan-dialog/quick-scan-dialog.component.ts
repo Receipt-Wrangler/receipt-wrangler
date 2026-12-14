@@ -1,4 +1,16 @@
-import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal, viewChild } from "@angular/core";
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnInit,
+  ViewEncapsulation,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+  viewChildren,
+} from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
@@ -51,6 +63,9 @@ const commentRequiredValidator = trimmedRequiredValidator();
 export class QuickScanDialogComponent implements OnInit {
   public readonly uploadImageComponent = viewChild.required(UploadImageComponent);
 
+  // One element per image, in image order: the carousel keeps every slide rendered.
+  private readonly slideElements = viewChildren(CarouselSlideComponent, { read: ElementRef });
+
   public form: FormGroup = new FormGroup({});
 
   public images: ReceiptFileUploadCommand[] = [];
@@ -69,6 +84,8 @@ export class QuickScanDialogComponent implements OnInit {
   private readonly commentPermissionByGroup = new Map<number, boolean>();
 
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly injector = inject(Injector);
 
   constructor(
     private dialogRef: MatDialogRef<QuickScanDialogComponent>,
@@ -321,8 +338,43 @@ export class QuickScanDialogComponent implements OnInit {
       this.snackbarService.error("Please select images to upload");
     }
     if (this.form.invalid) {
-      this.snackbarService.error("Please fill in all required fields. Some images are missing required fields.");
+      this.revealFirstInvalidImage();
     }
+  }
+
+  // A blocked submit shows the user what is missing rather than only saying something is: every
+  // empty required field turns red, the carousel moves to the first image with one, and that
+  // image's topmost invalid field is scrolled into view. No field is focused, because focusing an
+  // autocomplete opens its panel over the very fields being pointed at.
+  private revealFirstInvalidImage(): void {
+    this.form.markAllAsTouched();
+
+    const index = this.images.findIndex((_, i) => this.isImageInvalid(i));
+    if (index === -1) {
+      return;
+    }
+
+    this.currentlySelectedIndex = index;
+    this.snackbarService.error(
+      this.images.length > 1
+        ? `Please fill in all required fields on image ${index + 1}.`
+        : "Please fill in all required fields."
+    );
+
+    // The error state and the slide switch only reach the DOM on the next render.
+    afterNextRender(
+      () => {
+        this.slideElements()[index]
+          ?.nativeElement.querySelector(".mat-form-field-invalid")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      },
+      { injector: this.injector }
+    );
+  }
+
+  private isImageInvalid(index: number): boolean {
+    return [this.groupIds, this.paidByUserIds, this.statuses, this.categories, this.tags, this.comments]
+      .some((array) => array.at(index)?.invalid);
   }
 
   // Serializes each image's selected category/tag objects into a comma-joined id string (one entry

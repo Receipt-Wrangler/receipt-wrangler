@@ -14,6 +14,7 @@ import { SnackbarService } from "../../services";
 import { AuthState, GroupState } from "../../store";
 import { QUICK_SCAN_COMMENT_MAX_LENGTH, QuickScanDialogComponent } from "./quick-scan-dialog.component";
 import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import type { Mock, MockInstance } from "vitest";
 
 describe("QuickScanDialogComponent", () => {
   let component: QuickScanDialogComponent;
@@ -638,6 +639,97 @@ describe("QuickScanDialogComponent", () => {
       } finally {
         URL.createObjectURL = originalCreateObjectURL;
       }
+    });
+  });
+
+  describe("blocked submit", () => {
+    let scrollIntoView: Mock<Element["scrollIntoView"]>;
+    let snackbarError: MockInstance<SnackbarService["error"]>;
+
+    beforeEach(() => {
+      // jsdom does not implement scrollIntoView.
+      scrollIntoView = vi.fn<Element["scrollIntoView"]>();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      snackbarError = vi.spyOn(TestBed.inject(SnackbarService), "error");
+
+      // Two groups, so no image has its group seeded and a blank one stays invalid.
+      const settings = { quickScanPaidByEnabled: false, quickScanStatusEnabled: false };
+      // Keeps the layout slice: these tests render the dialog footer, which reads it.
+      store.reset({
+        ...store.snapshot(),
+        auth: {},
+        groups: {
+          groups: [
+            { id: 2, name: "Household", groupReceiptSettings: settings },
+            { id: 3, name: "Work", groupReceiptSettings: settings },
+          ],
+          selectedGroupId: "",
+          selectedDashboardId: "",
+        },
+      });
+    });
+
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    // Calling the handler directly skips the click that would schedule change detection in the app.
+    async function render(): Promise<void> {
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+
+    function slides(): HTMLElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll("[data-testid='quick-scan-slide']"));
+    }
+
+    it("marks the form touched and scrolls a single image's first invalid field into view", async () => {
+      component.fileLoaded({} as any);
+      await render();
+
+      component.submitButtonClicked();
+      await render();
+
+      expect(component.form.touched).toBe(true);
+      expect(component.currentlySelectedIndex).toBe(0);
+      expect(snackbarError).toHaveBeenCalledWith("Please fill in all required fields.");
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+
+      const target = scrollIntoView.mock.contexts[0] as HTMLElement;
+      expect(target.classList).toContain("mat-form-field-invalid");
+      expect(slides()[0].contains(target)).toBe(true);
+    });
+
+    it("moves to the first image with a missing field and names it", async () => {
+      component.fileLoaded({} as any);
+      component.fileLoaded({} as any);
+      component.fileLoaded({} as any);
+      component.groupIds.at(0).setValue(2);
+      await render();
+
+      component.submitButtonClicked();
+      await render();
+
+      expect(component.currentlySelectedIndex).toBe(1);
+      expect(snackbarError).toHaveBeenCalledWith("Please fill in all required fields on image 2.");
+
+      const target = scrollIntoView.mock.contexts[0] as HTMLElement;
+      expect(slides()[1].contains(target)).toBe(true);
+      expect(target.textContent).toContain("Group is required.");
+      // Every image shows its errors, not only the one moved to.
+      expect(slides()[2].querySelector(".mat-form-field-invalid")).not.toBeNull();
+      expect(slides()[0].querySelector(".mat-form-field-invalid")).toBeNull();
+    });
+
+    it("does not submit while a field is missing", () => {
+      const serviceSpy = vi.spyOn(TestBed.inject(ReceiptService), "quickScanReceipt");
+      component.fileLoaded({} as any);
+
+      component.submitButtonClicked();
+
+      expect(serviceSpy).not.toHaveBeenCalled();
     });
   });
 });

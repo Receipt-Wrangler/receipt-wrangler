@@ -498,6 +498,32 @@ choice in. **Client-only** — no backend, swagger or generated-client involveme
   `desktop/e2e/receipts.spec.ts`, `selectDropdown` in
   `mobile/integration_test/helpers/form_actions.dart`).
 
+### Quick Scan: Revealing Missing Fields
+
+When a Quick Scan submit is blocked by an empty required field, both clients show where the problem
+is instead of only saying there is one. **Client-only**: no backend, swagger or generated-client
+involvement.
+
+- **The same four steps on both.**
+  1. Move to the first image with a missing field.
+  2. Mark every missing field on every image with the standard red error (outline plus message).
+  3. Scroll that image's topmost missing field into view.
+  4. Keep a snackbar naming the image as a summary.
+  Errors then clear live as the fields are filled.
+- **No field is focused.** On desktop that would open an autocomplete's panel over the fields; on
+  mobile it would raise the keyboard over the page.
+- **Desktop needed a shared fix first.** `app-autocomlete` could not show an error state at all:
+  Material's matcher read an internal control, not the one the parent owns. Its new matcher also makes
+  `markAllAsTouched()` show red in the role, dashboard and filter forms. See `desktop/CLAUDE.md` →
+  "The autocomplete's error state follows the bound control".
+- **Mobile's trap is focus.** Turning on `AutovalidateMode.always` on a mounted form makes
+  flutter_form_builder focus its first invalid field. See `mobile/CLAUDE.md` → "Quick Scan field
+  configuration".
+- **Tests per client.** Desktop: `e2e/quick-scan-dialog-behavior.spec.ts` asserts the jump, the
+  messages and `toBeInViewport()`. Mobile: `test/widgets/quick_scan_sheet_test.dart` checks the
+  field's rect, since a finder passes on a clipped widget. The mobile e2e helper
+  `expectQuickScanSubmitBlocked` now also waits for the error text.
+
 ### Failed Uploads Keep Their Image
 
 A quick scan or email upload that fails keeps the file it was working from, and the user can preview

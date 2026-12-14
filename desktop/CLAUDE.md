@@ -506,6 +506,29 @@ account**, because the preference is per-user and global and the suite runs `ful
 flipping it on a shared e2e account would change behavior under every spec running as that account
 at the same time.
 
+### The autocomplete's error state follows the bound control
+
+`app-autocomlete` passes its own `ErrorStateMatcher` to the single-select `matInput` and to the
+multi-select `mat-chip-grid`. The field is in error when the control the **parent** bound
+(`inputFormControl()`) is invalid and touched, or when Material's default matcher says so.
+
+- **Why it needs one.** Material's matcher reads the control behind the form-field control. Here that
+  is the internal `filterFormControl` in single-select mode, and nothing at all in multi-select mode,
+  where the `mat-chip-grid` has no form binding. So a required autocomplete never turned red when a
+  parent called `markAllAsTouched()`, though its `mat-error` text was already computed from the bound
+  control.
+- **The default matcher stays as the fallback**, so a single select still turns red when the user
+  tabs out of it empty, as before.
+- **`ngDoCheck` calls `chipGrid()?.updateErrorState()`.** `MatInput` re-runs its matcher on every
+  check, but `MatChipGrid` only does so when it has an `NgControl`. Checking in `ngDoCheck` rather
+  than on the bound control's events is deliberate: `setRequired()` toggles validators with
+  `emitEvent: false`, which no event reports.
+- **Every form that calls `markAllAsTouched()` with an autocomplete in it now shows red there too**:
+  Quick Scan, `role-form`, `dashboard-form`, `receipt-filter` and `system-task-filter`. That is what
+  those calls were for.
+- Pinned by `autocomlete.component.spec.ts` → "error state follows the bound control" (single and
+  multiple; both fail without the matcher).
+
 ### The shared badge (`app-badge`)
 
 `src/shared-ui/badge/` — a small uppercase badge (`text` + `tone` signal inputs) used to mark an item
@@ -3094,6 +3117,24 @@ Helpers: `apiReceiptHistory` (raw response), `apiBulkStatusUpdate`, `apiGetRoleI
     adds nothing (the picker looks dead). Clear a hidden field with `FormArray.clear()`, not
     `setValue([])` (which throws on a non-empty array). Guarded by `quick-scan-dialog-behavior.spec.ts`
     (picks a category and asserts the submit carries its id).
+  - **A blocked submit shows what is missing** (`revealFirstInvalidImage()`), on both clients (root
+    `CLAUDE.md` → "Quick Scan: Revealing Missing Fields"):
+    - `form.markAllAsTouched()` turns every empty required field red, on every image.
+    - `currentlySelectedIndex` moves to the first image with an invalid control in any of the six
+      per-image `FormArray`s (`isImageInvalid`). Those arrays are the whole form.
+    - The snackbar names the image when there is more than one: `Please fill in all required fields
+      on image N.`, else `Please fill in all required fields.` Existing specs match the shared prefix.
+    - Inside `afterNextRender(..., { injector })`, that slide's first `.mat-form-field-invalid` gets
+      `scrollIntoView({ behavior: "smooth", block: "center" })`. The slides come from
+      `viewChildren(CarouselSlideComponent, { read: ElementRef })`, one per image, since the
+      carousel keeps every slide rendered. DOM order is visual order, so the first match is the
+      topmost field. The callback has to wait a render: the error classes and the slide switch are
+      not in the DOM until then.
+    - **Nothing is focused.** Focusing an autocomplete opens its panel over the fields being
+      pointed at.
+    - The red on Group, Paid By, Categories and Tags depends on the shared autocomplete's matcher
+      (see "The autocomplete's error state follows the bound control"). Without it only the status
+      select and the comment would turn red.
 - **E2e** (`e2e/quick-scan-config.spec.ts`, `e2e/quick-scan-dialog.spec.ts`, `e2e/quick-scan-dialog-behavior.spec.ts`,
   admin storageState): the config page is driven directly (checkboxes carry `data-testid`s
   `quick-scan-<field>-show/-require` because the "Show"/"Require" labels collide across the four field groups).
@@ -3125,6 +3166,20 @@ Helpers: `apiReceiptHistory` (raw response), `apiBulkStatusUpdate`, `apiGetRoleI
     hides comments. The permission case uses the new **`groupPermissions`** option on
     `injectQuickScanAppData` — inject a group's effective permissions client-side instead of
     provisioning a custom role.
+  - The reveal's e2e ("a blocked submit moves to the image missing fields, marks them and scrolls to
+    the first") submits from a complete short image while a **tall** second image is missing two
+    fields. It asserts the jump, both messages, `toBeInViewport()` on Paid By, no POST, and that
+    filling Paid By clears only its own error.
+    - **The height difference is what makes the scroll assertion mean anything.** `RECEIPT_PNG` is
+      16x16, so with two of them every field is already in view and the test passes with the scroll
+      deleted. `tallReceiptPng()` puts the fields below the fold. It builds a plain 360x860 PNG in
+      memory (`e2e/helpers/quick-scan.ts`, with Node's `zlib`), so the repo holds no image for it,
+      and `uploadQuickScanImages` takes it as an in-memory file.
+    - **Upload one file per `uploadQuickScanImages` call when order matters.** Files picked
+      together load in any order. The helper takes a `file` and waits for the slide count to grow
+      by `count`, so it can be called repeatedly.
+    - **Two calls with the same path add one slide, not two.** The input's value does not change,
+      so no `change` event fires. Use a different file for the second call.
   - `receipt-feature-gating.spec.ts` now has the **positive** Quick Scan contrast (previously `test.fixme`):
     with the flag injected on, a **Legacy Editor** member (holds `group.receipts.quick-scan`) sees the button
     while the Viewer — same user, same flag — does not.

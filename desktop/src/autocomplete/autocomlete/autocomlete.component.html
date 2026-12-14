@@ -1,7 +1,7 @@
 <mat-form-field class="w-100" appearance="fill" [hintLabel]="hint() ?? ''">
   <mat-label>{{ label() }}</mat-label>
   @if (multiple()) {
-    <mat-chip-grid #chipGrid>
+    <mat-chip-grid #chipGrid [errorStateMatcher]="errorStateMatcher">
       @for (option of inputFormControl().value; track option; let i = $index) {
         <mat-chip-row
           (removed)="removeOption(i)"
@@ -47,6 +47,7 @@
         matInput
         type="text"
         [formControl]="filterFormControl"
+        [errorStateMatcher]="errorStateMatcher"
         [matAutocomplete]="auto"
         [readonly]="readonly() || singleOptionSelected()"
         [required]="isRequired"

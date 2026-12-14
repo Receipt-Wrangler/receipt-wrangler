@@ -12,6 +12,7 @@ import {
   openQuickScanDialog,
   parseMultipartFields,
   selectImageGroup,
+  tallReceiptPng,
   uploadQuickScanImages,
 } from './helpers/quick-scan';
 
@@ -308,6 +309,79 @@ test.describe('Quick scan dialog behavior', () => {
     ).toBeVisible();
     await expect(dialog).toBeVisible(); // dialog stays open
     expect(posted).toBe(false);
+  });
+
+  // A blocked submit says WHERE: the dialog moves to the first image missing a field, every missing
+  // field turns red with its message, and the first is scrolled into view.
+  test('a blocked submit moves to the image missing fields, marks them and scrolls to the first', async ({
+    page,
+  }) => {
+    await injectQuickScanAppData(page, {
+      groupConfigs: [
+        {
+          groupId: groupA.id,
+          config: {
+            quickScanPaidByEnabled: false, // image 0 (A): only the group is required
+            quickScanStatusEnabled: false,
+            quickScanDefaultStatus: 'OPEN',
+            quickScanCategoriesEnabled: false,
+            quickScanTagsEnabled: false,
+          },
+        },
+        {
+          groupId: groupB.id,
+          config: {
+            quickScanPaidByEnabled: true, // image 1 (B): paid-by and categories required
+            quickScanPaidByRequired: true,
+            quickScanStatusEnabled: false,
+            quickScanDefaultStatus: 'OPEN',
+            quickScanCategoriesEnabled: true,
+            quickScanCategoriesRequired: true,
+            quickScanTagsEnabled: false,
+          },
+        },
+      ],
+    });
+
+    let posted = false;
+    await page.route('**/api/receipt/quickScan', async (route: Route) => {
+      posted = true;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+
+    // A short image, then a tall photo. Submit sits right under the image being shown, so once
+    // the dialog moves to the tall one its fields are far below where the user clicked.
+    const dialog = await openQuickScanDialog(page, groupA.id);
+    await uploadQuickScanImages(dialog, 1);
+    await uploadQuickScanImages(dialog, 1, tallReceiptPng());
+
+    const slide0 = dialog.getByTestId('quick-scan-slide').nth(0);
+    const slide1 = dialog.getByTestId('quick-scan-slide').nth(1);
+    await selectImageGroup(page, slide0, groupA.name);
+    await dialog.getByTestId('quick-scan-nav-right').getByRole('button').click();
+    await selectImageGroup(page, slide1, groupB.name);
+    const paidBy = slide1.getByRole('combobox', { name: 'Paid By' });
+    await expect(paidBy).toBeVisible();
+
+    // Back to the complete image, then submit from there.
+    await dialog.getByTestId('quick-scan-nav-left').getByRole('button').click();
+    await expect(slide0).toHaveAttribute('aria-hidden', 'false');
+    await expect(paidBy).not.toBeInViewport();
+
+    await dialog.getByTestId('dialog-submit-button').click();
+
+    await expect(page.getByText('Please fill in all required fields on image 2.')).toBeVisible();
+    await expect(slide1).toHaveAttribute('aria-hidden', 'false');
+    await expect(slide1.getByText('Paid By is required.')).toBeVisible();
+    await expect(slide1.getByText('Categories is required.')).toBeVisible();
+    await expect(paidBy).toBeInViewport();
+    expect(posted).toBe(false);
+
+    // Filling a field clears its error; the other stays.
+    await paidBy.click();
+    await page.getByRole('option').first().click();
+    await expect(slide1.getByText('Paid By is required.')).toHaveCount(0);
+    await expect(slide1.getByText('Categories is required.')).toBeVisible();
   });
   // The comment field: shown per config AND the caller's group.comments.create,
   // required blocks the submit, and the typed text rides the multipart.

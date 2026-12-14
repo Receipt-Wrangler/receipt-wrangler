@@ -39,6 +39,12 @@ class QuickScanImage extends UploadMultipartFileData {
 
   String? comment;
 
+  /// Set once a submit has been refused, so this image's form shows its
+  /// errors from then on. Kept on the image rather than the form's State: the
+  /// carousel builds only the page on screen, so that State is thrown away
+  /// whenever the user swipes past.
+  bool showValidationErrors = false;
+
   static QuickScanImage fromUploadMultipartFileData(
       UploadMultipartFileData data,
       int? initialGroupId,
