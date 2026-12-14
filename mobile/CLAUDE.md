@@ -192,6 +192,43 @@ the widget going away. Don't "fix" the 4px toolbar squeeze while the bar shows b
 every screen's body on every network call. Pinned by
 `test/widgets/top_app_bar_loading_indicator_test.dart`.
 
+### Material and Cupertino come from packages, not the SDK
+
+Since Flutter 3.50 the app imports **`package:material_ui/material_ui.dart`** and
+**`package:cupertino_ui/cupertino_ui.dart`**. Both are direct dependencies in `pubspec.yaml`, and the
+in-SDK `package:flutter/material.dart` / `cupertino.dart` they replace are deprecated. The whole tree
+(`lib/`, `test/`, `integration_test/`, `tool/`) was migrated in one pass with
+`dart fix --apply --code=migrate_design_widgets`. **Never import the SDK libraries again**, and not
+only because of the deprecation:
+
+- **The two libraries keep separate `Theme`s.** `MaterialApp` from `material_ui` publishes our
+  `ThemeData` through `material_ui`'s inherited theme. A widget built from the legacy library looks
+  up the legacy one, finds nothing and falls back to `ThemeData.fallback()`, so it renders
+  unbranded and light-only, dark mode included. Nothing fails to compile and no test fails.
+- **go_router 18, flutter_form_builder 11, flutter_slidable 5 and infinite_scroll_pagination 6 are
+  built on `material_ui`**, which is why they could only move in the same change as the app.
+- **There is no `MaterialUiCompatibilityBridge`.** Flutter offers it, deprecated, for apps whose
+  dependencies still use the legacy library. It maps only the color scheme, text theme, platform
+  and visual density, not component themes. Every dependency that still imports the legacy library
+  was checked, and none renders a themed widget here: accordion and photo_view are not imported at
+  all, fl_chart's legacy `Theme.of` reads are confined to the candlestick chart (the app uses only
+  the pie chart), and flutter_staggered_grid_view, infinite_carousel, currency_textfield,
+  webview_flutter and sentry_flutter build no themed widget the app shows. **Re-check before adding a
+  dependency that renders Material widgets:** if it is still on the legacy library, add the bridge
+  in `_buildMaterialApp`'s `builder` (`lib/main.dart`) rather than accept its fallback theme.
+- **Dialog and bottom-sheet barriers are lighter than before.** `material_ui`'s Material 3 defaults
+  draw them as `scrim` at 32% where the SDK drew `Colors.black54`. That is the M3 spec, so it was
+  left alone.
+- **Source citations in this file** such as `flutter/lib/src/material/app_bar.dart` or
+  `scaffold.dart:1088` were written against the SDK copy. The same files now live under
+  `material_ui/lib/src/`, and line numbers may have moved.
+
+**flutter_form_builder 11 checks a dropdown's `initialValue`.** `FormBuilderDropdown` now resets a
+non-empty `initialValue` that is not among its items, on first build and on every update. In debug
+that is an **assert**; in release the value silently becomes null. Every seeded dropdown in the app
+already sources its seed from the same list as its items (see "Seeding the receipt group" and the
+paid-by `valueExists` check in Quick Scan). Keep it that way.
+
 ### Theme & color roles — every neutral role is spelled out on purpose
 
 The app's `ThemeData` lives in **`lib/theme/app_theme.dart`** (`buildAppTheme()` for light,
@@ -659,19 +696,25 @@ permission model exactly.
 
 ### Flutter SDK Setup (Claude Code Environment)
 
-When working in the Claude Code environment, Flutter may not be pre-installed. To install the latest Flutter SDK on Debian/Ubuntu:
+When working in the Claude Code environment, Flutter may not be pre-installed. To install the pinned Flutter SDK on Debian/Ubuntu:
 
 ```bash
 # Prereqs. curl/git/pkg-config/xz-utils are usually already present; the rest
-# are required for Linux desktop builds (needed for integration_test runs).
+# are required for Linux desktop builds (needed for integration_test runs):
+# libsecret for flutter_secure_storage, webkit + libsoup for the
+# desktop_webview_window plugin flutter_web_auth_2 still pulls in, and xvfb
+# for ./run-e2e.sh. Same list as docker/dev/Dockerfile.
 apt-get update && apt-get install -y --no-install-recommends \
-  unzip zip clang lld llvm cmake ninja-build libgtk-3-dev
+  unzip zip clang lld llvm cmake ninja-build libgtk-3-dev libsecret-1-dev \
+  libwebkit2gtk-4.1-dev libsoup-3.0-dev xvfb
 
-# Download and extract Flutter SDK. Check the current stable version at
+# Download and extract Flutter SDK. Use the version CI pins (FLUTTER_VERSION in
+# docker/dev/Dockerfile, flutter-version in .github/workflows/ci.yml). To
+# move the pin, check the current stable version at
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 # (the `current_release.stable` field names the hash; find its `version`).
 cd /tmp && rm -rf flutter && \
-curl -fL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.41.7-stable.tar.xz -o flutter.tar.xz && \
+curl -fL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz -o flutter.tar.xz && \
 tar xf flutter.tar.xz && rm flutter.tar.xz
 
 # Fix git "dubious ownership" warning, add to PATH persistently, disable analytics.
@@ -2636,49 +2679,40 @@ inert `IntegrationTestPlugin` registration in production. The alternative — dr
 — is the cleaner long-term fix but requires wiring up keystore signing, which the repo currently does
 **not** have (release is pinned to `signingConfig signingConfigs.debug`; the wizard supplies signing).
 
-### Android Gradle: cunning_document_scanner needs the Kotlin plugin + Kotlin 2.2.x
+### Android Gradle: AGP 9 on Flutter's template Kotlin setup
 
-`cunning_document_scanner` **2.3.0** modernized its `android/build.gradle` to the
-`kotlin { compilerOptions { ... } }` DSL but (a) **does not apply the Kotlin Gradle plugin
-itself** and (b) requires **Kotlin 2.2.x** for that extension-level `compilerOptions` block.
-This app historically applied `kotlin-android` only to `:app` and pinned Kotlin **2.1.0**, so a
-clean Android build failed at the Gradle **configuration** step — first
-`Could not find method kotlin()` then `Could not find method compilerOptions() ... on
-KotlinAndroidProjectExtension` — for **every** build, blocking the whole Android e2e suite.
+Flutter 3.50 requires **AGP 9.1.1+ and Gradle 9.3.1+**. The app is on **AGP 9.3.1**
+(`android/settings.gradle`), **Gradle 9.5.0** (the wrapper) and **Kotlin Gradle Plugin 2.4.20**, and
+copies Flutter 3.50's own app template for how Kotlin gets applied:
 
-The fix (all in `mobile/android/`, committed app config — not generated):
+- **`android.builtInKotlin=false` and `android.newDsl=false`** in `android/gradle.properties`, as in
+  the template. Plugins still apply `kotlin-android` themselves and use the old variant API, which
+  AGP 9's built-in Kotlin and new DSL reject. Leave both off until Flutter's template turns them on.
+  A configure run with `--warning-mode all` warns about both options, and about plugins' KGP and
+  old-variant-API use; those warnings are expected.
+- **The Flutter Gradle plugin applies `kotlin-android`** to the app and to every plugin that needs it
+  (`FlutterPluginUtils.detectApplyingKotlinGradlePlugin`). So `app/build.gradle` has no
+  `id "kotlin-android"`, and the root `build.gradle` no longer carries the `subprojects` hook that
+  used to apply it to plugins (cunning_document_scanner 2.3 needed that; 3.x does not).
+- **KGP is still declared, `apply false`, in `settings.gradle`.** That declaration is the classpath
+  the Flutter plugin applies `kotlin-android` from, so **its version is the Kotlin version**. Bump it
+  there, never in the root `build.gradle`.
+- **`app/build.gradle`** compiles Java 17 and sets the Kotlin JVM target in a top-level
+  `kotlin { compilerOptions { jvmTarget = JVM_17 } }` block, since `kotlinOptions {}` is gone.
+  **`compileSdk = 37`** because `permission_handler_android` 14 compiles against SDK 37, one above
+  Flutter's default. `minSdk` / `targetSdk` follow Flutter (24 / 36), and the NDK is pinned to
+  `28.2.13676358`, Flutter 3.50's default.
+- **Removed from `gradle.properties`:** `android.defaults.buildfeatures.buildconfig` (AGP 9 errors on
+  it), `android.enableJetifier` (`checkJetifier` found no dependency that needs it) and
+  `android.nonFinalResIds` (deprecated; `MainActivity` reads no R ids).
+- **The old `sentry_flutter` `languageVersion` override is gone too.** sentry_flutter 8.14.2
+  hardcoded Kotlin language version 1.6, which the root `build.gradle` used to raise to 1.8 for that
+  one module; sentry_flutter 10 does not pin it.
 
-- **`build.gradle` (root):** a `subprojects { sp -> sp.plugins.withId('com.android.library')
-  { sp.apply plugin: 'org.jetbrains.kotlin.android' } }` block applies `kotlin-android` to any
-  Android-library plugin subproject the moment it applies `com.android.library`, so the
-  plugin's `kotlin {}` DSL resolves (re-applying an already-applied plugin is a no-op). The
-  legacy `buildscript` Kotlin classpath was **removed** from this file — the version is now
-  managed in `settings.gradle` (keeping it in both places triggers "plugin already on the
-  classpath with an unknown version").
-- **`settings.gradle`:** the `pluginManagement` `plugins {}` block declares
-  `id "org.jetbrains.kotlin.android" version "2.2.21" apply false` (matching the modern Flutter
-  template and the plugin's own example app). This is the lever that actually sets the Kotlin
-  version the `kotlin-android` plugin resolves to — bumping the old `ext.kotlin_version` in the
-  root `build.gradle` had **no effect**.
-
-If a future dependency bump re-breaks the Android build with a Kotlin/AGP DSL error, the Kotlin
-version to bump is in `settings.gradle`, not the root `build.gradle`. The simpler alternative
-(if you don't need 2.3.0) is to pin `cunning_document_scanner: ^1.4.0`, whose `build.gradle`
-applies `kotlin-android` itself and uses the legacy `kotlinOptions {}` DSL (works on Kotlin
-2.1.0); its `getPictures(noOfPages:)` API — the only call the app uses (`lib/utils/scan.dart`) —
-is identical.
-
-**Related: `sentry_flutter` pins Kotlin `languageVersion 1.6`.** `sentry_flutter` **8.14.2**'s
-`android/build.gradle` hardcodes `kotlinOptions { languageVersion = "1.6" }`, which the project's
-Kotlin **2.2.x** toolchain (above) rejects at compile time — `flutter build apk --release` fails at
-`:sentry_flutter:compileReleaseKotlin` with *"Language version 1.6 is no longer supported; please,
-use version 1.8 or greater"*. iOS uses a different toolchain and never hits this. The fix (root
-`android/build.gradle`) is a `subprojects { if (sp.name == 'sentry_flutter') { sp.afterEvaluate {
-tasks.withType(KotlinCompile).configureEach { compilerOptions { languageVersion / apiVersion .set(
-KOTLIN_1_8) } } } } }` block — scoped to that one module (via `afterEvaluate` so it overrides the
-module's own `kotlinOptions`), so every other subproject keeps its own language version. The block
-is a no-op / removable once `sentry_flutter` is upgraded past the 1.6 pin (9.x drops it, but 9.x
-needs a newer Dart SDK than this app currently targets).
+**Release builds need a JDK 21 runtime.** AGP 9.3's Android Lint calls `java.util.List.removeLast()`,
+a Java 21 API, so `flutter build apk --release` crashes in `lintVitalAnalyzeRelease` on JDK 17
+(`NoSuchMethodError`). Debug builds skip that task. Point Flutter at a 21 with
+`flutter config --jdk-dir <path>`; `mobile-e2e.yml` sets up Temurin 21 for the same reason.
 
 ### Crash & error reporting (GlitchTip) + the iOS launch-freeze fix
 
@@ -2689,9 +2723,10 @@ backend, wired in `lib/service/crash_reporting.dart`. It is **opt-out (on by def
 `main()` only calls `SentryFlutter.init` when `isCrashReportingEnabled()` (a `SharedPreferences`
 flag, default true); the **opt-out toggle** ("Crash & error reporting") lives in
 `UserProfileScreen` and flips it live via `setCrashReportingEnabled` (`SentryFlutter.init` /
-`Sentry.close()`). The app has **zero** other analytics/tracking SDKs. `sentry_flutter` is pinned at
-**8.14.2** (9.x needs a newer Dart SDK); its Android Kotlin pin needs the gradle override documented
-above.
+`Sentry.close()`). The app has **zero** other analytics/tracking SDKs. `sentry_flutter` is on
+**10.x**, which ships its iOS/macOS SDK **only as a Swift package** (CocoaPods support was removed).
+Flutter 3.50 turns Swift Package Manager on by default, so nothing is configured for it; the cost is
+the deployment floors, **iOS 15.0 and macOS 12.0**, which Flutter 3.50's own migrator also sets.
 
 **iOS launch-freeze fix (GitHub #617).** On iOS the Flutter engine pauses rendering while the app is
 `inactive`, and on **iOS 26.x with 120Hz ProMotion displays** (iPhone 17 / Air) it doesn't reliably
@@ -2929,12 +2964,11 @@ screen (`/`, `SetHomeserverUrl`). The **same** link also works when scanned by t
 We deliberately **do not auto-connect** — the user reviews the URL and taps Connect (phishing
 mitigation, matching the plain-QR path above).
 
-- **Dependency:** `app_links` (`^6.4.1`) handles the links ourselves rather than letting go_router try
+- **Dependency:** `app_links` (`^7.2.2`) handles the links ourselves rather than letting go_router try
   (and fail) to route `/app/setup`. We intentionally do **not** set `flutter_deeplinking_enabled`.
-  Pinned to the **6.x** line on purpose: `app_links` 7.x requires Dart `>=3.12.0`, but this app's
-  `environment.sdk` floor is `>=3.7.0` (6.4.1 needs only `>=3.5.0`), and the 6.x API
-  (`getInitialLink()` / `uriLinkStream`) is identical to 7.x. Bumping to 7.x would require raising the
-  Dart floor — do that deliberately if/when the app moves to Flutter 3.44+.
+  The app uses only `getInitialLink()` / `uriLinkStream`, unchanged from 6.x. 7.x replaced the Linux
+  `gtk` plugin with a native `app_links_linux` one. It links only GTK, which a Linux build already
+  needs.
 - **Extractor** (`lib/utils/url.dart`): `extractDeepLinkServerUrl(String raw)` requires
   `host == receiptwrangler.io` and `path == /app/setup`, reads `Uri.splitQueryString(uri.fragment)['url']`,
   and passes that value back through the existing `normalizeServerUrl` gate (so http/https +
@@ -3097,7 +3131,7 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 
 **Mobile-runner-specific env overrides:**
 - `E2E_ANDROID_AVD` — AVD name (default `Pixel_3a_API_34_extension_level_7_arm64-v8a`). Auto-booted with `-no-snapshot-save -no-boot-anim` if no emulator is attached; the script waits for `sys.boot_completed=1` (5 min ceiling).
-- `E2E_IOS_DEVICE` — simulator device name (default `iPhone 15`). Auto-booted via `xcrun simctl boot` + `bootstatus`. The grep anchor (`^ *<name> (`) excludes "iPhone 15 Pro" / "Pro Max" siblings, so set the exact name.
+- `E2E_IOS_DEVICE` — simulator device name (default `iPhone 17`, which Xcode 26 ships; on Xcode 16 pass an iPhone 16 model). Auto-booted via `xcrun simctl boot` + `bootstatus`. The grep anchor (`^ *<name> (`) excludes "iPhone 17 Pro" / "Pro Max" siblings, so set the exact name.
 - `E2E_MOBILE_BASE_URL` — overrides the table defaults. Useful for pointing at a remote backend, e.g. `E2E_MOBILE_BASE_URL=https://demo.receiptwrangler.io/api ./run-e2e-android.sh`.
 
 **Why `flutter drive` on mobile, `flutter test` on Linux:** on the Android/iOS path, `flutter test integration_test/...` repeatedly hit "Integration tests and unit tests cannot be run in a single invocation" even on a single file. Every working android-emulator-runner CI example uses `flutter drive` with an explicit driver + target (`test_driver/integration_test.dart` calls `integrationDriver()`), so we follow that pattern on mobile. Linux desktop works fine with `flutter test`.
@@ -3181,7 +3215,7 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 - **Go API rate-limiter:** login is rate-limited. Rerunning the same test in tight succession can 429 — give it a few seconds between runs. The desktop suite notes the same issue in `desktop/e2e/helpers/auth.ts`.
 - **DB accumulation:** tests write real rows (sessions, refresh tokens). Fine for a smoke test; when specs start creating receipts/groups/etc., build per-test uniqueness (UUIDs) into the data, mirroring the Playwright conventions.
 - **Never commit credentials or the generated JSON.** `.e2e-env.json` is gitignored as belt-and-suspenders — the script already uses `mktemp`.
-- **iOS 26.x runtime gotcha:** Xcode 26.x ships with only its own SDK (e.g. Xcode 26.5 → iOS 26.5 SDK only). Until that exact-version *simulator runtime* is installed, `xcodebuild -showdestinations` returns **zero** eligible destinations for this project — no sim on any iOS version is buildable, even though older runtimes (17.x / 18.x) show up under `xcrun simctl list runtimes`. Symptom: `run-e2e-ios.sh` reports `Unable to find a destination matching the provided destination specifier: { id:<udid> }` for whatever sim it picks. Fix: `xcodebuild -downloadPlatform iOS` (about 8GB, ~10–15 min). Once installed, the older simulators become buildable too.
+- **iOS 26.x runtime gotcha:** Xcode 26.x ships with only its own SDK (e.g. Xcode 26.5 → iOS 26.5 SDK only). Until that exact-version *simulator runtime* is installed, `xcodebuild -showdestinations` returns **zero** eligible destinations for this project — no sim on any iOS version is buildable, even though older runtimes (17.x / 18.x) show up under `xcrun simctl list runtimes`. Symptom: `run-e2e-ios.sh` reports `Unable to find a destination matching the provided destination specifier: { id:<udid> }` for whatever sim it picks. Fix: `xcodebuild -downloadPlatform iOS` (about 8GB, ~10–15 min). Once installed, the older simulators become buildable too. **This is why CI pins Xcode 26.5** on `macos-26` (`sudo xcode-select`): the image's default is 26.6, but it carries simulator runtimes only up to iOS 26.5. `macos-14`, which the iOS job used to run on, was retired on 2026-11-02, and Sentry 10 needs Xcode 16+ in any case.
 
 #### Reference files
 
@@ -3223,7 +3257,7 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 - `integration_test/quick_scan_submit_test.dart` — Quick Scan **submit** outcomes that actually POST to the API. The backend's `resolveQuickScanFields` validates against the group's **persisted** config, so these tests **persist** the config via `PUT /group/{id}/groupReceiptSettings` (`setGroupQuickScanConfig`, restored on teardown) instead of client-injecting — client (via AppData at login) and server then agree, as in production. Three `testWidgets`, all keeping paid-by/status **required** (making them optional needs a persisted default the backend enforces): (1) required paid-by+status filled + an **optional** category left empty still queues; (2) a **required** category **selected via the picker** queues — this is the on-device regression guard for the shellContext crash fix (see caveat below); (3) a **required comment** blocks submit while empty and queues once typed, which is the end-to-end proof the client sends the aligned `comments` array (an omitted or misaligned one would 400 against the persisted config). Uses `firstNonAllGroup` + `keepOnlyGroup`, seeds the category via `createCategory`, and drives the multi-select via the filter field + `ChoiceChip` (mirroring `receipt_cost_split_test`).
 - `integration_test/quick_scan_prefill_test.dart` — Quick Scan per-image **prefill** from user preferences vs group config. Each added image seeds group/paid-by/status from `userPreferences.quickScanDefault*` (`_getInitialQuickScanValues`, delivered via AppData). Persists a group that **hides** paid-by (real prefs→AppData→form path via `setUserQuickScanPrefs` + `setGroupQuickScanConfig`, both restored) and asserts a **preset paid-by falls off** (field absent) while a **preset status is kept** (shown), then that submit **queues** (the hidden paid-by is backfilled from the group's `UPLOADER` default). Hiding paid-by/status in a persisted config **requires a group default** (`quickScanDefaultPaidByType: 'UPLOADER'` needs no id; `quickScanDefaultStatus` for status) — the backend rejects hiding/optional without one.
 - `test/widgets/quick_scan_form_test.dart` — fast widget-level coverage of the same form logic: per-config visibility, paid-by/status required-vs-optional validators, null + non-null default configs, the group-switch behaviors (fields re-render per the new group's config; paid-by/categories/tags values clear on switch; a required validator is re-evaluated after switching), the picker tap-opens-with-null-shellContext crash guards, the **comment** cases (optional vs required validator, hidden by default / by `hideComments` / without `group.comments.create`, and surviving a group change), and **prefill vs config** (a prefilled paid-by/status shows when the group shows the field, and **falls off** — field absent — when the group hides it). Required Categories/Tags carry a field validator too, so their error text is asserted here as well as in the integration spec, and `showErrors` is driven through a `ValueListenable` so it can flip on a mounted form.
-- `integration_test/helpers/document_scanner_mock.dart` — `installDocumentScannerMock()`: stubs the `cunning_document_scanner` channel's `getPictures` to return a fixed on-disk PNG **and** grants camera/gallery permission via `installCameraGalleryPermissionMocks()` on every platform (see the "Document-scanner mock" caveat above). This is the **only** way to add an image to the Quick Scan sheet on Linux desktop.
+- `integration_test/helpers/document_scanner_mock.dart` — `installDocumentScannerMock()`: stubs the `cunning_document_scanner` channel's `scanDocuments` to return a `ScanResult` holding one fixed on-disk PNG **and** grants camera/gallery permission via `installCameraGalleryPermissionMocks()` on every platform (see the "Document-scanner mock" caveat above). This is the **only** way to add an image to the Quick Scan sheet on Linux desktop.
 - `integration_test/helpers/platform_mocks.dart` — `installLinuxDesktopMocks()` (Linux-only: permission_handler + gal + flutter_secure_storage) and the extracted `installCameraGalleryPermissionMocks()` (camera + gallery grant, shared with the document-scanner mock on all platforms). Also re-exports the photo-picker fakes.
 - `test/helpers/image_picker_mock.dart` — `installImagePickerMock()` swaps `ImagePickerPlatform.instance` for a fake returning a real on-disk file (same empty-filename rationale as the file-selector mock); `installFailingImagePickerMock()` is the throwing variant the failure-message specs use. **Widget tests must pass `bytes:` explicitly** (`quickScanTestPngBytes`) — `rootBundle` is not serviced there — **and must wrap the pick in `tester.runAsync`**, since `testWidgets` runs in fake-async where the mock's temp-file I/O never completes and the test hangs rather than failing. `integration_test/helpers/file_selector_mock.dart` gained a matching `installFailingFileSelectorMock()`.
 - `integration_test/helpers/receipt_test_helpers.dart` — `addManualReceiptViaUI` (group-selectable), URL/id extraction, receipt cleanup.

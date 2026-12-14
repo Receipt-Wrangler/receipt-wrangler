@@ -315,8 +315,6 @@ jobs:
           E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
           E2E_USER_USERNAME: ${{ secrets.E2E_USER_USERNAME }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          # The script's default, "iPhone 15", exists on no current image.
-          E2E_IOS_DEVICE: iPhone 17
         run: |
           ./run-e2e-ios.sh \
             integration_test/smoke_login_test.dart \

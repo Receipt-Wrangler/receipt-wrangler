@@ -5,7 +5,7 @@
 #   cd mobile && ./run-e2e-ios.sh                                     # all tests
 #   cd mobile && ./run-e2e-ios.sh integration_test/smoke_login_test.dart
 #
-# Resolves $E2E_IOS_DEVICE (default: iPhone 15) to a simulator UDID, boots it
+# Resolves $E2E_IOS_DEVICE (default: iPhone 17) to a simulator UDID, boots it
 # if necessary, then runs one `flutter drive` per spec. The simulator is left
 # booted on exit -- shut it down (xcrun simctl shutdown <udid>) for a cold
 # boot next time.
@@ -21,7 +21,8 @@
 #   E2E_ADMIN_USERNAME, E2E_ADMIN_PASSWORD, E2E_USER_USERNAME, E2E_USER_PASSWORD
 #
 # Overrides:
-#   E2E_IOS_DEVICE        Simulator device name (default: "iPhone 15"). Multiple
+#   E2E_IOS_DEVICE        Simulator device name (default: "iPhone 17", which
+#                         Xcode 26 images carry; Xcode 16 ones do not). Multiple
 #                         sims with the same name across iOS runtimes get
 #                         resolved by the first match in `simctl list` order;
 #                         set E2E_IOS_UDID to skip name lookup entirely.
@@ -71,10 +72,10 @@ fi
 : "${E2E_USER_PASSWORD:?set E2E_USER_PASSWORD or source api/dev/switch-to-sqlite.sh}"
 
 mobile_base_url="${E2E_MOBILE_BASE_URL:-http://localhost:8081/api}"
-device_name="${E2E_IOS_DEVICE:-iPhone 15}"
+device_name="${E2E_IOS_DEVICE:-iPhone 17}"
 
 # --- resolve simulator UDID --------------------------------------------------
-# Match "<name> (" so "iPhone 15" doesn't catch "iPhone 15 Pro" -- after the
+# Match "<name> (" so "iPhone 17" doesn't catch "iPhone 17 Pro" -- after the
 # device name the next literal char in the simctl output is the opening paren
 # of the UDID, while sibling models have a model qualifier in between.
 # `simctl list devices available` only lists devices on installed runtimes.
