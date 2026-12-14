@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/screen_wrapper.dart';
 import '../../shared/widgets/top_app_bar.dart';

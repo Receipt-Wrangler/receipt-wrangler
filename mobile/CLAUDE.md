@@ -1988,8 +1988,10 @@ leaves `PagedLayoutBuilder.didUpdateWidget` comparing equal states, so it never 
 dropped fetch never ends the spinner. The app can hit it: the catalog catch-up's prune refreshes the
 list, and against a LAN or localhost server that round trip can finish within the first frame.
 `PagedDataList`'s refresh callback therefore schedules a post-frame `fetchNextPage()`, guarded on
-`pages == null && !isLoading`. That is a no-op whenever the layout's own fetch is in flight,
-and it can never fetch past page 1. Pinned by `paged_data_list_test.dart` (plus a control that an
+`!hasFetched && !isLoading`. That is a no-op whenever the layout's own fetch is in flight,
+and it can never fetch past page 1. 6.0 still compares states the same way, so the guard stays; it
+read `pages == null` before 6.0 made `pages` non-nullable, a check that then compiles but never
+fires (`hasFetched` is `keys.isNotEmpty`, the same "no page has loaded" condition). Pinned by `paged_data_list_test.dart` (plus a control that an
 ordinary refresh fetches once) and by the "lookup is instant" case in
 `group_receipts_list_test.dart`. The other tests there still hold the catalog response on a
 `Completer` (`catalogGate`), so they assert one ordering rather than racing.

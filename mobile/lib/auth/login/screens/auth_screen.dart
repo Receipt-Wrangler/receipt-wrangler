@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/auth/login/widgets/auth_form.dart';
 
 class AuthScreen extends StatefulWidget {

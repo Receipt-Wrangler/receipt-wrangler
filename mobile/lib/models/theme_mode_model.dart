@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/service/theme_mode_preference.dart';
 
 /// The user's System / Light / Dark choice, persisted on the device.

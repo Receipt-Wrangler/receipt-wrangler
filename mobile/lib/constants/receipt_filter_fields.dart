@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openapi/openapi.dart' as api;
 
 /// The operation-option bucket a filter field belongs to. Mirrors the desktop

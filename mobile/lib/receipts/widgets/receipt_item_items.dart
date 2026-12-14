@@ -1,5 +1,5 @@
 // TODO: fix delete, and fix adding new items, fix broken amount owed
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';

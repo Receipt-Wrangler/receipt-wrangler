@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/list_item_trailing_status.dart';
 import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
