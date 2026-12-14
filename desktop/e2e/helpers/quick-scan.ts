@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from 'zlib';
 import { openReceiptsOverflowMenu } from './receipts-table';
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
@@ -12,6 +13,52 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 /** The fixture image fed into the dialog's file input (read client-side). */
 export const RECEIPT_PNG = 'e2e/fixtures/receipt.png';
+
+/** A file handed to `setInputFiles` from memory rather than from disk. */
+export interface InMemoryFile {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+/**
+ * A plain 360x860 PNG, shaped like a phone photo of a receipt. It pushes an image's fields well
+ * below the fold of the dialog, which [RECEIPT_PNG] (16x16) never does. Built in memory so the
+ * repo holds no extra image.
+ */
+export function tallReceiptPng(): InMemoryFile {
+  return { name: 'receipt-tall.png', mimeType: 'image/png', buffer: greyscalePng(360, 860) };
+}
+
+/** An 8-bit greyscale PNG filled with one light grey. */
+function greyscalePng(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const typeAndData = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(typeAndData));
+    return Buffer.concat([length, typeAndData, crc]);
+  };
+
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit depth
+  header[9] = 0; // colour type: greyscale (compression, filter and interlace stay 0)
+
+  // Each scanline is a filter byte (0, none) followed by one byte per pixel.
+  const row = Buffer.alloc(width + 1, 0xee);
+  row[0] = 0;
+  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
+
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 /** A partial `GroupReceiptSettings` quick-scan config to inject onto a group. */
 export interface QuickScanConfig {
@@ -118,15 +165,24 @@ export async function openQuickScanDialog(page: Page, groupId: number): Promise<
 }
 
 /**
- * Uploads [count] copies of the fixture image into the dialog — one carousel
- * slide per image (upload-image emits `fileLoaded` once per file). Waits until
- * every slide has mounted.
+ * Uploads [count] copies of [file] into the dialog — one carousel slide per
+ * image (upload-image emits `fileLoaded` once per file). Waits until every new
+ * slide has mounted. Files picked together can load in any order, so call this
+ * once per file when the slide order matters.
  */
-export async function uploadQuickScanImages(dialog: Locator, count = 1): Promise<void> {
+export async function uploadQuickScanImages(
+  dialog: Locator,
+  count = 1,
+  file: string | InMemoryFile = RECEIPT_PNG,
+): Promise<void> {
+  const slides = dialog.getByTestId('quick-scan-slide');
+  const existing = await slides.count();
+  const copies = <T>(item: T): T[] => Array.from({ length: count }, () => item);
+  // setInputFiles takes paths or in-memory files, never a mix, so each branch keeps its own type.
   await dialog
     .locator('app-upload-image input[type="file"]')
-    .setInputFiles(Array.from({ length: count }, () => RECEIPT_PNG));
-  await expect(dialog.getByTestId('quick-scan-slide')).toHaveCount(count);
+    .setInputFiles(typeof file === 'string' ? copies(file) : copies(file));
+  await expect(slides).toHaveCount(existing + count);
 }
 
 /**

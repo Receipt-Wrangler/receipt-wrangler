@@ -25,3 +25,7 @@ doc/api/
 # sentry_flutter (sentry-native) run/lock dir, written next to the binary on
 # every desktop launch — a per-run artifact, never source.
 .sentry-native/
+
+# Demo recordings written by tool/record_*.sh. Never committed: send them to whoever asked instead.
+/tool/*.gif
+/tool/*.png

@@ -1108,9 +1108,11 @@ The Quick Scan per-image form (`lib/receipts/widgets/quick_scan_form.dart`) resp
 group's quick-scan config on `GroupReceiptSettings` — the
 `quickScan{PaidBy,Status,Categories,Tags,Comment}{Enabled,Required}` fields (mirrored from the
 API/desktop; see `api/CLAUDE.md` → "Quick Scan Field Configuration"). Every field renders per its
-`*Enabled` flag, but only paid-by, status and comment get a `required()` **validator** (when shown
-**and** `*Required`); Categories/Tags carry no field validator — their requiredness is checked at
-submit in `quick_scan.dart` (see the `quick_scan_form_test.dart` note below). Categories/Tags
+`*Enabled` flag, and each field gets a `required()` **validator** when shown **and** `*Required`.
+Categories/Tags pass that through `CategorySelectField` / `TagSelectField`'s `required` flag to
+`MultiSelectField`, which shows `field.errorText` (it used to drop it, so they had no validator at
+all). `_submitQuickScan` still checks every image's values itself, since a page that is not on screen
+has no mounted form to validate. Categories/Tags
 reuse the shared `CategorySelectField` / `TagSelectField`, sourced from the per-group catalogs, and the
 comment is a multi-line `FormBuilderTextField` (`name: "comment"`, `maxLength: 500` matching the
 backend's `models.MaxCommentLength`). Because the
@@ -1254,6 +1256,48 @@ mounts it, so a raw `shellContext` is **null** and tapping Categories/Tags would
 by `test/widgets/quick_scan_form_test.dart` (tap-opens-picker, shellContext null) and on-device by
 `quick_scan_submit_test.dart`.
 
+**A blocked submit shows what is missing** (root `CLAUDE.md` → "Quick Scan: Revealing Missing
+Fields"). `_submitQuickScan` records the first image that fails the check and, instead of only
+showing the snackbar, calls `_revealQuickScanErrors` (`lib/shared/functions/quick_scan.dart`):
+
+- **Every image gets `showValidationErrors = true`** and `imageSubject` re-emits, so every page's form
+  rebuilds with `QuickScanForm(showErrors: true)`. The flag lives on `QuickScanImage`, not on the
+  form's `State`, because the carousel builds only the page on screen and destroys the others.
+- **The carousel animates to that page** if it is not already showing (`animateToItem`), then waits
+  for `endOfFrame` so its form is mounted.
+- **The page is held as the `QuickScanImage`, not its index.** The delete icon stays live during
+  that wait and removes from the same list, so `images[index]` afterwards could be out of range (a
+  `RangeError`) or another page. A deleted page's form is unmounted, so its `formKey` reads null
+  and the reveal stops there.
+- **`validate(focusOnInvalid: false)`**, then the topmost field with an error (by
+  `localToGlobal().dy`) is scrolled into view with that page's **own** vertical scrollable:
+  `Scrollable.maybeOf(context, axis: Axis.vertical)?.position.ensureVisible(...)`.
+  `Scrollable.ensureVisible` is not used because it walks every ancestor scrollable, the horizontal
+  carousel included.
+- **Errors then update live**: `showErrors` turns on `AutovalidateMode.always`, so each one clears
+  as its field is filled.
+
+**`showErrors` must not flip `autovalidateMode` on its own.** With `AutovalidateMode.always`,
+Flutter's `Form.build` validates every field, and flutter_form_builder's field `validate()` focuses
+the first invalid field unless the form was last validated with `focusOnInvalid: false`. So a form
+that switched to `always` while mounted focused its first empty field, which on a page whose missing
+field is the comment raised the keyboard over the page being revealed. `_QuickScanForm` therefore
+waits for its first validation, run in a post-frame callback with `focusOnInvalid: false`, and only
+then sets `_errorsShown` and switches to `always`. `validate(focusOnInvalid: false)` sets a flag that
+the later autovalidate passes reuse.
+
+- **Pinned by** `quick_scan_form_test.dart` ("showErrors marks missing fields without focusing
+  one", which flips the flag on a mounted form, the case that focused) and
+  `quick_scan_sheet_test.dart` ("a blocked submit shows the page with the missing field, scrolled
+  to it": a two-page sheet, the page indicator at "2 of 2", the comment's rect inside its page's
+  viewport, no keyboard, no API call, and the error clearing on input). Both fail against the old
+  wiring; the sheet test also fails with the `ensureVisible` removed. "deleting a page while the
+  carousel moves still reveals the right one" fails with the index read back in.
+- **E2E:** `expectQuickScanSubmitBlocked` (`integration_test/helpers/quick_scan_actions.dart`) now
+  also waits for a field's `This field cannot be empty.`, so every existing blocked-submit spec
+  (`quick_scan_submit_test`, `quick_scan_config_response_test`, `receipt_role_requirements_test`)
+  covers the error text too.
+
 ### A pinned bottom bar is not keyboard-safe — `Scaffold` only lifts `bottomSheet`
 
 `Scaffold` treats its two bottom slots differently, and the difference is invisible until a
@@ -1321,8 +1365,9 @@ end of any column sitting under a floating `BottomSubmitButton` — today
   `pumpReceiptForm(..., pinnedSubmitButton: true)` or the real sheet — a bare `Scaffold` has no
   floating button to be buried under. Both fail with the spacer removed; verify that when changing
   them.
-- **Demo:** `tool/receipt-form-clearance.png` — the same form at max scroll with and without the
-  spacer, with a marker at the button's top edge. Regenerate with `./tool/record_clearance_shot.sh`.
+- **Demo:** `./tool/record_clearance_shot.sh` writes `tool/receipt-form-clearance.png` (not
+  committed): the same form at max scroll with and without the spacer, with a marker at the
+  button's top edge.
 
 **`/search` restacks, on purpose.** It is the one screen that fills *both* slots
 (`main.dart:234`/`:238`): the nav bar in `bottomNavigationBar`, `WranglerSearchBar` in `bottomSheet`.
@@ -1347,8 +1392,9 @@ Covered by `test/widgets/screen_wrapper_keyboard_test.dart` (the slot contract, 
 both-slots `/search` shape and the bar returning on dismiss), plus one real-surface case in each of
 `test/widgets/quick_scan_sheet_test.dart` and `test/widgets/filter_multiselect_test.dart`. Every
 keyboard case fails pre-fix reading the full screen height instead of the keyboard top; verify that
-when changing them. **Demo:** `tool/quick-scan-keyboard.gif`, `tool/multi-select-keyboard.gif` and
-`tool/search-nav-keyboard.gif` — see "Recording a demo GIF" below.
+when changing them. **Demo:** `./tool/record_keyboard_demo.sh` writes `tool/quick-scan-keyboard.gif`,
+`tool/multi-select-keyboard.gif` and `tool/search-nav-keyboard.gif` (not committed; see "Recording a
+demo GIF" below).
 
 ### Receipt status presentation
 
@@ -1793,7 +1839,7 @@ the API and the encoder already handle.
   *key* because TypeScript needs the runtime check to justify its narrower type; Dart does not, and
   filtering on the type means a new date field reaches the picker with no second edit.
 
-**Demo:** `tool/quick-date-filter.gif`, regenerated by `tool/record_quick_date_demo.sh` (see
+**Demo:** `tool/record_quick_date_demo.sh` writes `tool/quick-date-filter.gif`, not committed (see
 "Recording a demo GIF" below -- route 2, single panel).
 
 **Tests:** `test/utils/receipt_date_filter_test.dart` (boundaries incl. leap February and the
@@ -1975,9 +2021,9 @@ accent. `app_theme_test.dart` pins 4.5:1 for `accentLink` on `surfaceDim` and `s
   box rather than scrolling to it. Its date values are relative to today, so the runner must be UTC.
   `provisionUserWithoutAppPermission` gained a `groupRoleName` for the last case.
 
-**Demo:** `tool/custom-field-filter.gif` plus ten light/dark stills in
-`build/custom-field-filter-shots/`, regenerated by `tool/record_custom_field_filter_demo.sh` (Route 2
-of "Recording a demo GIF"). The receipts endpoint is a filter-aware fake that decodes the
+**Demo:** `tool/record_custom_field_filter_demo.sh` writes `tool/custom-field-filter.gif` plus ten
+light/dark stills in `build/custom-field-filter-shots/`, none of them committed (Route 2 of
+"Recording a demo GIF"). The receipts endpoint is a filter-aware fake that decodes the
 `customFields` the client sent, so the list in the GIF narrows because of what was encoded.
 
 ### App time zone (server-side; mobile not yet zone-aware)
@@ -2077,8 +2123,8 @@ the root `CLAUDE.md` → "Receipt Change History" for the contract.
     that opening History leaves the URL alone.
   - `test/widgets/receipt_edit_popup_menu_test.dart` covers the always-shown entries.
   - `test/models/user_model_test.dart` and the ingest test above.
-- **Demo:** `tool/receipt-history.gif` (view → ⋮ → History → Show more → the email upload),
-  regenerated by `tool/record_receipt_history_demo.sh`. It is Route 2 of "Recording a demo GIF":
+- **Demo:** `tool/record_receipt_history_demo.sh` writes `tool/receipt-history.gif`, not committed
+  (view → ⋮ → History → Show more → the email upload). It is Route 2 of "Recording a demo GIF":
   the real form, menu and screen, with only the history endpoint mocked.
 - **E2e:** `integration_test/receipt_history_test.dart`.
   - A read-only member holding the permission gets a menu with only History, and the screen shows the
@@ -2299,9 +2345,10 @@ per-item rows and the split sheet at once.
     keyboard-up is its **normal** state, not an edge case. `ScreenWrapper` lifts it; see "A pinned
     bottom bar is not keyboard-safe" above, and the keyboard case in
     `test/widgets/filter_multiselect_test.dart`.
-- **Demo:** `tool/tap-target-demo.gif` shows the before/after hit regions under real clicks; it is
-  regenerated by `tool/record_tap_target_demo.sh` (see "Recording a demo GIF" below).
-  `tool/multi-select-keyboard.gif` shows the confirm button against an open keyboard.
+- **Demo:** `tool/record_tap_target_demo.sh` writes `tool/tap-target-demo.gif`, not committed,
+  showing the before/after hit regions under real clicks (see "Recording a demo GIF" below).
+  `tool/record_keyboard_demo.sh`'s `tool/multi-select-keyboard.gif` shows the confirm button
+  against an open keyboard.
 - **Tests for the sheet's layout:** `test/widgets/filter_multiselect_test.dart` (phone-sized surface,
   90 options: a drag on the chips moves the **grid's own** `ScrollPosition`, the last chip ends up
   inside the window and clear of the confirm button, the filter bar does not move) and
@@ -2325,6 +2372,11 @@ per-item rows and the split sheet at once.
 
 ### Recording a demo GIF
 
+**Never commit demo GIFs or images.** They exist to show someone a change. Send them to the person
+who asked, and keep them out of git. Commit the tooling that records them (the harness, the demo
+test, the record script), never its output. `mobile/.gitignore` ignores `tool/*.gif` and
+`tool/*.png`, where the record scripts write, so a recording cannot be staged by accident.
+
 Two routes, and the choice is forced by what the demo has to show:
 
 | route | use when | needs |
@@ -2338,7 +2390,7 @@ There is no emulator in the Claude Code sandbox, and a widget-level change doesn
 which takes an ImageMagick 7 source build to bring up there (`api/CLAUDE.md` → "Running in the
 Claude Code Web/Cloud Sandbox"). So a demo of a **widget-level** change is
 recorded by building a small harness against the **Linux desktop** target and driving real mouse
-clicks at it on a headless X server. Worked example, all committed and re-runnable:
+clicks at it on a headless X server. Worked example, re-runnable:
 
 ```bash
 cd mobile
@@ -2474,8 +2526,7 @@ frames are captured inside a widget test and encoded to GIF in pure Dart.
   element" once per row and the frames come out full of error widgets.
 - **It lives in `tool/`, not `test/`, and that is what keeps it out of CI.** `flutter test` with no
   arguments scans **only** `test/`, while an explicit path is used verbatim. CI runs a bare
-  `flutter test`, so a demo under `test/` would re-encode and rewrite committed binaries on every
-  push. Keep the `_test.dart` suffix (name-based filters) and the `tool/` directory (discovery).
+  `flutter test`, so a demo under `test/` would re-record every demo on every push. Keep the `_test.dart` suffix (name-based filters) and the `tool/` directory (discovery).
 - **Before/after is the same real screen recorded twice**, differing only by the
   `debugDisableKeyboardLift` seam, then stitched side by side at encode time. That beats
   hand-copying the pre-fix tree (as `_LegacyMultiSelectField` did on route 1): the copy cannot
@@ -2512,7 +2563,7 @@ frames are captured inside a widget test and encoded to GIF in pure Dart.
 - **`numColors: 128` is for flat UI art; a real screen may need 256.** `ListItemTrailingStatus`
   paints a `LinearGradient` in every receipt row, which a short palette bands into visible vertical
   stripes with dithering off. 256 (the GIF maximum) clears it, and also cleans up the antialiased
-  white caption text that ghosts at 128 -- visible in the committed keyboard GIFs.
+  white caption text that ghosts at 128 -- visible in the keyboard GIFs at 128.
   **Turning dithering on instead is not the fix**, and it is worth not rediscovering: Floyd-Steinberg
   at 256 colors dithered the screen's large *white* areas into visible noise and took the file from
   176KB to 445KB. The existing "no dither" guidance holds; raise the palette, not the dither.
@@ -3165,7 +3216,7 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 - `integration_test/quick_scan_config_response_test.dart` — the Quick Scan per-image **form** shows/hides/requires fields per the selected group's `GroupReceiptSettings.quickScan*`, **without hitting the backend** (visibility assertions + client-side required-empty blocking, which short-circuits before the API call). Green on **all** targets (Linux/iOS/Android): it feeds an image via the mocked document-scanner channel (not the desktop-blocked gallery path) and injects the group config by mutating the live `GroupModel` via Provider (the same technique `quick_scan_disabled_test` uses for the AI flag — deterministic, no reliance on the local API persisting the fields). Six `testWidgets`: (1) single-group visibility + a categories-required fix-error snackbar; (2) **group switch** — two groups with opposite configs, asserts the field set **flips** when the dropdown changes; (3)+(4) **paid-by** / **tags** required+empty each block submit; (5) a required **comment** blocks submit; (6) `hideComments` hides the comment field even when the quick-scan toggle enables and requires it. Shared actions live in `helpers/quick_scan_actions.dart`. **Client injection only works for these no-backend tests** — successful submits must persist the config (see the submit spec). When injecting a synthetic group for a dropdown assertion, **trim `GroupModel.groups` to the all-group placeholder(s) + your target group(s)** (`keepOnlyGroup`) — the seeded admin accumulates many groups and an appended entry lands below the dropdown menu's viewport, where `find.text` can't reach it (a Material dropdown's scrollable doesn't build off-screen items into the element tree).
 - `integration_test/quick_scan_submit_test.dart` — Quick Scan **submit** outcomes that actually POST to the API. The backend's `resolveQuickScanFields` validates against the group's **persisted** config, so these tests **persist** the config via `PUT /group/{id}/groupReceiptSettings` (`setGroupQuickScanConfig`, restored on teardown) instead of client-injecting — client (via AppData at login) and server then agree, as in production. Three `testWidgets`, all keeping paid-by/status **required** (making them optional needs a persisted default the backend enforces): (1) required paid-by+status filled + an **optional** category left empty still queues; (2) a **required** category **selected via the picker** queues — this is the on-device regression guard for the shellContext crash fix (see caveat below); (3) a **required comment** blocks submit while empty and queues once typed, which is the end-to-end proof the client sends the aligned `comments` array (an omitted or misaligned one would 400 against the persisted config). Uses `firstNonAllGroup` + `keepOnlyGroup`, seeds the category via `createCategory`, and drives the multi-select via the filter field + `ChoiceChip` (mirroring `receipt_cost_split_test`).
 - `integration_test/quick_scan_prefill_test.dart` — Quick Scan per-image **prefill** from user preferences vs group config. Each added image seeds group/paid-by/status from `userPreferences.quickScanDefault*` (`_getInitialQuickScanValues`, delivered via AppData). Persists a group that **hides** paid-by (real prefs→AppData→form path via `setUserQuickScanPrefs` + `setGroupQuickScanConfig`, both restored) and asserts a **preset paid-by falls off** (field absent) while a **preset status is kept** (shown), then that submit **queues** (the hidden paid-by is backfilled from the group's `UPLOADER` default). Hiding paid-by/status in a persisted config **requires a group default** (`quickScanDefaultPaidByType: 'UPLOADER'` needs no id; `quickScanDefaultStatus` for status) — the backend rejects hiding/optional without one.
-- `test/widgets/quick_scan_form_test.dart` — fast widget-level coverage of the same form logic: per-config visibility, paid-by/status required-vs-optional validators, null + non-null default configs, the group-switch behaviors (fields re-render per the new group's config; paid-by/categories/tags values clear on switch; a required validator is re-evaluated after switching), the picker tap-opens-with-null-shellContext crash guards, the **comment** cases (optional vs required validator, hidden by default / by `hideComments` / without `group.comments.create`, and surviving a group change), and **prefill vs config** (a prefilled paid-by/status shows when the group shows the field, and **falls off** — field absent — when the group hides it). Categories/tags "required" is **not** a field validator (enforced at submit in `quick_scan.dart`), so it's asserted in the integration spec, not here.
+- `test/widgets/quick_scan_form_test.dart` — fast widget-level coverage of the same form logic: per-config visibility, paid-by/status required-vs-optional validators, null + non-null default configs, the group-switch behaviors (fields re-render per the new group's config; paid-by/categories/tags values clear on switch; a required validator is re-evaluated after switching), the picker tap-opens-with-null-shellContext crash guards, the **comment** cases (optional vs required validator, hidden by default / by `hideComments` / without `group.comments.create`, and surviving a group change), and **prefill vs config** (a prefilled paid-by/status shows when the group shows the field, and **falls off** — field absent — when the group hides it). Required Categories/Tags carry a field validator too, so their error text is asserted here as well as in the integration spec, and `showErrors` is driven through a `ValueListenable` so it can flip on a mounted form.
 - `integration_test/helpers/document_scanner_mock.dart` — `installDocumentScannerMock()`: stubs the `cunning_document_scanner` channel's `getPictures` to return a fixed on-disk PNG **and** grants camera/gallery permission via `installCameraGalleryPermissionMocks()` on every platform (see the "Document-scanner mock" caveat above). This is the **only** way to add an image to the Quick Scan sheet on Linux desktop.
 - `integration_test/helpers/platform_mocks.dart` — `installLinuxDesktopMocks()` (Linux-only: permission_handler + gal + flutter_secure_storage) and the extracted `installCameraGalleryPermissionMocks()` (camera + gallery grant, shared with the document-scanner mock on all platforms). Also re-exports the photo-picker fakes.
 - `test/helpers/image_picker_mock.dart` — `installImagePickerMock()` swaps `ImagePickerPlatform.instance` for a fake returning a real on-disk file (same empty-filename rationale as the file-selector mock); `installFailingImagePickerMock()` is the throwing variant the failure-message specs use. **Widget tests must pass `bytes:` explicitly** (`quickScanTestPngBytes`) — `rootBundle` is not serviced there — **and must wrap the pick in `tester.runAsync`**, since `testWidgets` runs in fake-async where the mock's temp-file I/O never completes and the test hangs rather than failing. `integration_test/helpers/file_selector_mock.dart` gained a matching `installFailingFileSelectorMock()`.

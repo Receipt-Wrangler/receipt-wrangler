@@ -16,6 +16,7 @@ class TagSelectField extends StatefulWidget {
     required this.formState,
     required this.onTagsChanged,
     required this.groupId,
+    this.required = false,
   });
 
   final String label;
@@ -30,6 +31,9 @@ class TagSelectField extends StatefulWidget {
   final List<api.Tag> initialTags;
 
   final WranglerFormState formState;
+
+  /// Fails validation while no tag is selected.
+  final bool required;
 
   final Function(List<api.Tag>)? onTagsChanged;
 
@@ -76,6 +80,7 @@ class _TagSelectField extends State<TagSelectField> {
         itemDisplayName: (tag) => tag.name ?? "",
         itemName: "Tags",
         onTap: isView ? null : showTagMultiSelect,
-        onRemove: isView ? null : handleTagsChanged);
+        onRemove: isView ? null : handleTagsChanged,
+        required: widget.required);
   }
 }

@@ -16,6 +16,7 @@ class CategorySelectField extends StatefulWidget {
     required this.formState,
     required this.onCategoriesChanged,
     required this.groupId,
+    this.required = false,
   });
 
   final String label;
@@ -30,6 +31,9 @@ class CategorySelectField extends StatefulWidget {
   final List<api.Category> initialCategories;
 
   final WranglerFormState formState;
+
+  /// Fails validation while no category is selected.
+  final bool required;
 
   final Function(List<api.Category>)? onCategoriesChanged;
 
@@ -77,6 +81,7 @@ class _CategorySelectField extends State<CategorySelectField> {
         itemDisplayName: (category) => category.name ?? "",
         itemName: "Categories",
         onTap: isView ? null : showCategoryMultiSelect,
-        onRemove: isView ? null : handleCategoriesChanged);
+        onRemove: isView ? null : handleCategoriesChanged,
+        required: widget.required);
   }
 }

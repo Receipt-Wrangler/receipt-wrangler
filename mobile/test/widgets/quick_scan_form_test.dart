@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +34,20 @@ import 'package:receipt_wrangler_mobile/shared/widgets/tag_select_field.dart';
 
 const _groupId = 1;
 const _group2Id = 2;
+
+/// A `showErrors` that is never turned on, for the harness's default.
+class _NoErrors implements ValueListenable<bool> {
+  const _NoErrors();
+
+  @override
+  bool get value => false;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
+}
 
 api.GroupReceiptSettings _settings({
   int id = _groupId,
@@ -147,6 +162,8 @@ Future<GlobalKey<FormBuilderState>> _pumpFormGroups(
   bool canCreateComments = true,
   // Groups whose role requires a comment (AppData.groupReceiptRequirements).
   Set<int> commentRequiredGroupIds = const {},
+  // Flipped by a test to turn errors on for a form that is already mounted.
+  ValueListenable<bool>? showErrors,
 }) async {
   final image = _image(
     imageGroupId,
@@ -191,20 +208,24 @@ Future<GlobalKey<FormBuilderState>> _pumpFormGroups(
       child: MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: QuickScanForm(
-              formKey: image.formKey,
-              image: image,
-              index: 0,
-              onFormChangeCallback: (values) {
-                // Mirrors quick_scan.dart's carousel consumer exactly.
-                image.groupId = values.groupId;
-                image.paidByUserId = values.paidByUserId;
-                image.status = values.status;
-                image.categories = values.categories;
-                image.tags = values.tags;
-                image.comment = values.comment;
-                onFormChange?.call(values);
-              },
+            child: ValueListenableBuilder<bool>(
+              valueListenable: showErrors ?? const _NoErrors(),
+              builder: (context, show, _) => QuickScanForm(
+                formKey: image.formKey,
+                image: image,
+                index: 0,
+                showErrors: show,
+                onFormChangeCallback: (values) {
+                  // Mirrors quick_scan.dart's carousel consumer exactly.
+                  image.groupId = values.groupId;
+                  image.paidByUserId = values.paidByUserId;
+                  image.status = values.status;
+                  image.categories = values.categories;
+                  image.tags = values.tags;
+                  image.comment = values.comment;
+                  onFormChange?.call(values);
+                },
+              ),
             ),
           ),
         ),
@@ -222,12 +243,14 @@ Future<GlobalKey<FormBuilderState>> _pumpForm(
   int imageGroupId = _groupId,
   bool canCreateComments = true,
   Set<int> commentRequiredGroupIds = const {},
+  ValueListenable<bool>? showErrors,
 }) => _pumpFormGroups(
   tester,
   groups: [_group(settings)],
   imageGroupId: imageGroupId,
   canCreateComments: canCreateComments,
   commentRequiredGroupIds: commentRequiredGroupIds,
+  showErrors: showErrors,
 );
 
 Finder _commentField() => find.byWidgetPredicate(
@@ -401,6 +424,91 @@ void main() {
     final paidBy =
         tester.widget(_dropdown('paidByUserId')) as FormBuilderDropdown;
     expect(paidBy.validator, isNull);
+  });
+
+  testWidgets('required Categories and Tags show an error when left empty', (
+    tester,
+  ) async {
+    // They used to carry no validator at all, so a refused submit could not
+    // mark them; the submit check alone knew they were missing.
+    final formKey = await _pumpForm(
+      tester,
+      settings: _settings(
+        paidByRequired: false,
+        statusRequired: false,
+        categoriesEnabled: true,
+        categoriesRequired: true,
+        tagsEnabled: true,
+        tagsRequired: true,
+      ),
+    );
+
+    expect(formKey.currentState!.validate(focusOnInvalid: false), isFalse);
+    await tester.pump();
+
+    expect(formKey.currentState!.fields['categories']!.hasError, isTrue);
+    expect(formKey.currentState!.fields['tags']!.hasError, isTrue);
+    expect(find.text('This field cannot be empty.'), findsNWidgets(2),
+        reason: 'MultiSelectField renders its error text');
+  });
+
+  testWidgets('optional Categories and Tags pass when left empty', (
+    tester,
+  ) async {
+    final formKey = await _pumpForm(
+      tester,
+      settings: _settings(
+        paidByRequired: false,
+        statusRequired: false,
+        categoriesEnabled: true,
+        tagsEnabled: true,
+      ),
+    );
+
+    expect(formKey.currentState!.validate(focusOnInvalid: false), isTrue);
+  });
+
+  testWidgets('showErrors marks missing fields without focusing one', (
+    tester,
+  ) async {
+    // Flipped on a form that is already mounted, as the sheet does: a freshly
+    // mounted Form has no fields registered on its first build, so it cannot
+    // reproduce the focus problem.
+    final showErrors = ValueNotifier(false);
+    addTearDown(showErrors.dispose);
+    final formKey = await _pumpForm(
+      tester,
+      settings: _settings(
+        paidByRequired: false,
+        statusRequired: false,
+        categoriesEnabled: true,
+        categoriesRequired: true,
+        commentEnabled: true,
+        commentRequired: true,
+      ),
+      showErrors: showErrors,
+    );
+    expect(find.text('This field cannot be empty.'), findsNothing);
+
+    showErrors.value = true;
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('This field cannot be empty.'), findsNWidgets(2));
+    expect(
+      formKey.currentState!.fields.values
+          .where((field) => field.effectiveFocusNode.hasFocus),
+      isEmpty,
+      reason: "Flutter's Form validates on its first build; letting that "
+          'focus an empty field would open a picker or the keyboard',
+    );
+
+    await tester.enterText(_commentField(), 'Team lunch');
+    await tester.pump();
+
+    expect(find.text('This field cannot be empty.'), findsOneWidget,
+        reason: 'the comment error clears as it is filled in; Categories '
+            'is still empty');
   });
 
   testWidgets('status shown+required carries a required validator', (

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:infinite_carousel/infinite_carousel.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:openapi/openapi.dart' as api;
+import 'package:receipt_wrangler_mobile/client/client.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_entry.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/quick_scan.dart';
+import 'package:receipt_wrangler_mobile/shared/classes/quick_scan_image.dart';
 import 'package:receipt_wrangler_mobile/shared/functions/quick_scan.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/bottom_submit_button.dart';
 import 'package:rxdart/rxdart.dart';
@@ -23,6 +27,8 @@ import '../helpers/receipt_form_test_helpers.dart';
 /// and the overflow menu, so it re-checks its own gates rather than trusting the
 /// caller -- and it offers a way out to manual entry only for users who could
 /// actually save one.
+class _MockOpenapi extends Mock implements api.Openapi {}
+
 class _RecordingImagePicker extends ImagePickerPlatform
     with MockPlatformInterfaceMixin {
   int pickCalls = 0;
@@ -58,6 +64,8 @@ void main() {
   const pageIndicatorKey = ValueKey('quick-scan-page-indicator');
   const previousPageKey = ValueKey('quick-scan-previous-page');
   const nextPageKey = ValueKey('quick-scan-next-page');
+  const submitKey = ValueKey('quick-scan-submit');
+  const deleteImageKey = ValueKey('quick-scan-delete-image');
 
   late BuildContext capturedContext;
 
@@ -65,6 +73,8 @@ void main() {
     WidgetTester tester, {
     required bool aiEnabled,
     required List<api.Permission> permissions,
+    List<api.Group>? groups,
+    List<QuickScanImage> initialImages = const [],
   }) async {
     final router = GoRouter(
       initialLocation: '/groups/5/receipts',
@@ -87,11 +97,11 @@ void main() {
       router: router,
       aiEnabled: aiEnabled,
       permissions: seededPermissions(group: {5: permissions}),
-      groups: [buildGroup(id: 5, name: 'Household')],
+      groups: groups ?? [buildGroup(id: 5, name: 'Household')],
     ));
     await tester.pump();
 
-    showQuickScanBottomSheet(capturedContext);
+    showQuickScanBottomSheet(capturedContext, initialImages: initialImages);
     await tester.pumpAndSettle();
   }
 
@@ -322,6 +332,153 @@ void main() {
         reason: 'the arrows are the swipe, not a separate notion of where the '
             'user is');
     expect(find.text('2 of 3'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a blocked submit shows the page with the missing field, scrolled to it',
+      (tester) async {
+    // A submit used to stop at a snackbar naming the page, leaving the user to
+    // find it -- and the field on it -- themselves. Geometry, not finders: a
+    // field clipped below its page's viewport is still `findsOneWidget`.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final client = _MockOpenapi();
+    OpenApiClient.client = client;
+
+    // Comment is the only required field, and the last one on the page, so it
+    // starts below the fold.
+    final settings = buildGroupReceiptSettings(groupId: 5).rebuild((b) => b
+      ..quickScanPaidByEnabled = false
+      ..quickScanStatusEnabled = false
+      ..quickScanCommentEnabled = true
+      ..quickScanCommentRequired = true);
+    final filled = buildQuickScanImage(groupId: 5)..comment = 'Team lunch';
+    final missing = buildQuickScanImage(groupId: 5);
+
+    await pumpSheet(
+      tester,
+      aiEnabled: true,
+      permissions: [
+        quickScan,
+        create,
+        api.Permission.groupPeriodCommentsPeriodCreate,
+      ],
+      groups: [
+        buildGroup(id: 5, name: 'Household', receiptSettings: settings),
+      ],
+      initialImages: [filled, missing],
+    );
+
+    const requiredError = 'This field cannot be empty.';
+    final comment = find.byWidgetPredicate(
+        (w) => w is FormBuilderTextField && w.name == 'comment');
+    Rect pageViewport() => tester.getRect(find
+        .ancestor(
+          of: comment,
+          matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down),
+        )
+        .first);
+
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text(requiredError), findsNothing,
+        reason: 'no error shows before the user has tried to submit');
+    expect(tester.getRect(comment).bottom, greaterThan(pageViewport().bottom),
+        reason: 'the control: the comment starts below the fold, or the '
+            'scroll assertion below would pass without any scrolling');
+
+    await tester.tap(find.descendant(
+        of: find.byKey(submitKey), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 of 2'), findsOneWidget,
+        reason: 'the carousel moves to the page that is missing a field');
+    expect(find.text('Please fix error on quick scan 2 to continue'),
+        findsWidgets);
+    expect(find.text(requiredError), findsOneWidget);
+
+    final viewport = pageViewport();
+    final field = tester.getRect(comment);
+    expect(field.top, greaterThanOrEqualTo(viewport.top));
+    expect(field.bottom, lessThanOrEqualTo(viewport.bottom),
+        reason: 'the page scrolls the missing field into view');
+    expect(tester.testTextInput.isVisible, isFalse,
+        reason: 'nothing is focused, so the keyboard does not cover the page');
+    verifyNever(() => client.getReceiptApi());
+
+    await tester.enterText(comment, 'Groceries');
+    await tester.pump();
+
+    expect(find.text(requiredError), findsNothing,
+        reason: 'the error clears as soon as the field is filled in');
+  });
+
+  testWidgets(
+      'deleting a page while the carousel moves still reveals the right one',
+      (tester) async {
+    // The delete icon stays live while the reveal animates to the page with
+    // the missing field, and it removes from the same list the reveal holds.
+    // Reading that page back by index afterwards threw a RangeError here: the
+    // list is one page long and the index still says the second.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final client = _MockOpenapi();
+    OpenApiClient.client = client;
+
+    final settings = buildGroupReceiptSettings(groupId: 5).rebuild((b) => b
+      ..quickScanPaidByEnabled = false
+      ..quickScanStatusEnabled = false
+      ..quickScanCommentEnabled = true
+      ..quickScanCommentRequired = true);
+    final filled = buildQuickScanImage(groupId: 5)..comment = 'Team lunch';
+    final missing = buildQuickScanImage(groupId: 5);
+
+    await pumpSheet(
+      tester,
+      aiEnabled: true,
+      permissions: [
+        quickScan,
+        create,
+        api.Permission.groupPeriodCommentsPeriodCreate,
+      ],
+      groups: [
+        buildGroup(id: 5, name: 'Household', receiptSettings: settings),
+      ],
+      initialImages: [filled, missing],
+    );
+
+    const requiredError = 'This field cannot be empty.';
+    final comment = find.byWidgetPredicate(
+        (w) => w is FormBuilderTextField && w.name == 'comment');
+
+    await tester.tap(find.descendant(
+        of: find.byKey(submitKey), matching: find.byType(FilledButton)));
+    await tester.pump();
+    // The carousel has only just started moving, so this deletes the page
+    // still on screen: the filled one.
+    await tester.tap(find.byKey(deleteImageKey));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(requiredError), findsOneWidget,
+        reason: 'the page left is the one missing its comment');
+    expect(tester.widget<FormBuilderTextField>(comment).initialValue,
+        isNot('Team lunch'),
+        reason: 'the filled page is the one that was deleted');
+    final viewport = tester.getRect(find
+        .ancestor(
+          of: comment,
+          matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down),
+        )
+        .first);
+    expect(tester.getRect(comment).bottom, lessThanOrEqualTo(viewport.bottom),
+        reason: 'the reveal still scrolls to the missing field');
+    verifyNever(() => client.getReceiptApi());
   });
 
   testWidgets('the submit button stays clear of an open keyboard',

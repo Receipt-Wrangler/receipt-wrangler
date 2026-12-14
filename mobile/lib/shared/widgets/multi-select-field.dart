@@ -115,7 +115,10 @@ class _MultiSelectField<T> extends State<MultiSelectField<T>> {
         }
 
         final decorated = InputDecorator(
-          decoration: InputDecoration(labelText: widget.label),
+          // errorText is what shows a failed `required` validator; without it
+          // the field validated but never said so.
+          decoration: InputDecoration(
+              labelText: widget.label, errorText: field.errorText),
           child: Wrap(
             // The remove button makes each chip wider, so a selection wraps
             // onto a second run sooner; without runSpacing the runs touch.
