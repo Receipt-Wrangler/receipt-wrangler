@@ -14,7 +14,7 @@ Future<void> requestPermissions() {
   return _inFlight ??= () async {
     try {
       await Permission.camera.request();
-      await Gal.requestAccess();
+      await Gal.requestPermission();
     } finally {
       _inFlight = null;
     }

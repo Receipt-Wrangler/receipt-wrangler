@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gal/gal.dart';
 import 'package:receipt_wrangler_mobile/client/client.dart';
 import 'package:receipt_wrangler_mobile/models/loading_model.dart';
@@ -21,9 +21,9 @@ Future<void> saveReceiptImageToGallery(
       return;
     }
 
-    // Gal.requestAccess() returns false when the user denies gallery access;
+    // Gal.requestPermission() returns false when the user denies gallery access;
     // bail out instead of falling through to a putImageBytes that would throw.
-    if (!await Gal.requestAccess()) {
+    if (!await Gal.requestPermission()) {
       if (context.mounted) {
         showErrorSnackbar(context, "Gallery access denied");
       }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 
 /// "Receipt History" with the summary line under it once loaded. A plain

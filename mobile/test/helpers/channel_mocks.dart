@@ -100,8 +100,8 @@ void installCameraGalleryPermissionMocks() {
 
   messenger.setMockMethodCallHandler(_galChannel, (call) async {
     switch (call.method) {
-      case 'requestAccess':
-      case 'hasAccess':
+      case 'requestPermission':
+      case 'hasPermission':
         return true;
       default:
         return null;
@@ -109,18 +109,41 @@ void installCameraGalleryPermissionMocks() {
   });
 }
 
-/// Answers `cunning_document_scanner.getPictures` with [paths].
+/// Records how often the scanner channel was invoked.
+class DocumentScannerMockCalls {
+  int scans = 0;
+}
+
+/// Answers `cunning_document_scanner.scanDocuments` with [paths] as the page
+/// images.
 ///
-/// An empty list is what the plugin returns when the user cancels the scanner,
-/// so it is the way to drive that branch.
-void installDocumentScannerChannelMock(List<String> paths) {
+/// An empty list is how the plugin reports a cancelled scanner (it turns an
+/// empty result into `null`), so it is the way to drive that branch.
+///
+/// [errorCode] makes the scan fail the way the native side does instead, e.g.
+/// `'permission_denied'` for a refused camera. The plugin turns that
+/// `PlatformException` into a `CunningDocumentScannerException`. Since 3.0 the
+/// camera check is native-only, so this is the way to drive a denied camera
+/// through the scanner; a permission_handler mock no longer reaches it.
+DocumentScannerMockCalls installDocumentScannerChannelMock(
+  List<String> paths, {
+  String? errorCode,
+}) {
+  final calls = DocumentScannerMockCalls();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_documentScannerChannel, (call) async {
-    if (call.method == 'getPictures') {
-      return paths;
+    if (call.method != 'scanDocuments') return null;
+    calls.scans++;
+    if (errorCode != null) {
+      throw PlatformException(code: errorCode, message: 'scan failed');
     }
-    return null;
+    return <String, Object?>{
+      'images': paths,
+      'pdf': null,
+      'discardedPages': 0,
+    };
   });
+  return calls;
 }
 
 /// Detaches every handler installed above.

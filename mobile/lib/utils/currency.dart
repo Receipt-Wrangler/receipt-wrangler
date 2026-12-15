@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:money2/money2.dart';
 import 'package:openapi/openapi.dart';
 import 'package:provider/provider.dart';

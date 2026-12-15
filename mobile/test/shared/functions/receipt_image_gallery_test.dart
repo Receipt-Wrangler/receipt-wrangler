@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -38,8 +38,8 @@ void main() {
     galCalls = [];
     messenger.setMockMethodCallHandler(galChannel, (call) async {
       galCalls.add(call.method);
-      if (call.method == 'requestAccess') return grantAccess;
-      if (call.method == 'hasAccess') return true;
+      if (call.method == 'requestPermission') return grantAccess;
+      if (call.method == 'hasPermission') return true;
       return null; // putImageBytes, open
     });
   });
@@ -111,7 +111,7 @@ void main() {
     await tapAndDrain(tester);
 
     expect(find.byType(SnackBar), findsNothing);
-    expect(galCalls, isEmpty); // requestAccess is only reached after the null check
+    expect(galCalls, isEmpty); // requestPermission is only reached after the null check
     expect(loadingModel.isLoading, isFalse);
   });
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/top_app_bar.dart';
 
 class GroupSelectAppBar extends StatefulWidget implements PreferredSizeWidget {

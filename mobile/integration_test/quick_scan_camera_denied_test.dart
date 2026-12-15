@@ -1,6 +1,6 @@
 // The camera-denied fallback, end to end.
 //
-// A denied camera used to produce nothing at all -- getPictures returned an
+// A denied camera used to produce nothing at all -- the scanner returned an
 // empty list (or threw) and the tap looked like it had done nothing. It now
 // explains itself and continues with the gallery, and the permanently-denied
 // case additionally offers the OS settings screen, which is the only way out of
@@ -12,7 +12,7 @@
 
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_entry.dart';

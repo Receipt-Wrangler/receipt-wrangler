@@ -8,7 +8,7 @@
 
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:receipt_wrangler_mobile/constants/receipt_entry.dart';
@@ -35,8 +35,7 @@ void main() {
       (tester) async {
     await enableAiPoweredReceiptsForTest();
     // Feeds a fixed on-disk PNG through the scanner's method channel, and
-    // grants camera permission on every platform (getPictures re-requests it
-    // itself before invoking its native channel).
+    // grants camera permission on every platform (see the helper for why).
     await installDocumentScannerMock();
     await binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => binding.setSurfaceSize(null));

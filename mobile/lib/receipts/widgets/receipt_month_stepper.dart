@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_date_filter.dart';
 
 /// The quick date control's stepper: previous / next arrows either side of a

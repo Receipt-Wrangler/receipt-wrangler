@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -91,6 +91,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(field);
     await pumpUntilFound(tester, find.byType(MasonryGridView));
+    // The grid mounts on the sheet's first frame, while the sheet is still
+    // sliding up from below the window. Measuring or dragging then aims below
+    // the screen (the grid's centre was at y=852 of 720), so let it land.
+    await tester.pumpAndSettle();
 
     // The list is longer than the sheet, and a drag on the chips scrolls it.
     // Both are zero on the pre-fix sheet.

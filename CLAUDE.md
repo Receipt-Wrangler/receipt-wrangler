@@ -143,13 +143,13 @@ anything:
 ```bash
 DART_SDK=/opt/flutter/bin/cache/dart-sdk   # Flutter's own Dart; or an unpacked dart-archive SDK
 export PATH="$DART_SDK/bin:$PATH"
-dart --version                             # confirm before regenerating (verified with 3.12.2)
+dart --version                             # confirm before regenerating (verified with 3.14.3)
 cd mobile/api && dart pub get && dart run build_runner build && dart analyze
 ```
 
-**Use the Dart SDK that ships inside the pinned Flutter** (`3.41.7` — `.github/workflows/ci.yml`,
+**Use the Dart SDK that ships inside the pinned Flutter** (`3.50.3`, Dart 3.14.3 — `.github/workflows/ci.yml`,
 `docker/dev/Dockerfile` `FLUTTER_VERSION`); a mismatched SDK is the main thing that widens the diff.
-Under Dart 3.12.2 `dart run build_runner build` reproduced the committed `.g.dart` files exactly, so
+Under Dart 3.12.2 and again under 3.14.3 `dart run build_runner build` reproduced the committed `.g.dart` files exactly, so
 the diff stayed limited to the actual swagger change — but that is **not** guaranteed across
 versions: the package declares `build_runner: any` and its `pubspec.lock` is gitignored, so a
 different resolution can reformat unrelated files. The pin can't be added to
@@ -159,7 +159,7 @@ change**.
 
 `dart analyze` substitutes for `flutter analyze` here (it reports the same errors) and stays scoped to
 `mobile/api` — judge a regen by the **error** count, which must be **0**. The warnings are
-pre-existing generator noise: ~78 in `mobile/api` of 111 across `mobile/`, the split recorded in
+pre-existing generator noise: 78 in `mobile/api` of 115 across `mobile/`, the split recorded in
 `.github/workflows/ci.yml` where the analyzer is deliberately not gated. Keep those two numbers in
 sync with that comment.
 

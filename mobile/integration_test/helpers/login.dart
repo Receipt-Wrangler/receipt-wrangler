@@ -63,9 +63,51 @@ Future<void> loginAs(
   await pumpUntilFound(tester, find.text('Server URL'));
 
   await tester.enterText(formField('url'), E2eEnv.baseUrl);
-  await tester.tap(filledButton('Connect'));
+  await connectToServer(tester);
 
   await loginFromLoginScreen(tester, username: username, password: password);
+}
+
+/// Taps Connect on the "Connect to Server" screen and returns once the login
+/// screen is up, tapping again whenever the app reports "Failed to connect to
+/// server" -- as a user would -- until [timeout].
+///
+/// Needed because the iOS CI simulator's network is unreliable right after the
+/// app launches. The Connect handler's `GET /featureConfig` failed there on the
+/// generated client's 5-second connect timeout; on one attempt even a raw
+/// socket could not reach the backend for over a minute, while a minute later
+/// the same request took under a second. Only the first spec after launch is
+/// exposed, which made it look like `smoke_login_test` itself was broken. A
+/// server that is really down still fails, at [timeout].
+Future<void> connectToServer(
+  WidgetTester tester, {
+  Duration timeout = const Duration(minutes: 2),
+}) async {
+  final connect = filledButton('Connect');
+  final logIn = find.text('Log In');
+  final failed = find.text('Failed to connect to server');
+  final deadline = DateTime.now().add(timeout);
+  var attempts = 0;
+
+  while (DateTime.now().isBefore(deadline)) {
+    // A previous attempt's snackbar can sit over the button.
+    await pumpUntilFound(tester, connect.hitTestable());
+    await tester.tap(connect.hitTestable());
+    attempts++;
+
+    while (DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (logIn.evaluate().isNotEmpty) return;
+      if (failed.evaluate().isNotEmpty) break;
+    }
+    // Wait the failure out, so the next attempt's outcome is its own.
+    await pumpUntilGone(tester, failed);
+  }
+
+  throw StateError(
+    'Could not connect to the server in ${timeout.inSeconds}s '
+    '($attempts attempts to tap Connect)',
+  );
 }
 
 /// Wipes the persistent state a previous run may have left behind, so the

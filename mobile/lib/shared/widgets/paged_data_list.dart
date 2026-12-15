@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:openapi/openapi.dart' as api;
 
@@ -50,7 +50,7 @@ class _PagedDataListState extends State<PagedDataList> {
     _pagingController = PagingController<int, api.PagedDataDataInner>(
       getNextPageKey: (state) {
         if (_totalCount == null) return state.nextIntPageKey;
-        final itemsLength = state.items?.length ?? 0;
+        final itemsLength = state.items.length;
         if (itemsLength >= _totalCount!) return null;
         return state.nextIntPageKey;
       },
@@ -90,7 +90,7 @@ class _PagedDataListState extends State<PagedDataList> {
       // and it can never fetch past page 1.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final state = _pagingController.value;
-        if (mounted && state.pages == null && !state.isLoading) {
+        if (mounted && !state.hasFetched && !state.isLoading) {
           _pagingController.fetchNextPage();
         }
       });

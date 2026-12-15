@@ -9,7 +9,7 @@
 //   * The sheet's gallery-upload icon throws "Unsupported platform" on desktop,
 //     so we feed an image through the document-scanner icon via a mocked
 //     `cunning_document_scanner` channel (installDocumentScannerMock), which
-//     also grants the camera permission getPictures requests.
+//     also grants camera permission up front.
 //
 // The group config is injected the same way quick_scan_disabled_test injects the
 // feature flag: a Provider mutation on the live GroupModel. This is deterministic
@@ -17,7 +17,7 @@
 
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';

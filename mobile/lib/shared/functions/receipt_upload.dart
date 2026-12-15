@@ -2,7 +2,7 @@ import 'package:built_collection/built_collection.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart'
     show CunningDocumentScannerException;
 import 'package:dio/dio.dart' show MultipartFile;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:provider/provider.dart';
 

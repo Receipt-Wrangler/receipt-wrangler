@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Confirmation dialog for deleting a saved report template. Returns `true` when
 /// the user confirms, `null`/`false` otherwise. Mirrors the desktop confirmation

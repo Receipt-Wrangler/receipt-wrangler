@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'platform_mocks.dart';
 
 /// Stubs the `cunning_document_scanner` method channel so Quick Scan's
-/// "add a photo" action (`scanImagesMultiPart` → `CunningDocumentScanner.getPictures`)
+/// "add a photo" action (`scanImagesMultiPart` → `CunningDocumentScanner.scanDocuments`)
 /// returns a fixed on-disk image instead of driving the native camera scanner.
 ///
 /// This used to be the *only* way to feed an image into the Quick Scan sheet on
@@ -15,18 +15,15 @@ import 'platform_mocks.dart';
 /// now works on desktop too. Reach for this one when a spec wants the scanner
 /// specifically, or a source neither picker mock covers.
 ///
-/// `getPictures` requests `Permission.camera` **itself** (Dart-side) before
-/// invoking its native channel, so we also grant camera/gallery permission here
-/// via [installCameraGalleryPermissionMocks] on **every** platform. On Linux
-/// `installLinuxDesktopMocks` already grants it; on iOS/Android permission_handler
-/// is real, and without this grant the fire-and-forget `requestPermissions()` from
-/// `main.dart` leaves an app-init camera request pending (its native dialog is
-/// never dismissed in a headless test) so `getPictures`' own camera request
-/// collides with it and throws
-/// `PlatformException(ERROR_ALREADY_REQUESTING_PERMISSIONS)`. Granting up front
-/// makes both requests resolve instantly with no native dialog. (This is the one
-/// scan path that needs the grant on mobile; other specs hit permission_handler
-/// natively and never trigger a second request.)
+/// We also grant camera/gallery permission here via
+/// [installCameraGalleryPermissionMocks] on **every** platform, so no native
+/// permission dialog can open in a headless test. On Linux
+/// `installLinuxDesktopMocks` already grants it. The grant dates from
+/// cunning_document_scanner 2.x, whose `getPictures` requested
+/// `Permission.camera` Dart-side and collided with an app-init request
+/// (`ERROR_ALREADY_REQUESTING_PERMISSIONS`); 3.x checks the camera natively, and
+/// the channel mock below bypasses that entirely, but granting up front still
+/// keeps every permission_handler call on these paths instant.
 ///
 /// A real temp file is written to disk (not `XFile.fromData`) so `MultipartFile.fromPath`
 /// / `File.readAsBytes` behave exactly like the production picker. The bundled

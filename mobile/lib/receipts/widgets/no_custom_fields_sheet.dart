@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/receipts/widgets/compact_filter_sheet.dart';
 
 /// Explains, on an install with no custom fields, what they are and where they

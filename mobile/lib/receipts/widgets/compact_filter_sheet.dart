@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/theme/app_colors.dart';
 
 /// The compact bottom sheet the custom field filter opens over the filter

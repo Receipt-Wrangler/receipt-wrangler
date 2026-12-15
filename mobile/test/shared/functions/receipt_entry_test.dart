@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:openapi/openapi.dart' as api;
@@ -145,8 +145,7 @@ void main() {
     testWidgets('granted goes to the scanner, not the manual form',
         (tester) async {
       debugCameraAccessOverride = () async => CameraAccess.granted;
-      // The scanner re-requests camera permission itself before invoking its
-      // native channel, so that channel has to answer or the call never
+      // The scanner's native channel has to answer or the call never
       // resolves. An empty result is what it returns when the user cancels.
       installPermissionMocks(status: PermissionStatusWire.granted);
       installDocumentScannerChannelMock(const <String>[]);

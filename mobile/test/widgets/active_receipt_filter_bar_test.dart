@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:receipt_wrangler_mobile/groups/widgets/active_receipt_filter_bar.dart';
 import 'package:receipt_wrangler_mobile/utils/receipt_filter_labels.dart';

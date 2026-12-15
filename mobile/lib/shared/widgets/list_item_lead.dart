@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/list_item_color_block.dart';
 
 import 'date_block.dart';

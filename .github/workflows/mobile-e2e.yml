@@ -81,16 +81,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # 21, not 17: AGP 9's Android Lint calls List.removeLast(), a Java 21
+      # API, so `flutter build apk --release` crashes in lintVitalAnalyze* on a
+      # JDK 17 runtime. Debug builds skip that task, but keep one JDK for both.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       # Pinned to the same version as docker/dev/Dockerfile FLUTTER_VERSION.
       # Keep in sync when bumping either side.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 
@@ -107,14 +110,14 @@ jobs:
             ~/.android/adb*
           key: avd-api-34-google_apis-x86_64-pixel_6_pro-v1
 
-      # The first `flutter build apk` of a fresh runner triggers ~3 min
-      # of cascading SDK installs (NDK 27.0.12077973, SDK Platform 31,
-      # CMake 3.22.1) plus all Gradle dep downloads. None of that lands
-      # under ~/.gradle/caches alone, so we cache the SDK install paths
-      # too. Versions are pinned by mobile/android/app/build.gradle
-      # (NDK) and resolved transitively by AGP (CMake/Platform 31); when
-      # any android/**/*.gradle* or pubspec.lock changes, the key
-      # invalidates and a fresh install repopulates the cache.
+      # The first `flutter build apk` of a fresh runner triggers cascading
+      # SDK installs (NDK 28.2.13676358, SDK Platform 37, CMake 3.22.1) plus
+      # all Gradle dep downloads. None of that lands under ~/.gradle/caches
+      # alone, so we cache the SDK install paths too. NDK and compileSdk are
+      # pinned by mobile/android/app/build.gradle (API 37 installs as
+      # `android-37.0`); CMake is resolved by AGP. When any
+      # android/**/*.gradle* or pubspec.lock changes, the key invalidates and
+      # a fresh install repopulates the cache.
       - name: Gradle + Android SDK cache
         uses: actions/cache@v4
         with:
@@ -122,9 +125,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             mobile/android/.gradle
-            /usr/local/lib/android/sdk/ndk/27.0.12077973
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
             /usr/local/lib/android/sdk/cmake/3.22.1
-            /usr/local/lib/android/sdk/platforms/android-31
+            /usr/local/lib/android/sdk/platforms/android-37.0
           key: linux-android-build-${{ hashFiles('mobile/pubspec.lock', 'mobile/android/**/*.gradle', 'mobile/android/**/*.gradle.kts', 'mobile/android/**/gradle-wrapper.properties') }}
           restore-keys: |
             linux-android-build-
@@ -240,10 +243,12 @@ jobs:
             integration_test/receipt_quick_date_filter_test.dart
 
   ios-e2e:
-    # macos-14 ships Xcode 15.4 + iOS 17.0/17.2/17.4/17.5/18.1/18.2
-    # simulators preinstalled; xcrun simctl is on PATH out of the box.
+    # macos-14 was retired on 2026-11-02. macos-26 ships Xcode 26.0.1-26.6
+    # (default 26.6) and iOS 26.2/26.4/26.5 simulator runtimes; xcrun simctl
+    # is on PATH out of the box. Xcode 16+ is required: sentry_flutter 10's
+    # Swift package depends on a swift-tools 6.0 manifest.
     # Free for public repos, so the 10x macOS multiplier doesn't apply.
-    runs-on: macos-14
+    runs-on: macos-26
     continue-on-error: true
     timeout-minutes: 45
     steps:
@@ -256,19 +261,26 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
+
+      # An Xcode 26.x finds no simulator destination at all unless the runtime
+      # for its own exact version is installed (mobile/CLAUDE.md > "iOS 26.x
+      # runtime gotcha"). The image's default 26.6 has no 26.6 runtime, so pin
+      # the newest Xcode that has one. Revisit when the image changes.
+      - name: Select Xcode 26.5
+        run: sudo xcode-select -s /Applications/Xcode_26.5.app
 
       - name: flutter pub get
         working-directory: ./mobile
         run: flutter pub get
 
       # gtimeout (used by run-e2e-ios.sh both to cap simctl bootstatus and to
-      # wrap each per-spec flutter drive) lives in GNU coreutils. The current
-      # macos-14-arm64 image does NOT preinstall coreutils -- prior intel
-      # macos-14 images did, which is why an older revision of this workflow
-      # assumed it was on PATH. Install it explicitly so the runner script's
+      # wrap each per-spec flutter drive) lives in GNU coreutils. The arm64
+      # macOS images do NOT preinstall coreutils -- the old intel macos-14
+      # images did, which is why an older revision of this workflow assumed
+      # it was on PATH. Install it explicitly so the runner script's
       # `command -v gtimeout` dep check passes. Install is ~10s; not worth
       # caching.
       - name: Install coreutils (gtimeout)
@@ -282,7 +294,7 @@ jobs:
           E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
 
       # Delegate to mobile/run-e2e-ios.sh -- same script developers run
-      # locally. It resolves the iPhone 15 simulator UDID, boots if not
+      # locally. It resolves the iPhone 17 simulator UDID, boots if not
       # already booted (with a 5-minute bootstatus cap), builds a JSON-safe
       # --dart-define-from-file payload via python3, and runs one
       # `flutter drive` per spec wrapped in `gtimeout 600`. Between specs

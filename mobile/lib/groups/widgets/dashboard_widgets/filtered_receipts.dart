@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openapi/openapi.dart' as api;
 import 'package:receipt_wrangler_mobile/groups/widgets/constants/text_styles.dart';
 import 'package:receipt_wrangler_mobile/shared/widgets/paged_data_list.dart';

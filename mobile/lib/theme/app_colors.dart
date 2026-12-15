@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 // Prefixed: several AppColors fields share a name with the constant they
 // take their light value from.
 import 'package:receipt_wrangler_mobile/constants/colors.dart' as palette;

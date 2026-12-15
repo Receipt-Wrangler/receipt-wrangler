@@ -19,7 +19,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 2.8.0+30
 
 environment:
-  sdk: ">=3.7.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,68 +30,71 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Material and Cupertino widgets, decoupled from the SDK in Flutter 3.47.
+  # The in-SDK package:flutter/material.dart and cupertino.dart are deprecated
+  # from 3.50, and go_router, flutter_form_builder, flutter_slidable and
+  # infinite_scroll_pagination are built on these packages: an app still on
+  # the SDK libraries would not pass its theme to their widgets.
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   openapi:
     path: api
-  cupertino_icons: ^1.0.2
-  provider: ^6.1.1
-  intl: 0.20.2
-  http: ^1.2.0
-  flutter_form_builder: ^10.3.0+2
+  cupertino_icons: ^2.0.0
+  provider: ^6.1.6
+  intl: ^0.20.3
+  http: ^1.7.0
+  flutter_form_builder: ^11.0.0
   form_builder_validators: ^11.0.0
-  go_router: ^17.3.0
-  flutter_secure_storage: ^10.0.0-beta.5
+  go_router: ^18.2.1
+  flutter_secure_storage: ^11.2.0
   dart_jsonwebtoken: ^3.4.1
-  shared_preferences: ^2.2.2
-  infinite_scroll_pagination: ^5.1.1
+  shared_preferences: ^2.5.6
+  infinite_scroll_pagination: ^6.0.0
   infinite_carousel: ^1.1.1
-  photo_view: ^0.15.0
-  flutter_native_splash: ^2.3.10
-  permission_handler: ^12.0.1
-  cunning_document_scanner: ^2.3.0
-  mobile_scanner: ^7.2.0
+  flutter_native_splash: ^2.4.8
+  permission_handler: ^13.1.1
+  cunning_document_scanner: ^3.1.0
+  mobile_scanner: ^7.5.1
   # Handles receiptwrangler.io/app/setup App Links / Universal Links ourselves
   # (rather than via go_router) so the desktop login QR / OS-opened deep link
   # can pre-fill the Connect-to-Server URL. See lib/main.dart's deep-link handler.
-  app_links: ^6.4.1
+  app_links: ^7.2.2
   # Signs users in with an external identity provider through the system browser
   # (ASWebAuthenticationSession on iOS, a Chrome Auth Tab on Android) rather than
   # an embedded WebView, which RFC 8252 requires and Google actively rejects.
   #
-  # Pinned to the 5.x line deliberately, the same check that keeps app_links on
-  # 6.x: 5.1.0 needs Dart >=3.5.0 and Flutter >=3.24.0, both satisfied by this
-  # app's >=3.7.0 floor, while 6.x requires Dart ^3.12.0 and is still alpha.
-  # Raising it would mean raising the Dart floor -- do that deliberately.
-  flutter_web_auth_2: ^5.1.0
+  # 6.x needs AGP 9 on Android, which Flutter 3.50 requires anyway. It still
+  # pulls in flutter_web_auth_2_desktop_webview (desktop_webview_window), so the
+  # Linux build keeps needing libwebkit2gtk-4.1-dev and libsoup-3.0-dev.
+  flutter_web_auth_2: ^6.1.0
   # Declared explicitly (not just transitively) because lib/utils/pkce.dart
   # imports it directly for the S256 code challenge.
-  crypto: ^3.0.3
+  crypto: ^3.0.8
   file_selector: ^1.0.3
   rxdart: ^0.28.0
-  flutter_launcher_icons: ^0.14.1
-  currency_text_input_formatter: ^2.2.5
-  flutter_slidable: ^4.0.3
+  currency_text_input_formatter: ^2.3.3
+  flutter_slidable: ^5.2.0
   flutter_staggered_grid_view: ^0.7.0
-  accordion: ^2.6.0
-  uuid: ^4.4.2
-  gal: ^2.3.0
+  uuid: ^4.7.0
+  gal: ^3.0.1
   currency_textfield: ^5.0.0+1
-  money2: ^6.0.3
-  flutter_svg: ^2.0.16
-  fl_chart: ^1.2.0
+  money2: ^6.3.2
+  flutter_svg: ^2.6.0
+  fl_chart: ^1.3.2
   webview_flutter: ^4.14.1
   path_provider: ^2.1.6
-  share_plus: ^13.2.1
-  sentry_flutter: ^8.14.2
+  share_plus: ^13.3.1
+  sentry_flutter: ^10.8.0
   # The photo-library source. file_selector opens a *document* picker
   # (ACTION_OPEN_DOCUMENT / the Files app), and the camera roll is not a Files
   # provider -- so on iOS it cannot reach photos at all. image_picker opens the
   # Android Photo Picker and PHPickerViewController instead. Neither needs a
   # runtime permission, which is why no READ_MEDIA_IMAGES declaration comes with
   # this. file_selector stays, for the Files/PDF source.
-  image_picker: ^1.2.0
+  image_picker: ^1.2.4
   # Direct dependency only so main() can reference the ImagePickerAndroid type
   # to set `useAndroidPhotoPicker`; the plugin itself arrives transitively.
   image_picker_android: ^0.8.13
@@ -117,7 +120,7 @@ dev_dependencies:
   mocktail: ^1.0.4
   # Pure-Dart GIF encoding for the demo harness in tool/keyboard_demo/.
   # Already resolved transitively; declared so a pub upgrade cannot drop it.
-  image: ^4.8.0
+  image: ^4.13.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

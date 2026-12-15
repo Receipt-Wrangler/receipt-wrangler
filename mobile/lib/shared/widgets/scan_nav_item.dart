@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../functions/receipt_entry.dart';
 import '../functions/receipt_entry_availability.dart';

@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +32,10 @@ void main() {
 
   // The second comment's send tap used to miss because the send button gets
   // nudged below the visible area once the first comment renders in the list.
-  // `_submitComment` now `ensureVisible`s the send button before tapping, so
-  // both submits land. See `_submitComment` below.
+  // `_submitComment` now `ensureVisible`s the send button before tapping. On
+  // Linux the second comment's text was also dropped, because that tap on send
+  // unfocuses the field; `_submitComment` clicks back into it first. See
+  // `_submitComment` below.
   testWidgets('admin can add, view, and delete receipt comments',
       (tester) async {
     await binding.setSurfaceSize(const Size(1280, 900));
@@ -110,7 +112,12 @@ void main() {
       matching: find.byType(SlidableWidget),
     );
     expect(firstSlidable, findsOneWidget);
-    await tester.drag(firstSlidable, const Offset(-300, 0));
+    // Drag by a share of the row's own width, not a fixed distance. A drag
+    // that ends without velocity opens the pane only past its openThreshold,
+    // half the 0.5 extentRatio, so 25% of the row. On the Linux runner's
+    // 1280px window a fixed -300 is ~23% and the pane snapped shut again.
+    final slidableWidth = tester.getSize(firstSlidable).width;
+    await tester.drag(firstSlidable, Offset(-slidableWidth * 0.4, 0));
     await tester.pumpAndSettle();
 
     // After the drag, the end-action pane reveals exactly one
@@ -138,6 +145,18 @@ Future<void> _submitComment(WidgetTester tester, String comment) async {
     (w) => w is FormBuilderTextField && w.name == 'comment',
   );
   await pumpUntilFound(tester, commentField);
+  // Click into the field before typing, as a desktop user has to. On Linux
+  // (and macOS/Windows) a tap outside a text field unfocuses it, so the
+  // previous comment's tap on send closed the field's input connection --
+  // Android/iOS keep focus on a touch tap, which is why only the Linux runner
+  // tripped on this. enterText cannot recover it under the integration
+  // binding: it only writes to the connection already open, and its
+  // focusedEditable hand-off is a no-op for the same EditableText, so the
+  // text went nowhere and send never enabled. The previous comment's success
+  // snackbar sits over this row for ~4s, so wait until the field is hittable.
+  await pumpUntilFound(tester, commentField.hitTestable());
+  await tester.tap(commentField.hitTestable());
+  await tester.pump();
   await tester.enterText(commentField, comment);
   await tester.pumpAndSettle(const Duration(seconds: 1));
 
