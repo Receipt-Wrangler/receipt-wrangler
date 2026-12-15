@@ -3199,6 +3199,17 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
   - **The window is 1280px wide** (`setSurfaceSize` is a no-op there), so a fixed drag distance tuned
     on a phone can fall short of a width-relative threshold. A `Slidable` opens on release only past a
     quarter of the row, so drag by a share of `tester.getSize(...)`.
+- **The iOS CI simulator's network is unreliable right after launch.** On `macos-26` with Xcode 26.5,
+  the Connect handler's `GET /featureConfig` failed on the generated client's 5-second connect
+  timeout. On one attempt even a raw socket could not reach the backend for over a minute; a minute
+  later the same request took under a second. Only the first spec after launch is exposed, so it
+  read as `smoke_login_test` being broken. `connectToServer` (`helpers/login.dart`) taps Connect
+  again on "Failed to connect to server" for up to two minutes, as a user would. Use it rather than
+  a bare tap on Connect.
+- **`flutter drive` on iOS no longer forwards the app's output to the job log** (Flutter 3.50,
+  Xcode 26.5). The pre-upgrade logs carry `flutter:` lines; the new ones carry only the failure
+  report. So a `print` or `debugPrint` from a spec or the app never reaches CI there. To diagnose an
+  iOS-only failure, put what you need into the failure message itself.
 - **Quick Scan image input on Linux:** the old `"Unsupported platform"` throw is **gone** — `getGalleryImages` and its `Platform.operatingSystem` switch were deleted (see "Picking receipt files"), so `installFileSelectorMock()` now reaches the file source on desktop and `quick_scan_test.dart` / `receipt_add_gallery_test.dart` / `receipt_add_partial_image_test.dart` run un-skipped — all three verified green on the Linux runner (`receipt_add_partial_image_test.dart` was since rewritten for the atomic create — see "Role-required receipt fields & single-call create" — and is green on Linux again). `receipt_add_gallery_test.dart` needed the `hitTestable()` + frame-drain hardening before its popup-menu tap (tap-flake pattern 2 above); it had never run on Linux, so it had never needed it. **Assert the file source, not the photo one:** `image_picker_linux` is implemented on top of `file_selector_linux`, so on Linux the file-selector mock intercepts *both* and no Linux e2e can tell the two apart. The **document scanner** (`installDocumentScannerMock()`, `openQuickScanImageForm` in `helpers/quick_scan_actions.dart`) is still the way in when a spec wants a source that is neither picker.
 - **Reaching the receipt entry points:** a **tap** on the scan slot is a direct action, so manual entry is reached by **holding** it — `openManualReceiptForm(tester)` (`helpers/receipt_test_helpers.dart`) is the shared path, and it works on every screen and in every flag state (the receipts-screen overflow menu does not). Use `scanNavSlot()` rather than `find.text('Add')` when you only need to *reach* the slot: its label is "Scan" or "Add" depending on the caller's gates.
 - **Driving camera permission states:** set `debugCameraAccessOverride` (`lib/utils/permissions.dart`) rather than swapping the permission channel mock — login bootstrap also touches permission_handler, and the override pins only the branch under test. See `quick_scan_camera_denied_test.dart`. The suite uses the first-party `integration_test` package, which **cannot** drive native OS permission dialogs; that would need Patrol.

@@ -6,7 +6,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:receipt_wrangler_mobile/main.dart' show buildApp;
 
 import 'helpers/env.dart';
-import 'helpers/form_actions.dart';
 import 'helpers/login.dart';
 import 'helpers/login_qr_fixtures.dart';
 import 'helpers/platform_mocks.dart';
@@ -74,7 +73,7 @@ void main() {
     expect(find.text('Log In'), findsNothing);
 
     // And the pre-filled URL is actually usable: connect + log in with it.
-    await tester.tap(filledButton('Connect'));
+    await connectToServer(tester);
     await loginFromLoginScreen(
       tester,
       username: E2eEnv.adminUsername,
