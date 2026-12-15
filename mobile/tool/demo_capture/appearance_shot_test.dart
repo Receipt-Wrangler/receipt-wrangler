@@ -21,6 +21,7 @@ import 'package:receipt_wrangler_mobile/groups/screens/group_receipts_screen.dar
 import 'package:receipt_wrangler_mobile/models/auth_model.dart';
 import 'package:receipt_wrangler_mobile/models/category_model.dart';
 import 'package:receipt_wrangler_mobile/models/context_model.dart';
+import 'package:receipt_wrangler_mobile/models/custom_field_model.dart';
 import 'package:receipt_wrangler_mobile/models/group_model.dart';
 import 'package:receipt_wrangler_mobile/models/loading_model.dart';
 import 'package:receipt_wrangler_mobile/models/permissions_model.dart';
@@ -376,6 +377,9 @@ Widget _receiptsApp(ThemeData theme) {
       ChangeNotifierProvider<CategoryModel>.value(value: harness.categoryModel),
       ChangeNotifierProvider<TagModel>.value(value: harness.tagModel),
       ChangeNotifierProvider<UserModel>.value(value: harness.userModel),
+      ChangeNotifierProvider<CustomFieldModel>.value(
+        value: harness.customFieldModel,
+      ),
       ChangeNotifierProvider<ContextModel>(create: (_) => ContextModel()),
       ChangeNotifierProvider<LoadingModel>(create: (_) => LoadingModel()),
       ChangeNotifierProvider<PermissionsModel>.value(
