@@ -210,9 +210,9 @@ only because of the deprecation:
 - **There is no `MaterialUiCompatibilityBridge`.** Flutter offers it, deprecated, for apps whose
   dependencies still use the legacy library. It maps only the color scheme, text theme, platform
   and visual density, not component themes. Every dependency that still imports the legacy library
-  was checked, and none renders a themed widget here: accordion and photo_view are not imported at
-  all, fl_chart's legacy `Theme.of` reads are confined to the candlestick chart (the app uses only
-  the pie chart), and flutter_staggered_grid_view, infinite_carousel, currency_textfield,
+  was checked, and none renders a themed widget here: fl_chart's legacy `Theme.of` reads are
+  confined to the candlestick chart (the app uses only the pie chart), and
+  flutter_staggered_grid_view, infinite_carousel, currency_textfield,
   webview_flutter and sentry_flutter build no themed widget the app shows. **Re-check before adding a
   dependency that renders Material widgets:** if it is still on the legacy library, add the bridge
   in `_buildMaterialApp`'s `builder` (`lib/main.dart`) rather than accept its fallback theme.
