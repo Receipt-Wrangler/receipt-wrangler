@@ -3189,6 +3189,16 @@ All three runners source `api/dev/switch-to-sqlite.sh` for the four `E2E_*` cred
 - **Destination markers must be unique to the destination.** `find.text('Name')` matches on BOTH `/view` and
   `/edit` receipt forms, so it cannot prove an Edit navigation happened — use `find.byType(BottomSubmitButton)`
   (only mounted on edit/add paths) instead.
+- **The Linux runner is a desktop, and two gestures behave differently there.** Both surfaced in
+  `receipt_comments_test.dart`, which had never passed on Linux:
+  - **A tap outside a text field unfocuses it.** Android and iOS keep focus on a touch tap. Under
+    `IntegrationTestWidgetsFlutterBinding`, `tester.enterText` cannot refocus the field: it writes only
+    to the input connection already open, and its `focusedEditable` hand-off does nothing for the same
+    `EditableText`. So a second `enterText` into a field, after tapping something else, is silently
+    dropped. Tap the field first, as `_submitComment` there does.
+  - **The window is 1280px wide** (`setSurfaceSize` is a no-op there), so a fixed drag distance tuned
+    on a phone can fall short of a width-relative threshold. A `Slidable` opens on release only past a
+    quarter of the row, so drag by a share of `tester.getSize(...)`.
 - **Quick Scan image input on Linux:** the old `"Unsupported platform"` throw is **gone** — `getGalleryImages` and its `Platform.operatingSystem` switch were deleted (see "Picking receipt files"), so `installFileSelectorMock()` now reaches the file source on desktop and `quick_scan_test.dart` / `receipt_add_gallery_test.dart` / `receipt_add_partial_image_test.dart` run un-skipped — all three verified green on the Linux runner (`receipt_add_partial_image_test.dart` was since rewritten for the atomic create — see "Role-required receipt fields & single-call create" — and is green on Linux again). `receipt_add_gallery_test.dart` needed the `hitTestable()` + frame-drain hardening before its popup-menu tap (tap-flake pattern 2 above); it had never run on Linux, so it had never needed it. **Assert the file source, not the photo one:** `image_picker_linux` is implemented on top of `file_selector_linux`, so on Linux the file-selector mock intercepts *both* and no Linux e2e can tell the two apart. The **document scanner** (`installDocumentScannerMock()`, `openQuickScanImageForm` in `helpers/quick_scan_actions.dart`) is still the way in when a spec wants a source that is neither picker.
 - **Reaching the receipt entry points:** a **tap** on the scan slot is a direct action, so manual entry is reached by **holding** it — `openManualReceiptForm(tester)` (`helpers/receipt_test_helpers.dart`) is the shared path, and it works on every screen and in every flag state (the receipts-screen overflow menu does not). Use `scanNavSlot()` rather than `find.text('Add')` when you only need to *reach* the slot: its label is "Scan" or "Add" depending on the caller's gates.
 - **Driving camera permission states:** set `debugCameraAccessOverride` (`lib/utils/permissions.dart`) rather than swapping the permission channel mock — login bootstrap also touches permission_handler, and the override pins only the branch under test. See `quick_scan_camera_denied_test.dart`. The suite uses the first-party `integration_test` package, which **cannot** drive native OS permission dialogs; that would need Patrol.
