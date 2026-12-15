@@ -9,7 +9,6 @@ import 'package:receipt_wrangler_mobile/service/theme_mode_preference.dart';
 
 import 'env.dart';
 import 'form_actions.dart';
-import 'login_diagnostics.dart';
 import 'pump.dart';
 
 /// Pumps a fresh app widget tree and walks the SetHomeserverUrl + Login
@@ -64,9 +63,7 @@ Future<void> loginAs(
   await pumpUntilFound(tester, find.text('Server URL'));
 
   await tester.enterText(formField('url'), E2eEnv.baseUrl);
-  // TEMPORARY: replaces `tester.tap(filledButton('Connect'))` while the iOS
-  // smoke failure is diagnosed. See helpers/login_diagnostics.dart.
-  await tapConnectAndAwaitLogin(tester);
+  await tester.tap(filledButton('Connect'));
 
   await loginFromLoginScreen(tester, username: username, password: password);
 }
