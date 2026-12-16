@@ -2728,6 +2728,19 @@ flag, default true); the **opt-out toggle** ("Crash & error reporting") lives in
 Flutter 3.50 turns Swift Package Manager on by default, so nothing is configured for it; the cost is
 the deployment floors, **iOS 15.0 and macOS 12.0**, which Flutter 3.50's own migrator also sets.
 
+**iOS is Swift Package Manager only — there is no CocoaPods.** Every plugin ships as a Swift package,
+so `ios/Podfile`, `Podfile.lock` and the Pods references in the Xcode project were removed; never run
+`pod install`. `Package.resolved` (under both `Runner.xcworkspace` and `Runner.xcodeproj`) is the
+lockfile and is committed. One thing the Podfile used to do now happens differently:
+`permission_handler_apple` decides which permission strategies to compile in by reading
+`NSCameraUsageDescription` etc. from `ios/Runner/Info.plist`, **not** from the old
+`PERMISSION_CAMERA=1` define. Its package plugin finds the plist for `flutter build` / `flutter run`
+/ `xcodebuild`, but **not for builds started inside the Xcode app** (e.g. Product → Archive) — those
+silently compile camera support out. Before archiving from Xcode, run
+`launchctl setenv PERMISSION_HANDLER_INFO_PLIST <repo>/mobile/ios/Runner/Info.plist`, restart Xcode
+and clear DerivedData once. Check a build with
+`strings <Runner.app>/Runner | grep AudioVideoPermissionStrategy`.
+
 **iOS launch-freeze fix (GitHub #617).** On iOS the Flutter engine pauses rendering while the app is
 `inactive`, and on **iOS 26.x with 120Hz ProMotion displays** (iPhone 17 / Air) it doesn't reliably
 resume — the first frame is painted at transient launch window metrics (wrong size/orientation) and
@@ -2771,13 +2784,11 @@ an attacker's server that would then harvest credentials). Invalid content shows
 leaves the field untouched.
 
 Native / platform notes:
-- **iOS: no deployment-target change.** mobile_scanner 7.x uses Apple's **Vision framework** on
-  iOS/macOS (not GoogleMLKit — see its issue #1225), and its pod declares
-  `s.ios.deployment_target = '12.0'`, so the repo's existing **13.0** is fine. Verified:
-  `flutter build ios --simulator --no-codesign` builds clean at 13.0 (an earlier plan to bump to 15.5
-  for a supposed GoogleMLKit requirement was wrong and was reverted — no iOS device support dropped).
+- **iOS: no deployment-target change of its own.** mobile_scanner 7.x uses Apple's **Vision
+  framework** on iOS/macOS (not GoogleMLKit — see its issue #1225) and declares a 12.0 floor, well
+  under the app's (now **15.0**, set by Sentry 10 / Flutter 3.50 — see "Crash & error reporting").
   `NSCameraUsageDescription` already existed (shared with `cunning_document_scanner`); only its wording
-  was broadened to mention QR scanning. After pulling this change, iOS needs `cd ios && pod install`.
+  was broadened to mention QR scanning.
 - **Android** needs no gradle/manifest change: `CAMERA` is already declared and the inherited
   `flutter.minSdkVersion` (24) / `compileSdkVersion` (36) exceed mobile_scanner's floor (21 / 35). ML
   Kit is **bundled** by default; to shrink the APK set
