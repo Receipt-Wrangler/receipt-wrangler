@@ -172,22 +172,43 @@ Receipt Wrangler Desktop is an Angular 21 application built from standalone comp
 
 ### Dependency Security & Version Pins
 
-Keep `npm audit` at **0 vulnerabilities**. Two conventions exist specifically to hold that line —
-do not undo them without re-checking `npm audit`:
+Keep `npm audit` at **0 vulnerabilities**, except for the one accepted residual below (`tar`).
+Two conventions exist specifically to hold that line — do not undo them without re-checking
+`npm audit`:
 - **`overrides` block in `package.json`** forces patched versions of transitive deps that a dependency
   otherwise pins inside vulnerable ranges. When `npm audit` flags a new transitive advisory that
   upstream hasn't bumped yet, add/raise the floor here rather than waiting on an upstream release.
   - `@babel/core`, `esbuild`, `undici` — floors under the Angular toolchain. `undici` is still
     needed: `jsdom` declares `^7.25.0` and `node-gyp` `^6.25.0`, neither of which excludes the
     advisories fixed in 7.30.1.
-  - `glob` (`^14.0.2`) and `minimatch` (`^11.0.1`) — **cross-major**, under `@angular/cli` →
+  - `glob` (`^14.0.2`) and `minimatch` (`^11.0.10`) — **cross-major**, under `@angular/cli` →
     `pacote@21.5.1` (exact pin) → `@npmcli/package-json`, `cacache`, `ignore-walk`, `@tufjs/models`.
     Those declare `glob@^13` / `minimatch@^10`, and *every* 13.x / 10.x release is inside the
     advisory ranges, so no in-range floor exists; `npm audit` only offers Angular 22. Safe because
     those four call only `glob()`, `minimatch()` and `new Minimatch(...)` + `.match()` / `.negate` /
     `.globParts` — minimatch 11 removed `makeRe`, `AST` and the `debug` option, none of which they
     touch. Re-check those call sites before raising either floor another major; drop both once the
-    CLI line ships a `pacote` whose tree is on glob 14 / minimatch 11.
+    CLI line ships a `pacote` whose tree is on glob 14 / minimatch 11. The `minimatch` floor sits at
+    11.0.10 because 11.0.6–11.0.9 carry GHSA-3924-r96c-gp9w.
+  - `semver` and `beasties` — two Angular 21 **exact pins** with no in-range fix. `npm audit`'s only
+    offer for them is Angular 22. **Both drop with Angular 22**: its `@angular/build` /
+    `@angular/cli` (22.3.1) pin `semver@7.8.6` and `beasties@0.5.5`.
+    - **`semver` (`^7.8.6`, scoped under `@angular/build` and `@angular/cli`).** Both pin `7.7.4`,
+      inside GHSA-rfgr-cjwv-66j6. The override is scoped so it does not drag Babel's `^6` copies
+      across a major; those take the in-range 6.3.2, which fixes the same advisory.
+    - **`beasties` (`^0.5.7`).** `@angular/build` pins `0.4.1`. Every 0.4.x release is on
+      `css-select@6` / `css-what@7`, and `css-what`'s three advisories are fixed only in 8.1.0, so
+      0.5.x is the first line that can clear them. That is a minor bump on a 0.x package, so treat it
+      as a major. `@angular/build`'s `utils/index-file/inline-critical-css.js` subclasses `Beasties`:
+      it overrides `readFile` and `embedLinkedStylesheet`, and parses the `media="print" onload`
+      handler Beasties emits. **Before raising it again, compare the production build's
+      `index.html` with a build that does not have the override.** The critical CSS must still be
+      inlined, with that handler on the stylesheet link. No unit test or e2e covers this: `ng serve`
+      runs unoptimized, so it never inlines.
+      - **The one known difference from 0.4.1.** 0.5.7 stops inlining the 10 non-Latin `@font-face`
+        subsets (Cyrillic, Greek, Vietnamese, Latin-ext of Inter and Raleway); every other rule is
+        identical. The deferred `styles-*.css` still declares them, so non-Latin text only uses the
+        fallback font until that stylesheet loads.
   - `ts-morph` (`^28`) — `@ngxs/storage-plugin@21` peer-pins `ts-morph@21.0.1`, whose
     `@ts-morph/common@0.22` pulls `fast-glob` → `micromatch` → `braces`. The plugin never imports
     ts-morph (its tarball has no schematics), so the override is runtime-inert; NGXS 22 relaxes the
@@ -198,6 +219,21 @@ do not undo them without re-checking `npm audit`:
     `~6.15` cap, and the express 5 / body-parser 2 left behind already accept the fixed 6.16.x.
     `js-yaml` left with Jest: its only dependent was `babel-plugin-istanbul` → `@istanbuljs/load-nyc-config`
     → `js-yaml@3` → `argparse@1` → `sprintf-js`.
+- **Accepted residual: `tar` 7.5.22 (1 high, 23 node-tar advisories).** **Do not override it to 8.x.**
+  - It enters the tree only through `@angular/cli` → `pacote@21.5.1` (exact pin), directly and via
+    `@npmcli/run-script` → `node-gyp@12`. Both declare `^7`, and 7.5.24, the last 7.x, fixes 1 of the
+    23 advisories.
+  - **tar 8 is a rewrite on web streams.** It keeps the names `x` / `c` / `extract`, but called
+    without a `file` they no longer return a Node stream, so the callers break:
+    - `pacote.extract()` throws `this.dest.on is not a function`. That is the code `ng add` and
+      `ng update` run on.
+    - `node-gyp`'s streaming download pipes into `tar.extract()` the same way.
+
+    Neither breakage shows in `npm ci`, the build, the unit tests or the e2e, because none of them
+    run this code.
+  - Exposure is limited to those dev-only commands, which extract packages from the npm registry;
+    nothing from it ships.
+  - **It clears with Angular 22**, whose CLI no longer depends on `pacote` at all.
 - **When an advisory has no patched release, remove the path — don't bump.** `braces` (`<=3.0.3`) and
   `sprintf-js` (`<=1.1.3`) both have *no* fixed version, so no floor can clear them; the `ts-morph`
   override above, the builder switch below and the move off Jest each cut the edge that pulled them in.
@@ -248,12 +284,13 @@ lockfile is written by the same npm that later runs `npm ci` on it.
 #    ERESOLVEs on, every `overrides` target (an override is ignored unless its
 #    entry is re-resolved), and any flagged transitive package whose fixed version
 #    its declaring range already admits (only its lockfile entry is stale), at any
-#    nesting depth
+#    nesting depth. A dropped entry re-resolves to the newest version its range
+#    allows, so for a minimal diff narrow OVERRIDES to the ones you add or change
 python3 - <<'EOF'
 import json, re
 NAMESPACES = ('@angular/', '@angular-devkit/', '@ngtools/')   # the peer-coupled family
-OVERRIDES  = ('@babel/core', 'esbuild', 'glob', 'minimatch',
-              'ts-morph', 'undici')                            # keep in sync with package.json
+OVERRIDES  = ('@babel/core', 'beasties', 'esbuild', 'glob', 'minimatch',
+              'semver', 'ts-morph', 'undici')                  # keep in sync with package.json
 STALE      = ()                                                # e.g. ('handlebars', 'shell-quote')
 pat = re.compile(
     r'(^|/)node_modules/(?:' + '|'.join(map(re.escape, NAMESPACES)) + r')[^/]+$'

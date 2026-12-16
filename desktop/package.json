@@ -54,10 +54,17 @@
     "vitest": "4.1.12"
   },
   "overrides": {
+    "@angular/build": {
+      "semver": "^7.8.6"
+    },
+    "@angular/cli": {
+      "semver": "^7.8.6"
+    },
     "@babel/core": "^7.29.7",
+    "beasties": "^0.5.7",
     "esbuild": "^0.28.1",
     "glob": "^14.0.2",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.10",
     "ts-morph": "^28.0.0",
     "undici": "^7.30.1"
   }
