@@ -1,4 +1,4 @@
-import { Component, computed } from "@angular/core";
+import { Component, computed, ChangeDetectionStrategy } from "@angular/core";
 import { Store } from "@ngxs/store";
 import { DEFAULT_HOST_CLASS } from "src/constants";
 import { Permission } from "../../open-api";
@@ -11,6 +11,7 @@ import { TabsComponent } from "../../shared-ui/tabs/tabs.component";
     templateUrl: "./settings.component.html",
     styleUrls: ["./settings.component.scss"],
     host: DEFAULT_HOST_CLASS,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TabsComponent]
 })
 export class SettingsComponent {

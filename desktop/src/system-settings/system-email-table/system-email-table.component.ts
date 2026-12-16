@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild} from "@angular/core";
+import {AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, ChangeDetectionStrategy} from "@angular/core";
 import {MatDialog} from "@angular/material/dialog";
 import {PageEvent} from "@angular/material/paginator";
 import {Sort} from "@angular/material/sort";
@@ -26,6 +26,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
     selector: "app-system-email-table",
     templateUrl: "./system-email-table.component.html",
     styleUrl: "./system-email-table.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, TableComponent, RouterLink, EditButtonComponent, ButtonComponent, DeleteButtonComponent, AppDatePipe]
 })
 export class SystemEmailTableComponent implements OnInit, AfterViewInit {

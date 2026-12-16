@@ -1,4 +1,4 @@
-import { Component, signal } from "@angular/core";
+import { Component, signal, ChangeDetectionStrategy } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 import { Sort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
@@ -10,6 +10,7 @@ import { TableColumn } from "../../table/table-column.interface";
 @Component({
     selector: "app-base-table",
     templateUrl: "./base-table.component.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: "./base-table.component.scss"
 })
 export class BaseTableComponent<T> {

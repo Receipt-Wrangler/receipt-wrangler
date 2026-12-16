@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from "@angular/common";
-import { AfterViewInit, Component, computed, linkedSignal, OnInit, signal, TemplateRef, ViewEncapsulation, viewChild, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, computed, linkedSignal, OnInit, signal, TemplateRef, ViewEncapsulation, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
@@ -120,6 +120,7 @@ function receiptNoun(count: number): string {
   // pipes are injected. CustomCurrencyPipe needs CurrencyPipe, neither of which
   // is providedIn: "root".
   providers: [CurrencyPipe, CustomCurrencyPipe, DatePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableHeaderComponent, AddButtonComponent, MonthStepperComponent, ButtonComponent, MatMenuTrigger, MatMenu, MatMenuItem, MatMenuContent, MatIcon, ReceiptPreviewPanelComponent, QueueStartMenuComponent, FeatureDirective, NgTemplateOutlet, SummaryCardComponent, MatChipSet, MatChip, MatChipRemove, TableComponent, ReceiptTotalsComponent, RouterLink, StatusChipComponent, MatTooltip, CustomFieldCellComponent, EditButtonComponent, HasGroupPermissionDirective, AppDatePipe, CustomCurrencyPipe, NamePipe, UserPipe]
 })
 export class ReceiptsTableComponent implements OnInit, AfterViewInit {

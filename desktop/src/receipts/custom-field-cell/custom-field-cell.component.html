@@ -1,7 +1,7 @@
 @let customFieldValue = value();
 
 @if (customFieldValue) {
-  @switch (customField()?.type) {
+  @switch ($safeNavigationMigration(customField()?.type)) {
     @case (CustomFieldType.Currency) {
       {{ currencyValue() | customCurrency }}
     }

@@ -1,4 +1,4 @@
-import { Component, EmbeddedViewRef, HostListener, Injector, OnInit, Signal, TemplateRef, computed, runInInjectionContext, signal, viewChild, DestroyRef, inject } from "@angular/core";
+import { Component, EmbeddedViewRef, HostListener, Injector, OnInit, Signal, TemplateRef, computed, runInInjectionContext, signal, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
@@ -78,6 +78,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
   styleUrls: ["./receipt-form.component.scss"],
   providers: [CustomFieldTypePipe],
   host: DEFAULT_HOST_CLASS,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule, FormHeaderComponent, FormSectionComponent, AuditDetailSectionComponent, InputComponent, CheckboxComponent, CategoryAutocompleteComponent, TagAutocompleteComponent, DatepickerComponent, GroupAutocompleteComponent, UserAutocompleteComponent, SelectComponent, CustomFieldComponent, UploadImageComponent, MatProgressSpinner, CarouselComponent, ItemListComponent, ShareListComponent, ReceiptCommentsComponent, FormButtonBarComponent, ButtonComponent, SubmitButtonComponent, QuickActionsDialogComponent, CdkDrag, CdkDragHandle, FilteredStatefulMenuComponent, ReceiptHistoryDrawerComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class ReceiptFormComponent implements OnInit {

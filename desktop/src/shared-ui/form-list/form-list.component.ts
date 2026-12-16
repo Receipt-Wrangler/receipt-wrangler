@@ -2,7 +2,8 @@ import {
   Component,
   TemplateRef,
   input,
-  output
+  output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { MatList, MatListItem } from '@angular/material/list';
 import { NgTemplateOutlet } from '@angular/common';
@@ -16,6 +17,7 @@ import { ButtonComponent } from '../../button/button/button.component';
     selector: 'app-form-list',
     templateUrl: './form-list.component.html',
     styleUrls: ['./form-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatList, MatListItem, NgTemplateOutlet, EditButtonComponent, DeleteButtonComponent, SubmitButtonComponent, CancelButtonComponent, ButtonComponent]
 })
 export class FormListComponent {

@@ -1,4 +1,4 @@
-import { Component, input, output, viewChild } from "@angular/core";
+import { Component, input, output, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { finalize, take, tap } from "rxjs";
 import { FormMode } from "src/enums/form-mode.enum";
 import { ReceiptFileUploadCommand } from "../../interfaces";
@@ -7,6 +7,7 @@ import { ReceiptImageService } from "../../open-api";
 @Component({
     selector: "app-upload-image",
     templateUrl: "./upload-image.component.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ["./upload-image.component.scss"]
 })
 export class UploadImageComponent {

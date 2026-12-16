@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, input } from "@angular/core";
+import { Component, OnInit, TemplateRef, input, ChangeDetectionStrategy } from "@angular/core";
 import { NgClass, NgTemplateOutlet } from "@angular/common";
 import { MatIcon } from "@angular/material/icon";
 
@@ -6,6 +6,7 @@ import { MatIcon } from "@angular/material/icon";
     selector: "app-form-section",
     templateUrl: "./form-section.component.html",
     styleUrls: ["./form-section.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [NgClass, MatIcon, NgTemplateOutlet]
 })
 export class FormSectionComponent implements OnInit {

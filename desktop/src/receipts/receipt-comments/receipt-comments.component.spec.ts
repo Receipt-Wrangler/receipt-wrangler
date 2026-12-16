@@ -10,7 +10,7 @@ import { ApiModule, Comment, CommentService, Permission } from "../../open-api";
 import { AuthState, UserState } from "../../store";
 import { SetPermissions } from "../../store/auth.state.actions";
 import { ReceiptCommentsComponent } from "./receipt-comments.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideRouter } from "@angular/router";
 
 describe("ReceiptCommentsComponent", () => {
@@ -46,7 +46,7 @@ describe("ReceiptCommentsComponent", () => {
         NgxsModule.forRoot([AuthState, UserState]),
         MatSnackBarModule,
         ReceiptCommentsComponent],
-    providers: [provideRouter([]), provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideRouter([]), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 }).compileComponents();
 
     store = TestBed.inject(Store);

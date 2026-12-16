@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, OnInit, signal, TemplateRef, viewChild, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, computed, OnInit, signal, TemplateRef, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -39,6 +39,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
             useClass: GroupTableService
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, ButtonComponent, TableComponent, RouterLink, HasGroupPermissionDirective, EditButtonComponent, DeleteButtonComponent, AsyncPipe, AppDatePipe, GroupTableEditButtonPipe]
 })
 export class GroupTableComponent extends BaseTableComponent<Group> implements OnInit, AfterViewInit {

@@ -1,6 +1,6 @@
 import { A11yModule } from "@angular/cdk/a11y";
 import { ConnectedPosition, OverlayModule } from "@angular/cdk/overlay";
-import { Component, computed, input, linkedSignal, output, signal } from "@angular/core";
+import { Component, computed, input, linkedSignal, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { todayInZone } from "../../utils/app-time-zone";
 import { FilterMonth, monthOfDate, shiftMonth } from "../../utils/receipt-date-filter";
 import { ButtonComponent } from "../../button/button/button.component";
@@ -38,6 +38,7 @@ const MAX_YEAR_OFFSET = 5;
   templateUrl: "./month-stepper.component.html",
   styleUrls: ["./month-stepper.component.scss"],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [A11yModule, ButtonComponent, OverlayModule],
 })
 export class MonthStepperComponent {

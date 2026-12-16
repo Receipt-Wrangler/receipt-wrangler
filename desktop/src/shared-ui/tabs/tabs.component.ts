@@ -1,4 +1,4 @@
-import { Component, OnChanges, OnInit, signal, SimpleChanges, input } from "@angular/core";
+import { Component, OnChanges, OnInit, signal, SimpleChanges, input, ChangeDetectionStrategy } from "@angular/core";
 import { ActivatedRoute, NavigationEnd, Router, RouterLinkActive, RouterLink, RouterOutlet } from "@angular/router";
 import { tap } from "rxjs";
 import { TabConfig } from "./tab-config.interface";
@@ -8,6 +8,7 @@ import { MatTabNav, MatTabLink, MatTabNavPanel } from "@angular/material/tabs";
     selector: "app-tabs",
     templateUrl: "./tabs.component.html",
     styleUrls: ["./tabs.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatTabNav, MatTabLink, RouterLinkActive, RouterLink, MatTabNavPanel, RouterOutlet]
 })
 export class TabsComponent implements OnInit, OnChanges {

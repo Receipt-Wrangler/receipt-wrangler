@@ -1,5 +1,5 @@
 import type { Mock, MockInstance } from "vitest";
-import { provideHttpClient } from "@angular/common/http";
+import { provideHttpClient, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
@@ -41,7 +41,7 @@ describe("ReceiptHistoryDrawerComponent", () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         // app-button binds routerLink.
         provideRouter([]),

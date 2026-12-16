@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { Store } from "@ngxs/store";
 import { Icon } from "../../open-api/index";
@@ -10,6 +10,7 @@ import { MatIcon } from "@angular/material/icon";
     selector: "app-icon-autocomplete",
     templateUrl: "./icon-autocomplete.component.html",
     styleUrl: "./icon-autocomplete.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AutocomleteComponent, MatIcon]
 })
 export class IconAutocompleteComponent {

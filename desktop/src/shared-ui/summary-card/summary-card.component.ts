@@ -1,4 +1,4 @@
-import { Component, effect, input, signal, untracked } from "@angular/core";
+import { Component, effect, input, signal, untracked, ChangeDetectionStrategy } from "@angular/core";
 import { take, tap } from "rxjs";
 import { UserService } from "../../open-api";
 import { CardComponent } from "../card/card.component";
@@ -12,6 +12,7 @@ import { UserPipe } from "../../pipes/user.pipe";
     selector: "app-summary-card",
     templateUrl: "./summary-card.component.html",
     styleUrls: ["./summary-card.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CardComponent, NgTemplateOutlet, MatList, MatListItem, KeyValuePipe, CustomCurrencyPipe, UserPipe]
 })
 export class SummaryCardComponent {

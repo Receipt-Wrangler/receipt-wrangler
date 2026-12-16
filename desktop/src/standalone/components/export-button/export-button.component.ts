@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { ReceiptPagedRequestCommand } from "../../../open-api/index";
 import { ReceiptExportService } from "../../../services/receipt-export.service";
 import { ButtonComponent } from "../../../button/button/button.component";
@@ -9,6 +9,7 @@ import { ButtonComponent } from "../../../button/button/button.component";
     ButtonComponent
   ],
   templateUrl: "./export-button.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./export-button.component.scss"
 })
 export class ExportButtonComponent {

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
   viewChildren,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
@@ -58,6 +59,7 @@ const commentRequiredValidator = trimmedRequiredValidator();
     templateUrl: "./quick-scan-dialog.component.html",
     styleUrls: ["./quick-scan-dialog.component.scss"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, UploadImageComponent, MatProgressSpinner, SlideCarouselComponent, CarouselSlideComponent, GroupAutocompleteComponent, UserAutocompleteComponent, StatusSelectComponent, CategoryAutocompleteComponent, TagAutocompleteComponent, TextareaComponent, DialogFooterComponent, ButtonComponent, DeleteButtonComponent, FormGetPipe]
 })
 export class QuickScanDialogComponent implements OnInit {

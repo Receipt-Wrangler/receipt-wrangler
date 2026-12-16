@@ -1,4 +1,4 @@
-import { Component, input, model } from "@angular/core";
+import { Component, input, model, ChangeDetectionStrategy } from "@angular/core";
 import { FilterTab } from "./filter-tab.interface";
 import { MatIcon } from "@angular/material/icon";
 
@@ -21,6 +21,7 @@ import { MatIcon } from "@angular/material/icon";
   selector: "app-filter-bar",
   templateUrl: "./filter-bar.component.html",
   styleUrl: "./filter-bar.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatIcon],
 })
 export class FilterBarComponent {

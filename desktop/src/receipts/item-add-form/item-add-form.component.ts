@@ -7,7 +7,8 @@ import {
   ViewEncapsulation,
   input,
   output,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { FormGroup } from "@angular/forms";
 import { Subject, takeUntil } from "rxjs";
@@ -29,6 +30,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
   templateUrl: "./item-add-form.component.html",
   styleUrls: ["./item-add-form.component.scss"],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CardComponent, InputComponent, CategoryAutocompleteComponent, TagAutocompleteComponent, ButtonComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class ItemAddFormComponent implements OnInit, OnDestroy {

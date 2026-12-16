@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, Signal, signal, TemplateRef, inject, input, viewChild, DestroyRef } from "@angular/core";
+import { AfterViewInit, Component, OnInit, Signal, signal, TemplateRef, inject, input, viewChild, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {FormArray, FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {MatDialog} from "@angular/material/dialog";
@@ -39,6 +39,7 @@ import { UserPipe } from "../../pipes/user.pipe";
     templateUrl: "./group-form.component.html",
     styleUrls: ["./group-form.component.scss"],
     host: DEFAULT_HOST_CLASS,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormComponent, AuditDetailSectionComponent, FormSectionComponent, InputComponent, SelectComponent, CheckboxComponent, TableComponent, ButtonComponent, EditButtonComponent, DeleteButtonComponent, FormGetPipe, InputReadonlyPipe, RoleNamePipe, UserPipe]
 })
 export class GroupFormComponent implements OnInit, AfterViewInit {

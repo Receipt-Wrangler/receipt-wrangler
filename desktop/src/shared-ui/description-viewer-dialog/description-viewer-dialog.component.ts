@@ -1,4 +1,4 @@
-import { Component, Inject } from "@angular/core";
+import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { DialogComponent } from "../dialog/dialog.component";
 import { CopyButtonComponent } from "../copy-button/copy-button.component";
@@ -14,6 +14,7 @@ export interface DescriptionViewerDialogData {
   selector: "app-description-viewer-dialog",
   templateUrl: "./description-viewer-dialog.component.html",
   styleUrl: "./description-viewer-dialog.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DialogComponent,
     CopyButtonComponent,

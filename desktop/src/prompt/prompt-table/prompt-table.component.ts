@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild } from "@angular/core";
+import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
 import { Sort } from "@angular/material/sort";
@@ -26,6 +26,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
     selector: "app-prompt-table",
     templateUrl: "./prompt-table.component.html",
     styleUrl: "./prompt-table.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, ButtonComponent, TableComponent, RouterLink, EditButtonComponent, DeleteButtonComponent, AppDatePipe]
 })
 export class PromptTableComponent implements OnInit, AfterViewInit {

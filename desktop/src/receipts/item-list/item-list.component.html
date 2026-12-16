@@ -7,7 +7,7 @@
       [tags]="tags()"
       [selectedGroup]="selectedGroup()"
       [mode]="mode"
-      [receiptId]="originalReceipt?.id?.toString()"
+      [receiptId]="$safeNavigationMigration(originalReceipt?.id?.toString())"
       (submitAndContinue)="onItemSubmitAndContinue($event)"
       (submitAndFinish)="onItemSubmitAndFinish($event)"
       (cancelled)="onItemCancelled()"

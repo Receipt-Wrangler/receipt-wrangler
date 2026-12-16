@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Component, OnInit, ViewEncapsulation, signal } from "@angular/core";
+import { Component, OnInit, ViewEncapsulation, signal, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -22,6 +22,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     styleUrls: ["./auth-form.component.scss"],
     encapsulation: ViewEncapsulation.None,
     providers: [UserValidators],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, InputComponent, ButtonComponent, FeatureDirective, RouterLink, LoginQrComponent, AsyncPipe, FormGetPipe]
 })
 export class AuthForm implements OnInit {

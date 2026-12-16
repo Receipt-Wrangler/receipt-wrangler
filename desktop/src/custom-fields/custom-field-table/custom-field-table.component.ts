@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild } from "@angular/core";
+import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
 import { Sort } from "@angular/material/sort";
@@ -28,6 +28,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
   selector: "app-custom-field-table",
   templateUrl: "./custom-field-table.component.html",
   styleUrl: "./custom-field-table.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, TableComponent, EditButtonComponent, DeleteButtonComponent, CustomFieldTypePipe]
 })
 export class CustomFieldTableComponent implements OnInit, AfterViewInit {

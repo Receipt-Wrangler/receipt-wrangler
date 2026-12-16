@@ -11,7 +11,7 @@ import { SetPermissions } from "../../store/auth.state.actions";
 import { NotificationComponent } from "./notification.component";
 import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { SystemSettingsState } from "../../store/system-settings.state";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("NotificationComponent", () => {
   let component: NotificationComponent;
@@ -26,7 +26,7 @@ describe("NotificationComponent", () => {
         AppDatePipe,
         NgxsModule.forRoot([GroupState, AuthState, SystemSettingsState]),
         RouterTestingModule, NotificationComponent],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
 
     store = TestBed.inject(Store);

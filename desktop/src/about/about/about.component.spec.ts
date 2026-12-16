@@ -10,7 +10,7 @@ vi.mock("qrcode", () => ({
 }));
 
 import { AboutComponent } from "./about.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { AboutState } from "../../store/about.state";
 import { FeatureConfigState } from "../../store/feature-config.state";
 import { SetFeatureConfig } from "../../store/feature-config.state.actions";
@@ -25,7 +25,7 @@ describe("AboutComponent", () => {
     await TestBed.configureTestingModule({
       imports: [AboutComponent],
       providers: [
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideStore([AboutState, FeatureConfigState])
       ]

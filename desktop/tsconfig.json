@@ -2,7 +2,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -29,7 +28,11 @@
       "node",
       "vitest/globals"
     ],
-    "paths": {}
+    // TypeScript 6 no longer resolves bare imports from baseUrl, so the one
+    // non-relative local root, `src/...`, is mapped explicitly.
+    "paths": {
+      "src/*": ["./src/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

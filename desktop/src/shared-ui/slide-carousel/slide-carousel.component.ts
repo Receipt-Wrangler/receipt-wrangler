@@ -1,4 +1,4 @@
-import { Component, contentChildren, effect, input, model } from "@angular/core";
+import { Component, contentChildren, effect, input, model, ChangeDetectionStrategy } from "@angular/core";
 import { CarouselSlideComponent, SLIDE_CAROUSEL } from "./carousel-slide.component";
 
 /**
@@ -23,6 +23,7 @@ import { CarouselSlideComponent, SLIDE_CAROUSEL } from "./carousel-slide.compone
   selector: "app-slide-carousel",
   templateUrl: "./slide-carousel.component.html",
   styleUrl: "./slide-carousel.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: SLIDE_CAROUSEL, useExisting: SlideCarouselComponent }],
 })
 export class SlideCarouselComponent {

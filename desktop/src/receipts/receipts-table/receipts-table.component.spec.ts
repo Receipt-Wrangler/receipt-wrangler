@@ -28,7 +28,7 @@ import { SetGroups } from "../../store/group.state.actions";
 import { SetQuickDateField, SetReceiptFilter, SetSummaryConfigGroupId } from "../../store/receipt-table.actions";
 import { ReceiptFilterComponent } from "../../shared-ui/receipt-filter/receipt-filter.component";
 import { ReceiptsTableComponent } from "./receipts-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { mockDialogRef } from "../../testing/dialog-ref.testing";
 import { provideNgxMask } from "ngx-mask";
 import { provideTestStore } from "../../store/test-store";
@@ -66,7 +66,7 @@ describe("ReceiptsTableComponent", () => {
                 },
             },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideZonelessChangeDetection(),
         provideRouter([]),
@@ -974,7 +974,7 @@ describe("ReceiptsTableComponent receipt summary", () => {
           provide: ActivatedRoute,
           useValue: { snapshot: { data: { categories: [], tags: [] } } },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideZonelessChangeDetection(),
         provideRouter([]),
@@ -1178,7 +1178,7 @@ describe("ReceiptsTableComponent filter dialog", () => {
           useValue: { snapshot: { data: { categories: [], tags: [] } } },
         },
         { provide: ComponentFixtureAutoDetect, useValue: false },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideZonelessChangeDetection(),
         provideRouter([]),

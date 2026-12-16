@@ -10,7 +10,7 @@ import { ReceiptProcessingSettingsTaskTableService } from "../../services/receip
 import { ReceiptProcessingSettingsTaskTableState } from "../../store/receipt-processing-settings-task-table.state";
 
 import { ReceiptProcessingSettingsFormComponent } from "./receipt-processing-settings-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideNgxMask } from "ngx-mask";
 
 describe("ReceiptProcessingSettingsFormComponent", () => {
@@ -41,7 +41,7 @@ describe("ReceiptProcessingSettingsFormComponent", () => {
             provide: TABLE_SERVICE_INJECTION_TOKEN,
             useClass: ReceiptProcessingSettingsTaskTableService
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

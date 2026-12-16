@@ -1,4 +1,4 @@
-import { Component, OnInit, output, input } from "@angular/core";
+import { Component, OnInit, output, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { RadioButtonData } from "src/radio-group/models";
@@ -22,6 +22,7 @@ enum QuickActions {
   selector: "app-quick-actions-dialog",
   templateUrl: "./quick-actions-dialog.component.html",
   styleUrls: ["./quick-actions-dialog.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DialogComponent, RadioGroupComponent, ReactiveFormsModule, UserAutocompleteComponent, InputComponent, CheckboxComponent, DialogFooterComponent, FormGetPipe]
 })
 export class QuickActionsDialogComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -18,6 +18,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-api-key-table-filter",
     templateUrl: "./api-key-table-filter.component.html",
     styleUrl: "./api-key-table-filter.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, SelectComponent, DialogFooterComponent, FormGetPipe]
 })
 export class ApiKeyTableFilterComponent extends BaseFormComponent implements OnInit {

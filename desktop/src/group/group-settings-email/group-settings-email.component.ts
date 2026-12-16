@@ -1,4 +1,4 @@
-import { Component, OnInit, input, output, viewChildren } from "@angular/core";
+import { Component, OnInit, input, output, viewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators, } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { startWith, tap } from "rxjs";
@@ -19,6 +19,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-group-settings-email",
     templateUrl: "./group-settings-email.component.html",
     styleUrls: ["./group-settings-email.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CheckboxComponent, AutocomleteComponent, UserAutocompleteComponent, StatusSelectComponent, FormListComponent, InputComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class GroupSettingsEmailComponent implements OnInit {

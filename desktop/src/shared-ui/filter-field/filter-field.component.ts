@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input } from "@angular/core";
+import { Component, OnInit, computed, inject, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
 import { endOfDay, startOfMonth } from "date-fns";
 import { BOOLEAN_FILTER_OPTION_LABELS, BOOLEAN_FILTER_OPTIONS, FilterFieldType } from "src/constants";
@@ -29,6 +29,7 @@ import { OperationsPipe } from "../receipt-filter/operations.pipe";
   selector: "app-filter-field",
   templateUrl: "./filter-field.component.html",
   styleUrls: ["./filter-field.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [InputComponent, DatepickerComponent, SelectComponent, UserAutocompleteComponent, AutocomleteComponent, FormGetPipe, OperationsPipe]
 })
 export class FilterFieldComponent implements OnInit {

@@ -8,7 +8,7 @@ import { SetPermissions } from "../store/auth.state.actions";
 import { buildDefaultReceiptFilter, ReceiptTableState } from "../store/receipt-table.state";
 import { SetReceiptCustomFieldFilters, SetReceiptFilterData } from "../store/receipt-table.actions";
 import { ReceiptFilterService } from "./receipt-filter.service";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("ReceiptFilterService", () => {
   let service: ReceiptFilterService;
@@ -18,7 +18,7 @@ describe("ReceiptFilterService", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
     imports: [ApiModule, NgxsModule.forRoot([ReceiptTableState, AuthState])],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     service = TestBed.inject(ReceiptFilterService);
     store = TestBed.inject(Store);

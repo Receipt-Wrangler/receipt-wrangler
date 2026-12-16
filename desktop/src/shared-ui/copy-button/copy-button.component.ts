@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, OnDestroy, output, signal } from "@angular/core";
+import { Component, DestroyRef, inject, input, OnDestroy, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { ButtonComponent } from "../../button/button/button.component";
 
 /**
@@ -17,6 +17,7 @@ import { ButtonComponent } from "../../button/button/button.component";
   selector: "app-copy-button",
   templateUrl: "./copy-button.component.html",
   styleUrl: "./copy-button.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ButtonComponent],
 })
 export class CopyButtonComponent implements OnDestroy {

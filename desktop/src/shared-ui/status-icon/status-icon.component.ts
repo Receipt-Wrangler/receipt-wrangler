@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { SystemTaskStatus } from "../../open-api";
 import { MatIcon } from "@angular/material/icon";
 
@@ -6,6 +6,7 @@ import { MatIcon } from "@angular/material/icon";
     selector: "app-status-icon",
     templateUrl: "./status-icon.component.html",
     styleUrl: "./status-icon.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatIcon]
 })
 export class StatusIconComponent {

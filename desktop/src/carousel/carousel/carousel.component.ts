@@ -1,4 +1,4 @@
-import { Component, OnChanges, SimpleChanges, ViewEncapsulation, input, output, viewChildren } from "@angular/core";
+import { Component, OnChanges, SimpleChanges, ViewEncapsulation, input, output, viewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { ImageViewerComponent } from "src/shared-ui/image-viewer/image-viewer.component";
 import { FormMode } from "src/enums/form-mode.enum";
 import { ReceiptFileUploadCommand } from "../../interfaces";
@@ -14,6 +14,7 @@ import { CarouselSlideComponent } from "../../shared-ui/slide-carousel/carousel-
     templateUrl: "./carousel.component.html",
     styleUrls: ["./carousel.component.scss"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SlideCarouselComponent, CarouselSlideComponent, NgTemplateOutlet, ImageViewerComponent, ButtonComponent, InputReadonlyPipe]
 })
 export class CarouselComponent implements OnChanges {

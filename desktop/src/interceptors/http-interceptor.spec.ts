@@ -1,5 +1,5 @@
 import type { MockInstance } from "vitest";
-import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpClient, provideHttpClient, withInterceptors, withXhr } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatSnackBarModule } from "@angular/material/snack-bar";
@@ -26,7 +26,7 @@ describe("httpInterceptor", () => {
     TestBed.configureTestingModule({
       imports: [ApiModule, MatSnackBarModule],
       providers: [
-        provideHttpClient(withInterceptors([httpInterceptor])),
+        provideHttpClient(withXhr(), withInterceptors([httpInterceptor])),
         provideHttpClientTesting(),
         { provide: Store, useValue: { selectSnapshot: () => isLoggedIn } },
         { provide: ActivatedRoute, useValue: activatedRouteStub },

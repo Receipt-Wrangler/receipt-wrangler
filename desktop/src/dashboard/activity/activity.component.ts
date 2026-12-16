@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, computed, inject, input, signal } from "@angular/core";
+import { Component, OnInit, ViewEncapsulation, computed, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
 import { take, tap } from "rxjs";
@@ -37,6 +37,7 @@ import { SystemTaskTypePipe } from "../../shared-ui/task-table/system-task-type.
   templateUrl: "./activity.component.html",
   styleUrl: "./activity.component.scss",
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CardComponent, DashboardListComponent, DateBlockComponent, StatusChipComponent, HasGroupPermissionDirective, ButtonComponent, TitleCasePipe, DurationPipe, GroupPipe, UserPipe, SystemTaskTypePipe]
 })
 export class ActivityComponent implements OnInit {

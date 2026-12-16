@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input } from "@angular/core";
+import { Component, TemplateRef, input, ChangeDetectionStrategy } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { CdkScrollable } from "@angular/cdk/scrolling";
 import { MatDialogContent } from "@angular/material/dialog";
@@ -8,6 +8,7 @@ import { MatDialogContent } from "@angular/material/dialog";
     templateUrl: "./dialog.component.html",
     styleUrls: ["./dialog.component.scss"],
     imports: [NgTemplateOutlet, CdkScrollable, MatDialogContent],
+    changeDetection: ChangeDetectionStrategy.Eager,
     host: {
       "[class.rw-dialog--fill]": "fillHeight()",
     },

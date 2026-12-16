@@ -14,7 +14,7 @@
       [usersToOmit]="usersToOmit()"
     >
     </app-user-autocomplete>
-    @switch ((localForm | formGet : 'quickAction')?.value) {
+    @switch ($safeNavigationMigration((localForm | formGet : 'quickAction')?.value)) {
       @case (radioValues[1].value) {
         <div>
           @for (user of (localForm | formGet : 'usersToSplit').value; track user) {

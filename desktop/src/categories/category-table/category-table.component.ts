@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild } from "@angular/core";
+import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
 import { Sort } from "@angular/material/sort";
@@ -25,6 +25,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
     selector: "app-category-table",
     templateUrl: "./category-table.component.html",
     styleUrls: ["./category-table.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, TableComponent, EditButtonComponent, DeleteButtonComponent]
 })
 export class CategoryTableComponent implements OnInit, AfterViewInit {

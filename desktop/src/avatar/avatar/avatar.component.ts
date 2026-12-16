@@ -1,4 +1,4 @@
-import { Component, computed, input } from "@angular/core";
+import { Component, computed, input, ChangeDetectionStrategy } from "@angular/core";
 import { Group, User } from "../../open-api";
 import { MatTooltip } from "@angular/material/tooltip";
 import { MatIcon } from "@angular/material/icon";
@@ -11,6 +11,7 @@ export const DEFAULT_AVATAR_SIZE = 50;
     selector: "app-avatar",
     templateUrl: "./avatar.component.html",
     styleUrls: ["./avatar.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatTooltip, MatIcon, SlicePipe]
 })
 export class AvatarComponent {

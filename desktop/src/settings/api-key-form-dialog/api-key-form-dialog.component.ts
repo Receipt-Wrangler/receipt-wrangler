@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, input } from "@angular/core";
+import { Component, OnInit, signal, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { take, tap } from "rxjs";
@@ -17,6 +17,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
   selector: "app-api-key-form-dialog",
   templateUrl: "./api-key-form-dialog.component.html",
   styleUrls: ["./api-key-form-dialog.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DialogComponent, ReactiveFormsModule, InputComponent, SelectComponent, DialogFooterComponent, MatIcon, ButtonComponent, FormGetPipe]
 })
 export class ApiKeyFormDialogComponent implements OnInit {

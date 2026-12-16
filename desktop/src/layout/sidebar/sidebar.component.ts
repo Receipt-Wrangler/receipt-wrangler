@@ -1,4 +1,4 @@
-import { Component, computed, ViewEncapsulation } from "@angular/core";
+import { Component, computed, ViewEncapsulation, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { Data, NavigationEnd, Router, RouterLinkActive, RouterLink, RouterOutlet } from "@angular/router";
@@ -32,6 +32,7 @@ import { HeaderComponent } from "../header/header.component";
     templateUrl: "./sidebar.component.html",
     styleUrls: ["./sidebar.component.scss"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatDrawerContainer, MatDrawer, AvatarComponent, MatMenuTrigger, MatFabButton, NgClass, MatIcon, HasGroupPermissionDirective, MatIconButton, RouterLinkActive, MatTooltip, RouterLink, QuickScanButtonComponent, HasAppPermissionDirective, NgTemplateOutlet, MatMenu, MatMenuItem, MatDivider, MatDrawerContent, HeaderComponent, RouterOutlet]
 })
 export class SidebarComponent {

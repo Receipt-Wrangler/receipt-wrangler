@@ -12,19 +12,19 @@
           @case (widgetType.FilteredReceipts) {
             <app-filtered-receipts
               [widget]="widget"
-              [groupId]="selectedDashboard()?.groupId"
+              [groupId]="$safeNavigationMigration(selectedDashboard()?.groupId)"
             ></app-filtered-receipts>
           }
           @case (widgetType.GroupActivity) {
             <app-activity
               [widget]="widget"
-              [groupId]="selectedDashboard()?.groupId"
+              [groupId]="$safeNavigationMigration(selectedDashboard()?.groupId)"
             ></app-activity>
           }
           @case (widgetType.PieChart) {
             <app-pie-chart
               [widget]="widget"
-              [groupId]="selectedDashboard()?.groupId"
+              [groupId]="$safeNavigationMigration(selectedDashboard()?.groupId)"
             ></app-pie-chart>
           }
           @case (widgetType.Report) {

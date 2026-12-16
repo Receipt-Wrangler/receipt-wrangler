@@ -1,4 +1,4 @@
-import { Component, computed, inject, InjectionToken, Signal } from "@angular/core";
+import { Component, computed, inject, InjectionToken, Signal, ChangeDetectionStrategy } from "@angular/core";
 
 /**
  * What a slide needs from the carousel it sits in. A token rather than an
@@ -21,6 +21,7 @@ export const SLIDE_CAROUSEL = new InjectionToken<SlideCarouselHost>("SLIDE_CAROU
   selector: "app-carousel-slide",
   template: "<ng-content></ng-content>",
   styleUrl: "./carousel-slide.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "carousel-item",
     "[class.active]": "active()",

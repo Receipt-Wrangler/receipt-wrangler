@@ -1,6 +1,6 @@
 import type { Mock } from "vitest";
 import { CurrencyPipe } from "@angular/common";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { CUSTOM_ELEMENTS_SCHEMA, QueryList, SimpleChange } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
@@ -90,7 +90,7 @@ describe("ShareListComponent", () => {
           useValue: mockActivatedRoute,
         },
         CurrencyPipe,
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ]
     }).compileComponents();
@@ -218,6 +218,9 @@ describe("ShareListComponent", () => {
 
   describe("User Item Map Management (setUserItemMap)", () => {
     it("should correctly group items by user ID", () => {
+      // The map holds the form's item values, and each amount is rendered through a
+      // currency (separator) mask. ngx-mask 22 writes the normalized number back to the
+      // control on first render, so "10.50" reads back as 10.5.
       component.setUserItemMap();
 
       expect(component.userItemMap().size).toBe(3);
@@ -225,7 +228,7 @@ describe("ShareListComponent", () => {
         {
           item: expect.objectContaining({
             name: mockItems[0].name,
-            amount: mockItems[0].amount,
+            amount: Number(mockItems[0].amount),
             chargedToUserId: mockItems[0].chargedToUserId,
             status: mockItems[0].status,
             receiptId: mockItems[0].receiptId
@@ -234,7 +237,7 @@ describe("ShareListComponent", () => {
         {
           item: expect.objectContaining({
             name: mockItems[2].name,
-            amount: mockItems[2].amount,
+            amount: Number(mockItems[2].amount),
             chargedToUserId: mockItems[2].chargedToUserId,
             status: mockItems[2].status,
             receiptId: mockItems[2].receiptId
@@ -245,7 +248,7 @@ describe("ShareListComponent", () => {
         {
           item: expect.objectContaining({
             name: mockItems[1].name,
-            amount: mockItems[1].amount,
+            amount: Number(mockItems[1].amount),
             chargedToUserId: mockItems[1].chargedToUserId,
             status: mockItems[1].status,
             receiptId: mockItems[1].receiptId
@@ -256,7 +259,7 @@ describe("ShareListComponent", () => {
         {
           item: expect.objectContaining({
             name: mockItems[3].name,
-            amount: mockItems[3].amount,
+            amount: Number(mockItems[3].amount),
             chargedToUserId: mockItems[3].chargedToUserId,
             status: mockItems[3].status,
             receiptId: mockItems[3].receiptId

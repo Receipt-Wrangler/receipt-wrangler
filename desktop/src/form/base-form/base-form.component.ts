@@ -1,4 +1,4 @@
-import { Component, output } from "@angular/core";
+import { Component, output, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { FormMode } from "src/enums/form-mode.enum";
@@ -9,6 +9,7 @@ import { FormCommand } from "../interfaces/form-command";
 @Component({
     selector: "app-base-form",
     templateUrl: "./base-form.component.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ["./base-form.component.scss"]
 })
 export class BaseFormComponent {

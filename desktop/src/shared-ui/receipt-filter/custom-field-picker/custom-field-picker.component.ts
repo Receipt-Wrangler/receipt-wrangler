@@ -1,5 +1,5 @@
 import { A11yModule } from "@angular/cdk/a11y";
-import { Component, computed, input, output, signal } from "@angular/core";
+import { Component, computed, input, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormControl } from "@angular/forms";
 import { MatCheckbox } from "@angular/material/checkbox";
@@ -37,6 +37,7 @@ export interface CustomFieldPickerToggle {
   selector: "app-custom-field-picker",
   templateUrl: "./custom-field-picker.component.html",
   styleUrls: ["./custom-field-picker.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [A11yModule, ButtonComponent, FilterBarComponent, InputComponent, MatCheckbox],
 })
 export class CustomFieldPickerComponent {

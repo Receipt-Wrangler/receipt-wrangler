@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, Inject, OnInit, signal, TemplateRef, input, viewChild } from "@angular/core";
+import { AfterViewInit, Component, computed, Inject, OnInit, signal, TemplateRef, input, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { PageEvent } from "@angular/material/paginator";
@@ -34,6 +34,7 @@ interface ReceiptUpdateRow {
   selector: "app-task-table",
   templateUrl: "./task-table.component.html",
   styleUrl: "./task-table.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableComponent, StatusIconComponent, ButtonComponent, PrettyJsonComponent, AsyncPipe, AppDatePipe, UserPipe, SystemTaskTypePipe]
 })
 export class TaskTableComponent implements OnInit, AfterViewInit {

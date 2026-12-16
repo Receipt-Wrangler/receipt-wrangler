@@ -1,9 +1,10 @@
-import { Component, input, output } from "@angular/core";
+import { Component, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { ThemePalette } from "@angular/material/core";
 
 @Component({
   selector: "app-base-button",
   templateUrl: "./base-button.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./base-button.component.scss"
 })
 export class BaseButtonComponent {

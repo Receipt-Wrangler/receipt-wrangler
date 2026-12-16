@@ -2,7 +2,8 @@ import {
   Component,
   ViewEncapsulation,
   computed,
-  input
+  input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { FormMode } from 'src/enums/form-mode.enum';
@@ -15,6 +16,7 @@ import { ButtonComponent } from '../../button/button/button.component';
     templateUrl: './submit-button.component.html',
     styleUrls: ['./submit-button.component.scss'],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ButtonComponent]
 })
 export class SubmitButtonComponent extends FormButtonComponent {

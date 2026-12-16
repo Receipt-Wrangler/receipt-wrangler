@@ -1,5 +1,5 @@
 import { CdkDragDrop, moveItemInArray, CdkDropList, CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DEFAULT_RECEIPT_TABLE_COLUMNS, ReceiptTableColumnConfig } from '../../interfaces';
 import { CUSTOM_FIELD_BADGE, BadgeComponent } from '../../shared-ui/badge/badge.component';
@@ -20,6 +20,7 @@ interface ColumnConfigItem extends ReceiptTableColumnConfig {
   selector: 'app-column-configuration-dialog',
   templateUrl: './column-configuration-dialog.component.html',
   styleUrls: ['./column-configuration-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DialogComponent, CdkDropList, CdkDrag, CdkDragHandle, MatIcon, MatCheckbox, BadgeComponent, DialogFooterComponent, ButtonComponent]
 })
 export class ColumnConfigurationDialogComponent implements OnInit {

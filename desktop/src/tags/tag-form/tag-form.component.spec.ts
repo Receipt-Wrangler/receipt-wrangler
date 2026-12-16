@@ -8,7 +8,7 @@ import { of } from "rxjs";
 import { DuplicateValidator } from "src/validators/duplicate-validator";
 import { ApiModule, TagService, TagView } from "../../open-api";
 import { TagFormComponent } from "./tag-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideStore } from "@ngxs/store";
 import { provideNgxMask } from "ngx-mask";
 import { provideRouter } from "@angular/router";
@@ -35,7 +35,7 @@ describe("CategoryForm", () => {
                 close: () => { },
             },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 });

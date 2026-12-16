@@ -1,4 +1,4 @@
-import { Component, HostBinding, input } from "@angular/core";
+import { Component, HostBinding, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormMode } from "src/enums/form-mode.enum";
 import { NgClass } from "@angular/common";
 
@@ -16,6 +16,7 @@ export interface FormButtonBarInset {
     selector: "app-form-button-bar",
     templateUrl: "./form-button-bar.component.html",
     styleUrls: ["./form-button-bar.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [NgClass]
 })
 export class FormButtonBarComponent {

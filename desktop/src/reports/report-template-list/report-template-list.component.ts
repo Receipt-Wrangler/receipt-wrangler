@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
@@ -56,6 +57,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
   styleUrls: ["./report-template-list.component.scss"],
   host: DEFAULT_HOST_CLASS,
   providers: [{ provide: BaseTableService, useClass: ReportTemplateTableService }],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     TableHeaderComponent,
     AddButtonComponent,

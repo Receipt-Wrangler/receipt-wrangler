@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from "@angular/core";
+import { Component, computed, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { MatChipsModule } from "@angular/material/chips";
 import { Group, ReceiptSummary, ReceiptSummaryPosition, ReceiptSummaryRow } from "../../open-api";
 import { formatStatus } from "../../utils";
@@ -24,6 +24,7 @@ import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
   standalone: true,
   imports: [MatChipsModule, CustomCurrencyPipe],
   templateUrl: "./receipt-totals.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./receipt-totals.component.scss",
 })
 export class ReceiptTotalsComponent {

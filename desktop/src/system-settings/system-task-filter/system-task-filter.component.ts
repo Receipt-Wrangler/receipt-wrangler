@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, output, input } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, inject, output, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -28,6 +28,7 @@ import { ButtonComponent } from "../../button/button/button.component";
   selector: "app-system-task-filter",
   templateUrl: "./system-task-filter.component.html",
   styleUrls: ["./system-task-filter.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DialogComponent, FilterFieldComponent, DialogFooterComponent, ButtonComponent]
 })
 export class SystemTaskFilterComponent implements OnInit {

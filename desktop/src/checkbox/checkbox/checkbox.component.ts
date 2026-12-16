@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatCheckbox } from "@angular/material/checkbox";
 import { NgClass } from "@angular/common";
@@ -8,6 +8,7 @@ import { HelpIconComponent } from "../../shared-ui/help-icon/help-icon.component
   selector: "app-checkbox",
   templateUrl: "./checkbox.component.html",
   styleUrls: ["./checkbox.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatCheckbox, NgClass, ReactiveFormsModule, HelpIconComponent]
 })
 export class CheckboxComponent {

@@ -1,4 +1,4 @@
-import { Component, Inject } from "@angular/core";
+import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { DialogComponent } from "../dialog/dialog.component";
 import { ImageViewerComponent } from "../image-viewer/image-viewer.component";
@@ -18,6 +18,7 @@ export interface SourceFileViewerDialogData {
 @Component({
   selector: "app-source-file-viewer-dialog",
   templateUrl: "./source-file-viewer-dialog.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DialogComponent,
     ImageViewerComponent,

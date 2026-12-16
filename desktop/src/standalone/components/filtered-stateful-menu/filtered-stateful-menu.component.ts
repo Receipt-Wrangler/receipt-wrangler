@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuTrigger } from "@angular/cdk/menu";
-import { Component, computed, input, output } from "@angular/core";
+import { Component, computed, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatCheckbox } from "@angular/material/checkbox";
@@ -17,6 +17,7 @@ import { InputComponent } from "../../../input/input/input.component";
     ButtonComponent, InputComponent, MatMenuItem, MatCheckbox,
   ],
   templateUrl: "./filtered-stateful-menu.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./filtered-stateful-menu.component.scss",
 })
 export class FilteredStatefulMenuComponent extends BaseButtonComponent {

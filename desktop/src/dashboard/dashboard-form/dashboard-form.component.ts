@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, computed, signal, viewChildren, viewChild, DestroyRef, inject } from "@angular/core";
+import { Component, OnInit, ViewEncapsulation, computed, signal, viewChildren, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
@@ -29,6 +29,7 @@ import { WidgetTypePipe } from "../widget-type.pipe";
     templateUrl: "./dashboard-form.component.html",
     styleUrls: ["./dashboard-form.component.scss"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, InputComponent, FormSectionComponent, EditableListComponent, DialogFooterComponent, CardComponent, SelectComponent, ReceiptFilterComponent, AddButtonComponent, FormGetPipe, WidgetTypePipe]
 })
 export class DashboardFormComponent extends BaseFormComponent implements OnInit {

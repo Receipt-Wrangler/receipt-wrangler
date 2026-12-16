@@ -1,4 +1,4 @@
-import { Component, OnInit, input } from "@angular/core";
+import { Component, OnInit, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { take, tap } from "rxjs";
@@ -13,6 +13,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-reset-password",
     templateUrl: "./reset-password.component.html",
     styleUrls: ["./reset-password.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, InputComponent, SubmitButtonComponent, CancelButtonComponent, FormGetPipe]
 })
 export class ResetPasswordComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from "@angular/core";
+import { Component, effect, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { Store } from "@ngxs/store";
 import * as QRCode from "qrcode";
 import { FeatureConfigState } from "../../store/feature-config.state";
@@ -12,6 +12,7 @@ import { FeatureConfigState } from "../../store/feature-config.state";
   selector: "app-login-qr",
   templateUrl: "./login-qr.component.html",
   styleUrls: ["./login-qr.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class LoginQrComponent {

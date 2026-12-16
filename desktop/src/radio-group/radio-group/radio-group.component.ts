@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RadioButtonData } from '../models';
 import { MatRadioGroup, MatRadioButton } from '@angular/material/radio';
@@ -7,6 +7,7 @@ import { MatRadioGroup, MatRadioButton } from '@angular/material/radio';
     selector: 'app-radio-group',
     templateUrl: './radio-group.component.html',
     styleUrls: ['./radio-group.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatRadioGroup, ReactiveFormsModule, MatRadioButton]
 })
 export class RadioGroupComponent {

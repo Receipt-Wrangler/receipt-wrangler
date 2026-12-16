@@ -1,4 +1,4 @@
-import { Component, OnInit, viewChild, DestroyRef, inject } from "@angular/core";
+import { Component, OnInit, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
@@ -51,6 +51,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
             provide: TABLE_SERVICE_INJECTION_TOKEN,
             useClass: ReceiptProcessingSettingsTaskTableService
         }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, FormHeaderComponent, AuditDetailSectionComponent, FormSectionComponent, InputComponent, AutocomleteComponent, SelectComponent, CheckboxComponent, TaskTableComponent, FormButtonBarComponent, SubmitButtonComponent, EditButtonComponent, ButtonComponent, ReceiptProcessingSettingsChildSystemTaskAccordionComponent, FormGetPipe, InputReadonlyPipe, UrlLabelPipe, UrlHintPipe]
 })
 export class ReceiptProcessingSettingsFormComponent extends BaseFormComponent implements OnInit {

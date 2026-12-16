@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal, TemplateRef, viewChild } from '@angular/core';
+import { Component, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
@@ -19,6 +19,7 @@ import { TableColumn } from '../table-column.interface';
       [dataSource]="dataSource"
     ></app-table>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableComponent],
 })
 class ColumnContextHostComponent {
@@ -40,6 +41,7 @@ class ColumnContextHostComponent {
       [expandedRowTemplate]="detail"
     ></app-table>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableComponent],
 })
 class ExpandableHostComponent {
@@ -55,6 +57,7 @@ class ExpandableHostComponent {
       [rowHighlighted]="highlighted"
     ></app-table>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableComponent],
 })
 class HighlightHostComponent {

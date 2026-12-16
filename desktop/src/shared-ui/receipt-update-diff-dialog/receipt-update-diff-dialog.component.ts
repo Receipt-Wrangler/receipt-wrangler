@@ -1,4 +1,4 @@
-import { Component, computed, Inject, signal } from "@angular/core";
+import { Component, computed, Inject, signal, ChangeDetectionStrategy } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { buildSplitDiff, collapseUnchanged, DiffLine, InlineSegments, inlineChange, SplitDiffRow } from "../../utils/line-diff";
 import { SystemTaskType } from "../../open-api";
@@ -43,6 +43,7 @@ export interface ReceiptDiffRow {
   selector: "app-receipt-update-diff-dialog",
   templateUrl: "./receipt-update-diff-dialog.component.html",
   styleUrl: "./receipt-update-diff-dialog.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DialogComponent,
     NgTemplateOutlet,

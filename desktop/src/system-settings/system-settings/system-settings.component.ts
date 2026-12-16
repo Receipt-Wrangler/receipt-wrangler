@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { Store } from "@ngxs/store";
 import { Permission } from "../../open-api";
 import { TabConfig } from "../../shared-ui/tabs/tab-config.interface";
@@ -13,6 +13,7 @@ interface SystemSettingsTab extends TabConfig {
     selector: "app-system-settings",
     templateUrl: "./system-settings.component.html",
     styleUrl: "./system-settings.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TabsComponent]
 })
 export class SystemSettingsComponent implements OnInit {

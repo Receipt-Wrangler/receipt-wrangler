@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal } from "@angular/core";
+import { Component, provideZonelessChangeDetection, signal, ChangeDetectionStrategy } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { NgxsModule, Store } from "@ngxs/store";
 import { SystemSettingsState } from "../store/system-settings.state";
@@ -9,6 +9,7 @@ import { AppDatePipe, formatAppDate } from "./app-date.pipe";
   selector: "app-date-host",
   standalone: true,
   imports: [AppDatePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<span id="instant">{{ instant() | appDate: "yyyy-MM-dd HH:mm" }}</span><span id="calendar">{{ day() | appDate: "mediumDate" : "calendar" }}</span>`,
 })
 class HostComponent {

@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
@@ -8,17 +8,20 @@ import { SourceFileViewerDialogComponent } from "./source-file-viewer-dialog.com
 // Stubbed rather than the real components: the real app-image-viewer
 // renders an image canvas that wants a live image load, and the point here is the
 // binding, not their rendering.
-@Component({ selector: "app-dialog", template: "<ng-content></ng-content>" })
+@Component({ selector: "app-dialog", changeDetection: ChangeDetectionStrategy.Eager,
+ template: "<ng-content></ng-content>" })
 class DialogStubComponent {
   public readonly headerText = input<string>();
 }
 
-@Component({ selector: "app-image-viewer", template: "" })
+@Component({ selector: "app-image-viewer", changeDetection: ChangeDetectionStrategy.Eager,
+ template: "" })
 class ImageViewerStubComponent {
   public readonly imageBase64 = input<string>();
 }
 
-@Component({ selector: "app-button", template: "" })
+@Component({ selector: "app-button", changeDetection: ChangeDetectionStrategy.Eager,
+ template: "" })
 class ButtonStubComponent {
   public readonly buttonText = input<string>();
   public readonly matButtonType = input<string>();

@@ -4,7 +4,7 @@ import { ActivatedRoute } from "@angular/router";
 import { NgxsModule } from "@ngxs/store";
 
 import { ReceiptProcessingSettingsTableComponent } from "./receipt-processing-settings-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("ReceiptProcessingSettingsTableComponent", () => {
   let component: ReceiptProcessingSettingsTableComponent;
@@ -18,7 +18,7 @@ describe("ReceiptProcessingSettingsTableComponent", () => {
             provide: ActivatedRoute,
             useValue: {}
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

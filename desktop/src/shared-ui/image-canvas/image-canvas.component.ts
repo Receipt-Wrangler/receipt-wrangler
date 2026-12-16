@@ -8,6 +8,7 @@ import {
   inject,
   input,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 
 /** The corner a resize handle is pinned to. */
@@ -79,6 +80,7 @@ type Drag =
   templateUrl: "./image-canvas.component.html",
   styleUrl: "./image-canvas.component.scss",
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "rw-image-canvas",
     "[style.height]": "stageHeight()",

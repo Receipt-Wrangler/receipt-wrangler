@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { catchError, of, switchMap, tap } from "rxjs";
@@ -22,6 +22,7 @@ import { GroupState } from "../../store";
 @Component({
   selector: "app-oidc-callback",
   templateUrl: "./oidc-callback.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./oidc-callback.component.scss"],
 })
 export class OidcCallbackComponent implements OnInit {

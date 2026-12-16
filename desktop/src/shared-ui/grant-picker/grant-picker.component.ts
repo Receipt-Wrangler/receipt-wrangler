@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output } from "@angular/core";
+import { Component, computed, effect, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormControl } from "@angular/forms";
 import { CategoryAutocompleteComponent } from "../../category-autocomplete/category-autocomplete.component";
@@ -48,6 +48,7 @@ let grantPickerInstanceCount = 0;
   standalone: true,
   imports: [CategoryAutocompleteComponent, TagAutocompleteComponent],
   templateUrl: "./grant-picker.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./grant-picker.component.scss",
 })
 export class GrantPickerComponent {

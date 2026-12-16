@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgxsModule, Store } from '@ngxs/store';
 import { FeatureConfigState } from '../store/feature-config.state';
@@ -7,6 +7,7 @@ import { FeatureDirective } from './feature.directive';
 
 @Component({
   imports: [FeatureDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<span class="gated" *appFeature="feature()">gated</span>`,
 })
 class HostComponent {

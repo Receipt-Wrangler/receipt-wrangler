@@ -7,7 +7,7 @@ import { MatSnackBarModule } from "@angular/material/snack-bar";
 import { NgxsModule } from "@ngxs/store";
 import { ApiModule } from "../../open-api";
 import { ResetPasswordComponent } from "./reset-password.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideNgxMask } from "ngx-mask";
 import { provideRouter } from "@angular/router";
 
@@ -23,7 +23,7 @@ describe("ResetPasswordComponent", () => {
         MatSnackBarModule,
         NgxsModule.forRoot([]),
         ReactiveFormsModule, ResetPasswordComponent],
-    providers: [provideRouter([]), provideNgxMask(), { provide: MatDialogRef, useValue: {} }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideRouter([]), provideNgxMask(), { provide: MatDialogRef, useValue: {} }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 }).compileComponents();
 
     fixture = TestBed.createComponent(ResetPasswordComponent);

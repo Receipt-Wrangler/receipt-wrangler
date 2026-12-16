@@ -1,10 +1,11 @@
-import { Component, provideZonelessChangeDetection, signal } from "@angular/core";
+import { Component, provideZonelessChangeDetection, signal, ChangeDetectionStrategy } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { CarouselSlideComponent } from "./carousel-slide.component";
 import { SlideCarouselComponent } from "./slide-carousel.component";
 
 @Component({
   imports: [SlideCarouselComponent, CarouselSlideComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-slide-carousel
       [(activeSlide)]="index"

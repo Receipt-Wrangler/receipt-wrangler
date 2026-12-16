@@ -1,5 +1,5 @@
 import { OverlayContainer } from "@angular/cdk/overlay";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA, provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatMenuModule, MatMenuTrigger } from "@angular/material/menu";
@@ -59,7 +59,7 @@ describe("SidebarComponent", () => {
         MatSidenavModule,
         RouterTestingModule,
         ApiModule, SidebarComponent],
-    providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptorsFromDi())]
+    providers: [provideZonelessChangeDetection(), provideHttpClient(withXhr(), withInterceptorsFromDi())]
 }).compileComponents();
 
     store = TestBed.inject(Store);

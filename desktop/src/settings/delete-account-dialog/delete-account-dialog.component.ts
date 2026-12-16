@@ -1,4 +1,4 @@
-import { Component, Inject, Optional } from "@angular/core";
+import { Component, Inject, Optional, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { DialogComponent } from "../../shared-ui/dialog/dialog.component";
@@ -33,6 +33,7 @@ export type DeleteAccountDialogResult =
     selector: "app-delete-account-dialog",
     templateUrl: "./delete-account-dialog.component.html",
     styleUrls: ["./delete-account-dialog.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ButtonComponent, CancelButtonComponent, InputComponent, DialogFooterComponent, FormGetPipe]
 })
 export class DeleteAccountDialogComponent {

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from "@angular/common";
-import { Component, LOCALE_ID, computed, inject, input, signal } from "@angular/core";
+import { Component, LOCALE_ID, computed, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
 import { MatIconModule } from "@angular/material/icon";
 import { Store } from "@ngxs/store";
@@ -37,6 +37,7 @@ import { AvatarComponent } from "../../../avatar/avatar/avatar.component";
   // neither is providedIn: "root" (the receipts-table precedent).
   providers: [CurrencyPipe, CustomCurrencyPipe],
   templateUrl: "./receipt-history-entry.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./receipt-history-entry.component.scss",
 })
 export class ReceiptHistoryEntryComponent {

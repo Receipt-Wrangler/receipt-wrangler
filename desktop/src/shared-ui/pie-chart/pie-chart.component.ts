@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, ViewEncapsulation, input } from "@angular/core";
+import { Component, ViewEncapsulation, input, ChangeDetectionStrategy } from "@angular/core";
 import { ChartConfiguration, ChartData, Plugin } from "chart.js";
 import { BaseChartDirective } from "ng2-charts";
 
@@ -9,6 +9,7 @@ import { BaseChartDirective } from "ng2-charts";
   styleUrls: ["./pie-chart.component.scss"],
   standalone: true,
   imports: [CommonModule, BaseChartDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class PieChartUiComponent {

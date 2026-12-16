@@ -21,7 +21,7 @@ import { SnackbarService, TokenRefreshService } from "../../services";
 import { AddUser, AuthState, GroupState, SetGroups, UpdateUser, UserState } from "../../store";
 import { SetPermissions } from "../../store/auth.state.actions";
 import { UserFormComponent } from "./user-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideNgxMask } from "ngx-mask";
 import { provideRouter } from "@angular/router";
 
@@ -73,7 +73,7 @@ describe("UserFormComponent", () => {
         },
         { provide: RoleService, useValue: { getRoles: getRolesMock } },
         SnackbarService,
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 }).compileComponents();

@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { Store } from "@ngxs/store";
 import { Group } from "../../open-api";
@@ -9,6 +9,7 @@ import { AutocomleteComponent } from "../../autocomplete/autocomlete/autocomlete
     selector: "app-group-autocomplete",
     templateUrl: "./group-autocomplete.component.html",
     styleUrls: ["./group-autocomplete.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AutocomleteComponent]
 })
 export class GroupAutocompleteComponent {

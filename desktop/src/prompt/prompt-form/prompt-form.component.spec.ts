@@ -9,7 +9,7 @@ import { PromptService } from "../../open-api";
 import { SnackbarService } from "../../services";
 
 import { PromptFormComponent } from "./prompt-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideNgxMask } from "ngx-mask";
 
 describe("PromptFormComponent", () => {
@@ -34,7 +34,7 @@ describe("PromptFormComponent", () => {
             }
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

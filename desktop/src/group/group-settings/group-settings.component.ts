@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -18,6 +18,7 @@ import { GroupSettingsAiComponent } from "../group-settings-ai/group-settings-ai
   selector: "app-group-settings",
   templateUrl: "./group-settings.component.html",
   styleUrls: ["./group-settings.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormComponent, AuditDetailSectionComponent, FormSectionComponent, GroupSettingsEmailComponent, GroupSettingsAiComponent]
 })
 export class GroupSettingsComponent
