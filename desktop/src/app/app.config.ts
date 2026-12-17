@@ -39,7 +39,7 @@ import { SystemTaskTableState } from "../store/system-task-table.state";
 import { TagTableState } from "../store/tag-table.state";
 import { UserTableState } from "../store/user-table.state";
 import { UserState } from "../store/user.state";
-import { environment } from "src/environments/environment.development";
+import { environment } from "src/environments/environment";
 import { appRoutes } from "./app.routes";
 
 const ngxsStates = [

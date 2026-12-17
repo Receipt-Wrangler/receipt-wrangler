@@ -179,7 +179,11 @@ Receipt Wrangler Desktop is an Angular 22 application built from standalone comp
 ### Development Environment
 - Angular CLI 22 with TypeScript 6.0
 - Bootstrap 5 + Angular Material for UI components
-- NGXS for state management with Redux DevTools integration
+- NGXS for state management, with Redux DevTools and NGXS development mode in development builds
+  only. `app.config.ts` imports `src/environments/environment`, which the `development`
+  configuration's `fileReplacements` swaps for `environment.development.ts`. Importing the
+  development file directly kept both on in production builds. `src/store/test-store.ts` imports it
+  directly on purpose, so specs keep development mode.
 - Strict TypeScript configuration with comprehensive compiler options
 
 ### Dependency Security & Version Pins
