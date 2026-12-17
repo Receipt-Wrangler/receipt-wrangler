@@ -480,6 +480,12 @@ the user explicitly confirms the divergence**. Examples of standards to follow:
     reads `10.5` straight after render, and an amount the user never touched is submitted as a JSON
     number, which the API accepts. ngx-mask 21 kept the string until the user edited the field.
     Nothing in the app reads an amount as a string; `share-list.component.spec.ts` pins the number.
+  - **With Hide Decimal Places on, that write-back truncates.** The mask is then `separator.0`, so a
+    stored `1200.33` renders as `1200` and the control holds `1200`: saving the form drops the cents
+    without the user touching the field. That is the intended rule, not a mask bug: the setting is
+    for currencies with no minor unit, such as the yen, where every amount is a whole number. The
+    server enforces the same rule on every write (`api/CLAUDE.md` → "Whole-number currencies (Hide
+    Decimal Places)"), so the desktop is not the only thing keeping cents out.
 - **Tables:** `app-table`; **dialogs:** `app-dialog` + `app-dialog-footer`. A dialog with nothing to
   submit (one that only reports a result) still uses the footer, with `[showSubmitButton]="false"`
   and `cancelButtonTooltip="Close"`, so its cancel button is the dismiss action — see

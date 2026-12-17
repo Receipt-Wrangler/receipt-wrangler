@@ -803,6 +803,11 @@ func (service ReceiptService) DuplicateReceipt(
 	var resultString string
 	var copiedPaths []string
 	err = db.Transaction(func(tx *gorm.DB) error {
+		// The copy is written directly rather than through CreateReceipt, so it
+		// applies the whole-number rule itself: a source saved before Hide
+		// Decimal Places was turned on must not pass its cents on.
+		repositories.NormalizeReceiptAmounts(&newReceipt, repositories.CurrencyHidesDecimalPlaces(tx))
+
 		if err := tx.Create(&newReceipt).Error; err != nil {
 			return err
 		}

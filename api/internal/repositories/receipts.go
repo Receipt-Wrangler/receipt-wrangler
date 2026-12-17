@@ -101,7 +101,9 @@ func createFailedUpdateSystemTask(command commands.UpsertSystemTaskCommand, err 
 // converted: a browser's local midnight ("2026-09-01T00:00:00-04:00"), an AI's
 // midnight UTC and an older mobile build's local wall time sent with a literal
 // Z all name Sep 1. CreateReceipt and UpdateReceipt are the chokepoints every
-// writer reaches (the form, quick scan, email, AI and single-call create).
+// writer reaches (the form, quick scan, email, AI and single-call create), so
+// both apply this and NormalizeReceiptAmounts; DuplicateReceipt, which writes
+// its copy directly, applies the amount rule itself.
 // Values already stored are left alone; they are read by their UTC day.
 func NormalizeReceiptCalendarDates(receipt *models.Receipt) {
 	receipt.Date = utils.CalendarDayUTC(receipt.Date)
@@ -133,6 +135,7 @@ func (repository ReceiptRepository) UpdateReceipt(id string, command commands.Up
 		return models.Receipt{}, err
 	}
 	NormalizeReceiptCalendarDates(&updatedReceipt)
+	NormalizeReceiptAmounts(&updatedReceipt, CurrencyHidesDecimalPlaces(repository.TX))
 
 	err = db.Table("receipts").Where("id = ?", id).Preload(clause.Associations).Find(&currentReceipt).Error
 	if err != nil {
@@ -350,6 +353,7 @@ func (repository ReceiptRepository) CreateReceipt(
 		return models.Receipt{}, err
 	}
 	NormalizeReceiptCalendarDates(&receipt)
+	NormalizeReceiptAmounts(&receipt, CurrencyHidesDecimalPlaces(repository.TX))
 
 	if receipt.GroupId > 0 {
 		receipt.CreatedBy = &createdByUserID

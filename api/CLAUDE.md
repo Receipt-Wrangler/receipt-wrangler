@@ -2534,6 +2534,37 @@ presets / label / `{{generatedAt}}` per zone, buckets and footer, AppData), the 
 omitted key, 400), `commands/upsert_system_settings_command_test.go` (validation, omitted column),
 and the pure `receiptsource` / `render` cases, each with a `mutation-check.sh` entry.
 
+## Whole-number currencies (Hide Decimal Places)
+
+The `CurrencyHideDecimalPlaces` System Setting is for currencies with no minor unit, such as the yen:
+1200.33 yen does not exist. While it is on, **the server stores every amount as a whole number**.
+Both clients' money inputs are already whole-number in that mode, but cents still arrive from AI
+quick scan, email, older clients and the API, and the desktop's `separator.0` mask then dropped them
+silently on the next save of an untouched form.
+
+- **`NormalizeReceiptAmounts`** (`repositories/receipt_amounts.go`) truncates the receipt amount,
+  every item and linked-item amount, and every non-nil CURRENCY custom field value. A value is
+  replaced, never written through its pointer.
+- **Truncation toward zero, not rounding**: 1200.99 becomes 1200 and -10.50 becomes -10. That
+  matches the desktop's input mask. Truncation never makes a value larger, so the "item ≤ receipt"
+  rule `UpsertItemCommand.Validate` checked before the write still holds after it.
+- **Where it runs:** `CreateReceipt` and `UpdateReceipt`, beside `NormalizeReceiptCalendarDates`,
+  which covers the form, single-call create, quick scan, email and AI. `DuplicateReceipt` writes its
+  copy with `tx.Create` directly, so it calls it itself.
+- **`CurrencyHidesDecimalPlaces(tx)` reads the setting on the caller's transaction**, like
+  `appLocation(tx)`, and **fails open**: if the settings cannot be read it logs and stores amounts as
+  sent, because a settings outage must never change data.
+- **Stored rows are not rewritten.** A receipt saved with cents keeps them until its next save. A bulk
+  rewrite when the setting is turned on would destroy data that turning it off again could not
+  restore. The receipt history shows the truncation as an ordinary amount change on that save.
+- **No contract change.** The types are unchanged, so `swagger.yml` and the generated clients are
+  untouched.
+
+Tests: `repositories/receipt_amounts_test.go` (the function, the fail-open read, and create and
+update read back from the database with the setting on and off) and `services/duplicate_receipt_test.go`
+(`TestDuplicateReceipt_StoresWholeNumbersWhenDecimalsAreHidden`). Removing any one of the three calls
+fails its test. `SetCurrencyHideDecimalPlacesForTests` turns the setting on; `TruncateTestDb` resets it.
+
 ## Temporary file retention & cleanup
 
 `temp/` holds the files the ingest pipelines work from. Everything that writes

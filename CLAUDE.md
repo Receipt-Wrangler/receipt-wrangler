@@ -732,6 +732,19 @@ Unchanged: log timestamps, token expiry, `@every` schedules, sort order.
   displays instants in the app zone (see `desktop/CLAUDE.md`). Mobile only carries the regenerated
   client for now; building filters and displaying dates in the app zone is a pending follow-up.
 
+### Whole-Number Currencies (Hide Decimal Places)
+
+The `currencyHideDecimalPlaces` System Setting is for currencies with no minor unit, such as the yen,
+so while it is on every amount is a whole number. **No contract change**: the types are unchanged.
+
+- **Both clients' money inputs are whole-number in this mode**: the desktop's `separator.0` mask and
+  mobile's `numberOfDecimals: 0`. The desktop mask also truncates a stored amount's cents when the
+  form renders, so saving drops them (see `desktop/CLAUDE.md` → "Currency and mask inputs").
+- **The server enforces it on every write** (create, update, duplicate), truncating toward zero, so
+  cents from AI quick scan, email, older clients or the API are never stored. Existing rows are not
+  rewritten; each loses its cents on its next save. See `api/CLAUDE.md` → "Whole-number currencies
+  (Hide Decimal Places)".
+
 ### Bulk Receipt Delete
 
 **Delete Selected Receipts** in the receipts table's overflow menu. **Backend + desktop**; mobile only

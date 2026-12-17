@@ -7,6 +7,8 @@ import (
 	"receipt-wrangler/api/internal/repositories"
 	"receipt-wrangler/api/internal/utils"
 	"testing"
+
+	"github.com/shopspring/decimal"
 )
 
 // seedDuplicateSource creates a user, a group they belong to, and a receipt in it
@@ -188,5 +190,48 @@ func TestDuplicateReceipt_RollsBackAndRecordsFailureWhenAnImageIsMissing(t *test
 	}
 	if task.RanByUserId == nil || *task.RanByUserId != user.ID {
 		t.Errorf("task ran by = %v, want %d", task.RanByUserId, user.ID)
+	}
+}
+
+// A source saved with cents before Hide Decimal Places was turned on does not
+// pass them on: the duplicate is written directly, not through CreateReceipt, so
+// it applies the whole-number rule itself.
+func TestDuplicateReceipt_StoresWholeNumbersWhenDecimalsAreHidden(t *testing.T) {
+	defer repositories.TruncateTestDb()
+
+	user, receipt, _, _ := seedDuplicateSource(t)
+	db := repositories.GetDB()
+	cents := decimal.RequireFromString("10.50")
+	if err := db.Model(&models.Receipt{}).Where("id = ?", receipt.ID).Update("amount", cents).Error; err != nil {
+		t.Fatalf("set the source amount: %v", err)
+	}
+	item := models.Item{Name: "Item", ReceiptId: receipt.ID, Amount: decimal.RequireFromString("4.75"), Status: models.ITEM_OPEN}
+	if err := db.Create(&item).Error; err != nil {
+		t.Fatalf("seed item: %v", err)
+	}
+	if err := repositories.SetCurrencyHideDecimalPlacesForTests(true); err != nil {
+		t.Fatalf("turn on Hide Decimal Places: %v", err)
+	}
+
+	duplicate, err := NewReceiptService(nil).DuplicateReceipt(user.ID, utils.UintToString(receipt.ID))
+	if err != nil {
+		t.Fatalf("DuplicateReceipt: %v", err)
+	}
+
+	stored, err := repositories.NewReceiptRepository(nil).GetFullyLoadedReceiptById(utils.UintToString(duplicate.ID))
+	if err != nil {
+		t.Fatalf("load the duplicate: %v", err)
+	}
+	if !stored.Amount.Equal(decimal.RequireFromString("10")) {
+		t.Errorf("duplicate amount = %s, want 10", stored.Amount)
+	}
+	if len(stored.ReceiptItems) != 1 || !stored.ReceiptItems[0].Amount.Equal(decimal.RequireFromString("4")) {
+		t.Errorf("duplicate items = %+v, want one item of 4", stored.ReceiptItems)
+	}
+
+	var source models.Receipt
+	db.First(&source, receipt.ID)
+	if !source.Amount.Equal(cents) {
+		t.Errorf("source amount = %s, want it left at 10.50", source.Amount)
 	}
 }

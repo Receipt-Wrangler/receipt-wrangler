@@ -269,6 +269,14 @@ func SetSecureCookiesForTests(enabled bool) error {
 	})
 }
 
+// SetCurrencyHideDecimalPlacesForTests turns the Hide Decimal Places currency
+// setting on or off the same way. TruncateTestDb puts it back to off.
+func SetCurrencyHideDecimalPlacesForTests(enabled bool) error {
+	return updateSystemSettingsForTests(func(command *commands.UpsertSystemSettingsCommand) {
+		command.CurrencyHideDecimalPlaces = enabled
+	})
+}
+
 // updateSystemSettingsForTests round-trips the stored settings into a command,
 // lets the caller change one field, and saves it through UpdateSystemSettings.
 func updateSystemSettingsForTests(change func(command *commands.UpsertSystemSettingsCommand)) error {
