@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, viewChild } from "@angular/core";
+import { Component, ElementRef, input, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from "@angular/material/autocomplete";
 import { BaseInputComponent } from "../../base-input";
 import { MatFormField, MatLabel, MatInput, MatHint, MatError } from "@angular/material/input";
@@ -10,6 +10,7 @@ import { AsyncPipe } from "@angular/common";
     selector: "app-textarea",
     templateUrl: "./textarea.component.html",
     styleUrls: ["./textarea.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatFormField, MatLabel, CdkTextareaAutosize, MatInput, ReactiveFormsModule, MatAutocompleteTrigger, MatHint, MatAutocomplete, MatOption, MatError, AsyncPipe]
 })
 export class TextareaComponent

@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl } from "@angular/forms";
@@ -57,6 +58,7 @@ const SCOPE_ICON: Record<RoleScope, { icon: string; color: string; tint: string 
   selector: "app-role-list",
   templateUrl: "./role-list.component.html",
   styleUrl: "./role-list.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BreadcrumbComponent,
     TableHeaderComponent,

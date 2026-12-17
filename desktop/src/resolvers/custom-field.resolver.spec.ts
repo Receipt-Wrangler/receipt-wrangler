@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { ResolveFn } from "@angular/router";
@@ -19,7 +19,7 @@ describe("customFieldResolver", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ApiModule, NgxsModule.forRoot([AuthState])],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()],
     });
     store = TestBed.inject(Store);
     customFieldService = TestBed.inject(CustomFieldService);

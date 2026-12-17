@@ -1,4 +1,4 @@
-import { Component, OnChanges, OnInit, Signal, SimpleChanges, ViewEncapsulation, input, output, signal, viewChildren } from "@angular/core";
+import { Component, OnChanges, OnInit, Signal, SimpleChanges, ViewEncapsulation, input, output, signal, viewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { AbstractControl, FormArray, FormGroup, } from "@angular/forms";
 import { MatExpansionPanel, MatAccordion, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription } from "@angular/material/expansion";
 import { ActivatedRoute } from "@angular/router";
@@ -41,6 +41,7 @@ export interface ItemData {
   templateUrl: "./share-list.component.html",
   styleUrls: ["./share-list.component.scss"],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatAccordion, CardComponent, UserAutocompleteComponent, InputComponent, CategoryAutocompleteComponent, TagAutocompleteComponent, DialogFooterComponent, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription, AddButtonComponent, ButtonComponent, NgClass, MatIcon, DeleteButtonComponent, SelectComponent, CustomCurrencyPipe, FormGetPipe, InputReadonlyPipe, MapGetPipe, MapKeyPipe, UserPipe, UserTotalWithPercentagePipe]
 })
 export class ShareListComponent implements OnInit, OnChanges {

@@ -27,7 +27,7 @@ import { GroupState } from '../../store/group.state';
 import { AuthFormUtil } from './auth-form.util';
 import { LoginQrComponent } from '../../shared-ui/login-qr/login-qr.component';
 import { RouterTestingModule } from '@angular/router/testing';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { provideNgxMask } from 'ngx-mask';
 
 describe('AuthForm', () => {
@@ -55,7 +55,7 @@ describe('AuthForm', () => {
                 snapshot: { queryParams: {} },
             },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 }).compileComponents();

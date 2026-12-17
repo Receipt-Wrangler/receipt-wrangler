@@ -1,4 +1,4 @@
-import { Component, output } from "@angular/core";
+import { Component, output, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { take, tap } from "rxjs";
 import { openQuickScanDialog } from "../../receipts/quick-scan-dialog/open-quick-scan-dialog";
@@ -9,6 +9,7 @@ import { ButtonComponent } from "../../button/button/button.component";
     selector: "app-quick-scan-button",
     templateUrl: "./quick-scan-button.component.html",
     styleUrls: ["./quick-scan-button.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FeatureDirective, ButtonComponent]
 })
 export class QuickScanButtonComponent {

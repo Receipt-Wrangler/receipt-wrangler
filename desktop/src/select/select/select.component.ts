@@ -1,4 +1,4 @@
-import { Component, OnInit, input } from "@angular/core";
+import { Component, OnInit, input, ChangeDetectionStrategy } from "@angular/core";
 import { BadgeTone } from "src/shared-ui/badge/badge.component";
 import { BaseInputComponent } from "../../base-input";
 import { MatFormField, MatLabel, MatInput, MatError } from "@angular/material/input";
@@ -16,6 +16,7 @@ import { ReadonlyValuePipe } from "../pipes/readonly-value.pipe";
     styleUrls: ["./select.component.scss"],
     imports: [MatFormField, MatLabel, MatInput, MatSelect, ReactiveFormsModule, MatSelectTrigger, BadgeComponent, MatOption, MatError, AsyncPipe, OptionDisplayPipe, ReadonlyValuePipe],
     // ReadonlyValuePipe injects OptionDisplayPipe.
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [OptionDisplayPipe]
 })
 export class SelectComponent extends BaseInputComponent implements OnInit {

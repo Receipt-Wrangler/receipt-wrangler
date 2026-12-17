@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { AbstractControl, FormBuilder, ValidationErrors, ValidatorFn, Validators, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { take, tap } from "rxjs";
@@ -20,6 +20,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-prompt-form",
     templateUrl: "./prompt-form.component.html",
     styleUrl: "./prompt-form.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormHeaderComponent, AuditDetailSectionComponent, ReactiveFormsModule, FormSectionComponent, InputComponent, TextareaComponent, FormButtonBarComponent, SubmitButtonComponent, EditButtonComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class PromptFormComponent extends BaseFormComponent implements OnInit {

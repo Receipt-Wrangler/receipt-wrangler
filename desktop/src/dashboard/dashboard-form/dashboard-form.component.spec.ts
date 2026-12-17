@@ -11,7 +11,7 @@ import { SnackbarService } from "../../services";
 import { EditableListComponent } from "../../shared-ui/editable-list/editable-list.component";
 import { AuthState, GroupState } from "../../store";
 import { DashboardFormComponent } from "./dashboard-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideNgxMask } from "ngx-mask";
 import { provideRouter } from "@angular/router";
 import { LayoutState } from "../../store/layout.state";
@@ -40,7 +40,7 @@ describe("DashboardFormComponent", () => {
                 close: (...args: any) => { },
             },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 });

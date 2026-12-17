@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 
 /** The colour a badge is drawn in. See `badge.component.scss` for the pairings. */
 export type BadgeTone = "purple" | "slate" | "blue" | "green";
@@ -23,6 +23,7 @@ export const CUSTOM_FIELD_BADGE = "Custom";
   selector: "app-badge",
   templateUrl: "./badge.component.html",
   styleUrl: "./badge.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class BadgeComponent {

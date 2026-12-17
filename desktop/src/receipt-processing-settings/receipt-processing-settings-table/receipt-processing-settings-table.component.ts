@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, TemplateRef, viewChild } from "@angular/core";
+import { AfterViewInit, Component, OnInit, TemplateRef, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -42,6 +42,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
             useClass: ReceiptProcessingSettingsTableService
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, AddButtonComponent, TableComponent, RouterLink, EditButtonComponent, ButtonComponent, DeleteButtonComponent, AsyncPipe, AppDatePipe, AiTypePipe, OcrEnginePipe]
 })
 export class ReceiptProcessingSettingsTableComponent extends BaseTableComponent<ReceiptProcessingSettings> implements OnInit, AfterViewInit {

@@ -11,7 +11,7 @@ import { CategoryTableState } from "src/store/category-table.state";
 import { ApiModule, CategoryService } from "../../open-api";
 import { CategoryForm } from "../category-form/category-form.component";
 import { CategoryTableComponent } from "./category-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { mockDialogRef } from "../../testing/dialog-ref.testing";
 
 describe("CategoriesListComponent", () => {
@@ -26,7 +26,7 @@ describe("CategoriesListComponent", () => {
         MatDialogModule,
         NgxsModule.forRoot([CategoryTableState]),
         MatSnackBarModule, CategoryTableComponent],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     fixture = TestBed.createComponent(CategoryTableComponent);
     store = TestBed.inject(Store);

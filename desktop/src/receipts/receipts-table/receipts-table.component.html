@@ -300,7 +300,7 @@
 </ng-template>
 
 <ng-template #categoryCell let-element="element">
-  {{ element?.categories | name }}
+  {{ $safeNavigationMigration(element?.categories) | name }}
 </ng-template>
 
 <ng-template #tagCell let-element="element">

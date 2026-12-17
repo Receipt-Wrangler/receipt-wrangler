@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { NgxsModule } from "@ngxs/store";
 
 import { ReceiptProcessingSettingsTableService } from "./receipt-processing-settings-table.service";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("ReceiptProcessingSettingsTableService", () => {
   let service: ReceiptProcessingSettingsTableService;
@@ -11,7 +11,7 @@ describe("ReceiptProcessingSettingsTableService", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
     imports: [NgxsModule.forRoot()],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     service = TestBed.inject(ReceiptProcessingSettingsTableService);
   });

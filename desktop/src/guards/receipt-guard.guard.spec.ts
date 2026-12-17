@@ -5,7 +5,7 @@ import { NgxsModule, Store } from "@ngxs/store";
 import { firstValueFrom, Observable, of } from "rxjs";
 import { ApiModule, Permission, ReceiptService } from "../open-api";
 import { receiptGuardGuard } from "./receipt-guard.guard";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("receiptGuardGuard", () => {
   const executeGuard: CanActivateFn = (...guardParameters) =>
@@ -16,7 +16,7 @@ describe("receiptGuardGuard", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
     imports: [ApiModule, NgxsModule.forRoot([])],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
 
     store = TestBed.inject(Store);

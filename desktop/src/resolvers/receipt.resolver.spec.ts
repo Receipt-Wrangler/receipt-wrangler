@@ -5,7 +5,7 @@ import { NgxsModule } from "@ngxs/store";
 import { Observable } from "rxjs";
 import { ApiModule, Receipt, ReceiptService } from "../open-api";
 import { receiptResolverFn } from "./receipt.resolver";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("ReceiptResolverService", () => {
   const executeResolver: ResolveFn<Observable<Receipt>> = (
@@ -19,7 +19,7 @@ describe("ReceiptResolverService", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
     imports: [ApiModule, NgxsModule.forRoot([])],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
   });
 

@@ -156,25 +156,24 @@ pre-installed binary works.
 - `./generate-client.sh mobile <output-dir>` - Generate Dart Dio client
 
 ### Go Toolchain
-- Requires **Go 1.26.9+** — `api/go.mod` declares `go 1.26.9`. No module forces that patch level
+- Requires **Go 1.26.12+** — `api/go.mod` declares `go 1.26.12`. No module forces that patch level
   (`golang.org/x/crypto` and `x/net` declare `go 1.26.0`; the MCP `go-sdk` sets 1.25); it is set so
-  no build can run on a standard library with the 13 advisories fixed in 1.26.9 (`net/http` HTTP/2,
-  `html/template`, …). Raise it again when a Go patch release fixes stdlib advisories — Dependabot
-  does not surface those, only `govulncheck` does.
+  no build can run on a standard library with the advisories fixed in 1.26.10–1.26.12. Raise it
+  again when a Go patch release fixes stdlib advisories — Dependabot does not surface those, only
+  `govulncheck` does.
   Docker images and CI containers use `golang:1.26-trixie`, which currently resolves to the same
-  digest as `1.26.9-trixie`. Check that before raising the directive: the official image sets
+  digest as `1.26.12-trixie`. Check that before raising the directive: the official image sets
   `GOTOOLCHAIN=local`, so a directive ahead of the image fails the build instead of downloading.
 - **Vulnerability scan:** `go install golang.org/x/vuln/cmd/govulncheck@latest`, then from `api/`
   `govulncheck -show verbose ./...` (confirm the "scanned … the go1.26.x standard library" line names
   the version you expect) and `govulncheck -scan module` for the reachability-blind view Dependabot
-  takes. Known residuals, both accepted:
-  - **GO-2026-5932** (`x/crypto/openpgp` unmaintained) — no fix exists and nothing imports it;
-    module scan only.
-  - **`github.com/xuri/excelize/v2` v2.11.0** — 15 GHSA advisories (parsing panics / unbounded
-    allocations) whose fixes are only on excelize's untagged master as of 2026-10. Left until a tagged
-    release past 2026-10-03 exists; production only *writes* XLSX (`excelize.NewFile` in
-    `internal/reporting/render/xlsx.go`) and reads files back only in tests. These are GHSA-only, so
-    they show in Dependabot but not in `govulncheck`.
+  takes. Both report no vulnerabilities as of 2026-12. The two former accepted residuals are gone:
+  `x/crypto` ≥ v0.59.0 fixes GO-2026-5932 (`openpgp`), and `excelize/v2` v2.11.1 is the first tagged
+  release carrying its parser fixes.
+  - **`-scan module` does not see test-only modules** (it skipped `logrus` under `go-mysql-server`,
+    which `internal/testdb` pulls in), while Dependabot and `osv-scanner` read every `go.mod` line.
+    To get Dependabot's view locally, run
+    `osv-scanner scan source --lockfile=go.mod` as well.
 
 ## Architecture Overview
 

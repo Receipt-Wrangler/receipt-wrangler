@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 
@@ -6,6 +6,7 @@ import { MatTooltip } from '@angular/material/tooltip';
     selector: 'app-help-icon',
     templateUrl: './help-icon.component.html',
     styleUrls: ['./help-icon.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatIcon, MatTooltip]
 })
 export class HelpIconComponent {

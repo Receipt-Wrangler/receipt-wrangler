@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input, output } from "@angular/core";
+import { Component, TemplateRef, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { FormConfig } from "src/interfaces";
 import { FormHeaderComponent } from "../form-header/form-header.component";
@@ -12,6 +12,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-form",
     templateUrl: "./form.component.html",
     styleUrls: ["./form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormHeaderComponent, ReactiveFormsModule, NgTemplateOutlet, FormButtonBarComponent, SubmitButtonComponent, EditButtonComponent, InputReadonlyPipe]
 })
 export class FormComponent {

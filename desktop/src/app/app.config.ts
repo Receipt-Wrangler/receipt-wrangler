@@ -1,9 +1,9 @@
 import { ApplicationConfig, provideAppInitializer, provideEnvironmentInitializer, provideZonelessChangeDetection, inject } from "@angular/core";
 import { CurrencyPipe } from "@angular/common";
-import { provideHttpClient, withInterceptors } from "@angular/common/http";
+import { provideHttpClient, withInterceptors, withXhr } from "@angular/common/http";
 import { importProvidersFrom } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
-import { provideRouter } from "@angular/router";
+import { provideRouter, withRouterConfig } from "@angular/router";
 import { provideCharts, withDefaultRegisterables } from "ng2-charts";
 import { provideNgxMask } from "ngx-mask";
 import { withNgxsReduxDevtoolsPlugin } from "@ngxs/devtools-plugin";
@@ -96,8 +96,10 @@ const ngxsStorageKeys = [
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideHttpClient(withInterceptors([httpInterceptor])),
-    provideRouter(appRoutes),
+    provideHttpClient(withXhr(), withInterceptors([httpInterceptor])),
+    // Angular 22 changed the default to "always", which makes child routes inherit
+    // their parents' params and data. Pinned to the pre-22 behavior.
+    provideRouter(appRoutes, withRouterConfig({ paramsInheritanceStrategy: "emptyOnly" })),
     provideNgxMask(),
     // CustomCurrencyPipe formats through Angular's CurrencyPipe.
     CurrencyPipe,

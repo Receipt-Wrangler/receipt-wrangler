@@ -1,4 +1,4 @@
-import {Component, computed, OnInit, signal} from "@angular/core";
+import {Component, computed, OnInit, signal, ChangeDetectionStrategy} from "@angular/core";
 import {FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {MatDialog, MatDialogConfig} from "@angular/material/dialog";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -31,6 +31,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
     selector: "app-user-profile",
     templateUrl: "./user-profile.component.html",
     styleUrls: ["./user-profile.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormComponent, FormSectionComponent, InputComponent, MatTooltip, ColorPickerComponent, ButtonComponent, HasAppPermissionDirective, FormGetPipe, InputReadonlyPipe]
 })
 export class UserProfileComponent implements OnInit {

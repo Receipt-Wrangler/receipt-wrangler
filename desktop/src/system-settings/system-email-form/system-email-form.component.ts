@@ -1,4 +1,4 @@
-import { Component, OnInit, viewChild } from "@angular/core";
+import { Component, OnInit, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -40,6 +40,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
     provide: TABLE_SERVICE_INJECTION_TOKEN,
     useClass: SystemEmailTaskTableService
   }],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormHeaderComponent, ReactiveFormsModule, AuditDetailSectionComponent, FormSectionComponent, InputComponent, CheckboxComponent, TaskTableComponent, FormButtonBarComponent, SubmitButtonComponent, EditButtonComponent, RouterLink, ButtonComponent, SystemEmailChildSystemTaskComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class SystemEmailFormComponent implements OnInit {

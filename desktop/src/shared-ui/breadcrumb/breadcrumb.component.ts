@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { BreadcrumbItem } from "./breadcrumb-item.interface";
 import { RouterLink } from "@angular/router";
 import { MatIcon } from "@angular/material/icon";
@@ -18,6 +18,7 @@ import { MatIcon } from "@angular/material/icon";
   selector: "app-breadcrumb",
   templateUrl: "./breadcrumb.component.html",
   styleUrl: "./breadcrumb.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterLink, MatIcon],
 })
 export class BreadcrumbComponent {

@@ -1,5 +1,5 @@
 import type { Mock, MockInstance } from "vitest";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import {
   CUSTOM_ELEMENTS_SCHEMA,
@@ -106,7 +106,7 @@ async function setup(
     providers: [
       provideNgxMask(),
       provideZonelessChangeDetection(),
-      provideHttpClient(withInterceptorsFromDi()),
+      provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
       { provide: SnackbarService, useValue: snackbar },
       { provide: ActivatedRoute, useValue: activatedRoute },

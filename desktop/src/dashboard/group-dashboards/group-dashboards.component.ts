@@ -1,4 +1,4 @@
-import { Component, computed, effect, DestroyRef, inject } from "@angular/core";
+import { Component, computed, effect, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { Router, RouterLink, RouterOutlet } from "@angular/router";
@@ -29,6 +29,7 @@ const EMPTY_DASHBOARDS: Dashboard[] = [];
     selector: "app-group-dashboards",
     templateUrl: "./group-dashboards.component.html",
     styleUrls: ["./group-dashboards.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasGroupPermissionDirective, AddButtonComponent, EditButtonComponent, DeleteButtonComponent, MatChipListbox, MatChipOption, RouterLink, RouterOutlet, GroupPipe]
 })
 export class GroupDashboardsComponent {

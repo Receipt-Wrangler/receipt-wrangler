@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal, input } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, input, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
@@ -44,6 +44,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     templateUrl: "./user-form.component.html",
     styleUrls: ["./user-form.component.scss"],
     providers: [UserValidators],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, FormSectionComponent, InputComponent, SelectComponent, ButtonComponent, CheckboxComponent, GrantPickerComponent, SubmitButtonComponent, CancelButtonComponent, FormGetPipe]
 })
 export class UserFormComponent implements OnInit {

@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, Inject, computed, inject } from "@angular/core";
+import { Component, Inject, computed, inject, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -59,6 +59,7 @@ interface PreviewGroup {
     DialogComponent,
   ],
   templateUrl: "./role-preview-dialog.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./role-preview-dialog.component.scss"],
 })
 export class RolePreviewDialogComponent {

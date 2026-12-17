@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnInit, viewChild, signal, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, OnInit, viewChild, signal, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormGroup, ValidatorFn, Validators, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -49,6 +49,7 @@ interface QueueData extends FormOption {
   templateUrl: "./system-settings-form.component.html",
   styleUrl: "./system-settings-form.component.scss",
   providers: [InputReadonlyPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormHeaderComponent, AlertComponent, AuditDetailSectionComponent, ReactiveFormsModule, FormSectionComponent, CheckboxComponent, AutocomleteComponent, InputComponent, NgTemplateOutlet, SelectComponent, FormButtonBarComponent, SubmitButtonComponent, EditButtonComponent, CardComponent, ButtonComponent, CustomCurrencyPipe, FormGetPipe, InputReadonlyPipe, TaskQueueFormControlPipe]
 })
 export class SystemSettingsFormComponent extends BaseFormComponent implements OnInit, AfterViewInit {

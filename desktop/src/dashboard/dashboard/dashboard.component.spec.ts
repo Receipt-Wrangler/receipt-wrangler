@@ -13,7 +13,7 @@ import { SummaryCardComponent } from "../../shared-ui/summary-card/summary-card.
 import { GroupState } from "../../store";
 import { dashboardRoutes } from "../dashboard.routes";
 import { DashboardComponent } from "./dashboard.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("DashboardComponent", () => {
   let component: DashboardComponent;
@@ -53,7 +53,7 @@ describe("DashboardComponent", () => {
                 params: new BehaviorSubject<Params>({ id: "1" }),
             },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 }).compileComponents();

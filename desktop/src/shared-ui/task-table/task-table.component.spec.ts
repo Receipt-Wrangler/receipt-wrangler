@@ -10,7 +10,7 @@ import { SystemEmailTaskTableState } from "../../store/system-email-task-table.s
 
 import { ReceiptUpdateDiffDialogComponent } from "../receipt-update-diff-dialog/receipt-update-diff-dialog.component";
 import { TaskTableComponent } from "./task-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("TaskTableComponent", () => {
   let component: TaskTableComponent;
@@ -26,7 +26,7 @@ describe("TaskTableComponent", () => {
             provide: TABLE_SERVICE_INJECTION_TOKEN,
             useClass: SystemEmailTaskTableService
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 })

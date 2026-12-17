@@ -1,4 +1,4 @@
-import { Component, OnInit, Signal, computed, input, output, signal } from "@angular/core";
+import { Component, OnInit, Signal, computed, input, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators, } from "@angular/forms";
 import { Store } from "@ngxs/store";
 import { take, tap } from "rxjs";
@@ -19,6 +19,7 @@ import { UserPipe } from "../../pipes/user.pipe";
     selector: "app-receipt-comments",
     templateUrl: "./receipt-comments.component.html",
     styleUrls: ["./receipt-comments.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CardComponent, TextareaComponent, NgTemplateOutlet, NgClass, AvatarComponent, DeleteButtonComponent, ButtonComponent, AppDatePipe, UserPipe]
 })
 export class ReceiptCommentsComponent implements OnInit {

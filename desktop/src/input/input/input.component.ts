@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, viewChild } from "@angular/core";
+import { Component, computed, input, linkedSignal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { Store } from "@ngxs/store";
 import { BaseInputComponent } from "../../base-input";
 import { CurrencySeparator, CurrencySymbolPosition } from "../../open-api/index";
@@ -16,6 +16,7 @@ import { AsyncPipe } from "@angular/common";
   selector: "app-input",
   templateUrl: "./input.component.html",
   styleUrls: ["./input.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatFormField, MatLabel, MatInput, ReactiveFormsModule, NgxMaskDirective, MatError, MatSuffix, MatIconButton, MatTooltip, MatIcon, MatHint, AsyncPipe]
 })
 export class InputComponent extends BaseInputComponent {

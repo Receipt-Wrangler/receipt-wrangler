@@ -41,6 +41,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 4. **Log in as `admin` / `admin`** (the backend's auto-created default admin). Login lands on
    `/dashboard/group/<id>` ("All Dashboards", empty on a fresh DB).
 
+**Two Angular CLI traps in the sandbox:**
+- **Run schematics as `env -u NODE_PATH npx ng …`** (`ng update`, `ng generate`, migrations). The
+  sandbox exports `NODE_PATH=/usr/local/lib/node_modules_global`, where the CLI finds a global
+  Prettier. It then reformats every file a schematic touches, with single quotes and rewrapped lines.
+  The Angular 22 migrations came out at about 19.5k changed lines that way, against about 900
+  without it.
+- **Serve with `npm start`, not a bare `ng serve`.** Only the npm script passes
+  `--proxy-config ./proxy.conf.json`. Without it, `/api/*` returns the app's `index.html`, or a 404
+  for `Accept: application/json`, and a scripted login simply times out. A second server, e.g. a
+  baseline build for a screenshot diff, needs the flag too:
+  `ng serve --proxy-config ./proxy.conf.json --port 4300`.
+
 **Driving the UI / screenshots with Playwright in the sandbox.** `@playwright/test` is pinned to
 `1.63.0`, which expects Chromium build **1243**. The sandbox pre-installs whatever build its image
 ships under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` (1243 as of 2026-11, 1194 before that), with
@@ -98,7 +110,7 @@ and run `npx playwright test`; leaving `E2E_BASE_URL` at `http://localhost:4200`
 ## Code Architecture
 
 ### Application Structure
-Receipt Wrangler Desktop is an Angular 21 application built from standalone components, using:
+Receipt Wrangler Desktop is an Angular 22 application built from standalone components, using:
 
 - **State Management**: NGXS store with persistent storage for application state
 - **API Layer**: Auto-generated OpenAPI client in `src/open-api/` (do not manually edit these files)
@@ -165,55 +177,81 @@ Receipt Wrangler Desktop is an Angular 21 application built from standalone comp
 - End-to-end tests run on Playwright (see **E2E Testing** below)
 
 ### Development Environment
-- Angular CLI 21 with TypeScript 5.9
+- Angular CLI 22 with TypeScript 6.0
 - Bootstrap 5 + Angular Material for UI components
 - NGXS for state management with Redux DevTools integration
 - Strict TypeScript configuration with comprehensive compiler options
 
 ### Dependency Security & Version Pins
 
-Keep `npm audit` at **0 vulnerabilities**. Two conventions exist specifically to hold that line —
-do not undo them without re-checking `npm audit`:
-- **`overrides` block in `package.json`** forces patched versions of transitive deps that a dependency
-  otherwise pins inside vulnerable ranges. When `npm audit` flags a new transitive advisory that
-  upstream hasn't bumped yet, add/raise the floor here rather than waiting on an upstream release.
-  - `@babel/core`, `esbuild`, `undici` — floors under the Angular toolchain. `undici` is still
-    needed: `jsdom` declares `^7.25.0` and `node-gyp` `^6.25.0`, neither of which excludes the
-    advisories fixed in 7.30.1.
-  - `glob` (`^14.0.2`) and `minimatch` (`^11.0.1`) — **cross-major**, under `@angular/cli` →
-    `pacote@21.5.1` (exact pin) → `@npmcli/package-json`, `cacache`, `ignore-walk`, `@tufjs/models`.
-    Those declare `glob@^13` / `minimatch@^10`, and *every* 13.x / 10.x release is inside the
-    advisory ranges, so no in-range floor exists; `npm audit` only offers Angular 22. Safe because
-    those four call only `glob()`, `minimatch()` and `new Minimatch(...)` + `.match()` / `.negate` /
-    `.globParts` — minimatch 11 removed `makeRe`, `AST` and the `debug` option, none of which they
-    touch. Re-check those call sites before raising either floor another major; drop both once the
-    CLI line ships a `pacote` whose tree is on glob 14 / minimatch 11.
-  - `ts-morph` (`^28`) — `@ngxs/storage-plugin@21` peer-pins `ts-morph@21.0.1`, whose
-    `@ts-morph/common@0.22` pulls `fast-glob` → `micromatch` → `braces`. The plugin never imports
-    ts-morph (its tarball has no schematics), so the override is runtime-inert; NGXS 22 relaxes the
-    peer to `>=21`. This one sits in the **production** tree, not just dev.
-  - Drop an override once it does nothing — its target has left the tree, or every range still
-    declaring it already admits the floor (`npm ls <name>` shows who declares it). Dead ones mislead.
-    `http-proxy-middleware` and `uuid` left with build-angular; `qs` was only there to lift express 4's
-    `~6.15` cap, and the express 5 / body-parser 2 left behind already accept the fixed 6.16.x.
-    `js-yaml` left with Jest: its only dependent was `babel-plugin-istanbul` → `@istanbuljs/load-nyc-config`
-    → `js-yaml@3` → `argparse@1` → `sprintf-js`.
+Keep `npm audit` at **0 vulnerabilities**. Since the Angular 22 upgrade (2026-12) it reads 0 with **no
+`overrides` block at all**. The conventions below hold that line. Do not undo them without
+re-checking `npm audit`:
+- **Every direct dependency is an exact pin.** No `^` or `~` anywhere in `dependencies` or
+  `devDependencies`; transitive versions are pinned by the lockfile, as before.
+  - **`desktop/.npmrc` sets `save-exact=true`**, so `npm install <pkg>` writes a bare version. `npm ci`
+    ignores it. The file is **committed**: `.gitignore` used to exclude it, back when it held the
+    registry token for the private `receipt-wrangler-core` package, which the app no longer uses.
+    **Never put a registry token in it now.**
+  - The gate below has a **pin check** that fails on any spec that is not a bare `x.y.z`.
+  - A bump is a deliberate edit of the pin, followed by the lockfile procedure below.
+  - **`@playwright/test` has a second reason to be pinned:** every Playwright minor needs a different
+    browser build, and only supports the Ubuntu releases it knows. CI's e2e runner, `ubuntu-26.04`,
+    needs ≥ 1.61. 1.63.0 is chosen because its Chromium build (1243) is the one the Claude Code sandbox
+    ships, so the suite runs there without symlinks. Reinstall browsers in the same change as a bump.
+- **Add an `overrides` entry only when `npm audit` needs one on the resolved tree**: a transitive
+  advisory whose fix lies outside the range its dependent declares. Make it one narrow entry for that
+  package, justify it here, and drop it the moment it does nothing. That is when its target has left
+  the tree, or every range still declaring it admits the fixed version (`npm ls <name>` shows who
+  declares it). A range that merely *admits* a vulnerable version is not a reason: the lockfile
+  already pins the fixed one.
+- **Never re-add a Babel 7 floor.** Angular 22's `@angular/build` and `@angular/compiler-cli` pin
+  `@babel/core` **8.1.0**. Angular 21 needed an `@babel/core: ^7.x` override, and leaving it in place
+  would force Babel 7 under them. That is why the version bump and the deletion of the old
+  `overrides` block had to be one edit, made before anything installed.
+- **The overrides Angular 21 needed are retired**: nine entries over eight packages, with `semver`
+  scoped twice. Do not bring one back from an old branch. On 22.3.x each target resolves, without
+  help, to a version `npm audit` accepts. That is not always the old floor: Angular 22 pins
+  `beasties` 0.5.5 where the override asked for `^0.5.7`.
+
+  | Former override | Resolves to | Declared by |
+  |---|---|---|
+  | `semver` | 7.8.6 | `@angular/build`, `@angular/cli` (exact) |
+  | `@babel/core` | 8.1.0 | `@angular/build`, `@angular/compiler-cli` (exact) |
+  | `beasties` | 0.5.5 | `@angular/build` (exact) |
+  | `esbuild` | 0.28.2 | `@angular/build` (exact) |
+  | `minimatch` | 11.0.13 | `@ts-morph/common` `^11.0.1` |
+  | `ts-morph` | 28.0.0 | `@ngxs/storage-plugin@22`, peer `>=21.0.0` |
+  | `undici` | 7.30.5 | `jsdom` `^7.25.0` |
+  | `glob` | *(gone)* | left with `pacote`, which Angular 22's CLI no longer depends on |
+
+  Angular 21 also carried an accepted `tar` residual (1 high), which left with `pacote` too. **If
+  `tar` ever comes back, do not override it to 8.x.** tar 8 is a rewrite on web streams: called
+  without a `file`, `x` / `extract` no longer return a Node stream. So callers that pipe into
+  `tar.extract()` break, as `pacote.extract()` (behind `ng add` / `ng update`) and `node-gyp`'s
+  download did. No `npm ci`, build, unit test or e2e runs that code.
+- **Critical CSS inlining (Beasties) has no test, so check it by hand after any `@angular/build`
+  bump.** `@angular/build` pins `beasties` itself and subclasses it in
+  `utils/index-file/inline-critical-css.js`, while `ng serve` runs unoptimized and never inlines.
+  Compare the production build's `dist/receipt-wrangler/browser/index.html` with the previous one:
+  - The critical CSS is still inlined.
+  - The stylesheet link is deferred as `media="print" data-beasties-media="all"`, with a `<noscript>`
+    fallback and an inline script at the end of `<body>` that swaps the media to `all`. (0.4.1, under
+    Angular 21, used an `onload` handler instead.) There is no CSP; one that blocked inline scripts
+    would leave that stylesheet on `print`.
+  - Only the Latin `@font-face` subsets of Inter and Raleway are inlined. The deferred
+    `styles-*.css` still declares the other 10, so non-Latin text uses the fallback font until it
+    loads.
 - **When an advisory has no patched release, remove the path — don't bump.** `braces` (`<=3.0.3`) and
-  `sprintf-js` (`<=1.1.3`) both have *no* fixed version, so no floor can clear them; the `ts-morph`
-  override above, the builder switch below and the move off Jest each cut the edge that pulled them in.
-  `npm audit`'s own suggestion here (`@ngxs/storage-plugin@22`) is a major jump — ignore it.
+  `sprintf-js` (`<=1.1.3`) both have *no* fixed version, so no floor can clear them. The old
+  `ts-morph` override, the builder switch below and the move off Jest each cut the edge that pulled
+  them in.
 - **Builders are `@angular/build:*`, not `@angular-devkit/build-angular`.** The app was already on the
   esbuild `application` builder, so build-angular was only a wrapper — but it hard-pinned
   `webpack-dev-server` and `http-proxy-middleware` (both → `braces`) plus ~400 more webpack-era
   packages. Do not add it back; nothing here uses a webpack builder.
-- **Exact pin (no caret):** `@playwright/test` (`1.63.0`) is pinned because every Playwright minor
-  needs a different browser build, and only supports the Ubuntu releases it knows — CI's e2e runner,
-  `ubuntu-26.04`, needs ≥ 1.61. 1.63.0 is chosen because its Chromium build (1243) is the one the
-  Claude Code sandbox ships, so the suite runs there without symlinks. Bump it deliberately and
-  reinstall browsers in the same change. (`ngx-bootstrap` was pinned here too, for its carousel; it
-  is gone, replaced by the app's own `app-slide-carousel` — see "The slide carousel" below.)
-- Stay on the Angular `21.2.x` patch line for security fixes; a jump to Angular 22 is a separate,
-  breaking upgrade and out of scope for audit hygiene.
+- Stay on the Angular `22.3.x` patch line for security fixes. Angular 23 is a separate, breaking
+  upgrade. See "Angular 22: defaults the upgrade pinned" below for what the last one involved.
 
 **Never regenerate `package-lock.json` from scratch to fix an audit finding.** Deleting the lockfile
 and reinstalling re-resolves *every* package to the newest version its range allows, which breaks CI
@@ -243,17 +281,19 @@ the `nodejs.org/dist` tarball and put its `bin/` first on `PATH` if your machine
 lockfile is written by the same npm that later runs `npm ci` on it.
 
 ```bash
-# 1. start from the committed lockfile; edit package.json pins/overrides as needed
+# 1. start from the committed lockfile; edit package.json pins (exact versions
+#    only) and overrides as needed
 # 2. drop the entries npm will not move on its own: the peer-coupled family it
-#    ERESOLVEs on, every `overrides` target (an override is ignored unless its
-#    entry is re-resolved), and any flagged transitive package whose fixed version
+#    ERESOLVEs on, the target of every override you add, change or REMOVE (an
+#    override is ignored unless its entry is re-resolved, and a removed one leaves
+#    its forced version behind), and any flagged transitive package whose fixed version
 #    its declaring range already admits (only its lockfile entry is stale), at any
-#    nesting depth
+#    nesting depth. A dropped entry re-resolves to the newest version its range
+#    allows, so for a minimal diff narrow OVERRIDES to the ones you add or change
 python3 - <<'EOF'
 import json, re
-NAMESPACES = ('@angular/', '@angular-devkit/', '@ngtools/')   # the peer-coupled family
-OVERRIDES  = ('@babel/core', 'esbuild', 'glob', 'minimatch',
-              'ts-morph', 'undici')                            # keep in sync with package.json
+NAMESPACES = ('@angular/', '@angular-devkit/', '@ngtools/', '@schematics/')  # peer-coupled family
+OVERRIDES  = ()                                                # targets of overrides changed; none today
 STALE      = ()                                                # e.g. ('handlebars', 'shell-quote')
 pat = re.compile(
     r'(^|/)node_modules/(?:' + '|'.join(map(re.escape, NAMESPACES)) + r')[^/]+$'
@@ -321,6 +361,15 @@ const bad = Object.entries(lock.packages)
   .map(([k, p]) => k.replace("node_modules/", "") + "@" + p.version + " needs " + p.engines.node);
 console.log(bad.length ? "INCOMPATIBLE:\n  " + bad.join("\n  ") : "engines OK for Node " + NODE);
 process.exit(bad.length ? 1 : 0);
+'
+
+# Every direct dependency must be an exact pin (see the policy above).
+node -e '
+const pkg = require("./package.json");
+const loose = ["dependencies", "devDependencies"].flatMap((f) =>
+  Object.entries(pkg[f] ?? {}).filter(([, v]) => !/^\d+\.\d+\.\d+$/.test(v)).map(([n, v]) => n + "@" + v));
+console.log(loose.length ? "NOT EXACT:\n  " + loose.join("\n  ") : "all direct dependencies are exact pins");
+process.exit(loose.length ? 1 : 0);
 '
 ```
 
@@ -425,6 +474,12 @@ the user explicitly confirms the divergence**. Examples of standards to follow:
   takes the mask, separators and symbol from the currency System Settings live, ignoring the mask
   inputs except the prefix/suffix on the side the symbol is not on; otherwise the mask inputs apply
   as bound (`quick-actions-dialog`'s `mask="percent.2"`).
+  - **A currency control holds a number once it has rendered.** Since ngx-mask 22, a `separator`
+    mask (every currency field) writes the normalized number back to its control on first render.
+    It emits `valueChanges` once and leaves the control pristine. So a control seeded with `"10.50"`
+    reads `10.5` straight after render, and an amount the user never touched is submitted as a JSON
+    number, which the API accepts. ngx-mask 21 kept the string until the user edited the field.
+    Nothing in the app reads an amount as a string; `share-list.component.spec.ts` pins the number.
 - **Tables:** `app-table`; **dialogs:** `app-dialog` + `app-dialog-footer`. A dialog with nothing to
   submit (one that only reports a result) still uses the footer, with `[showSubmitButton]="false"`
   and `cancelButtonTooltip="Close"`, so its cancel button is the dismiss action — see
@@ -1810,6 +1865,44 @@ Angular no longer uses zone.js. Change detection is triggered ONLY by:
 - `setTimeout` still works for delays but won't auto-trigger CD. The callback must write to a signal if the template needs updating.
 - All `@HostListener` handlers automatically trigger CD (same as template events).
 
+### Angular 22: defaults the upgrade pinned
+
+Angular 22 changed several defaults. The upgrade (2026-12) kept Angular 21's behavior everywhere, so
+the app ran unchanged. Know these before writing new code:
+
+- **Change detection.** In 22, a component that sets no `changeDetection` is **OnPush**. The
+  `change-detection-eager` migration gave every component that set none
+  `ChangeDetectionStrategy.Eager` (161 in the app, plus 14 spec host components), so they behave as
+  before. The other 10 were already OnPush.
+  - **A new component without the property is OnPush.** That suits the signal rules above, but its
+    template only updates on signal reads, input changes, its own events and `markForCheck()`.
+  - Moving an existing component off `Eager` is a behavior change, not a cleanup. Do it on purpose,
+    one component at a time.
+- **HttpClient.** 22 defaults to the fetch backend. `app.config.ts` passes `withXhr()` to keep the XHR
+  backend the app was built and tested on, and the migration added it to the `provideHttpClient(...)`
+  in 84 specs.
+- **Router.** 22 defaults `paramsInheritanceStrategy` to `'always'`, so child routes inherit their
+  parents' params and `data`. `app.config.ts` pins `'emptyOnly'` with `withRouterConfig`, because
+  every route-`data` read in the app was written against the old rule. No migration covers this one.
+- **Template `?.`.** 22 compiles `a?.b` to native optional chaining, which evaluates to `undefined`
+  when `a` is nullish. Angular 21 gave `null`. The `safe-optional-chaining` migration wrapped the
+  affected expressions in 16 templates in `$safeNavigationMigration(...)`, which keeps the `null`.
+  - Unwrap one only where nothing downstream tells `null` from `undefined`: no `=== null` check, and
+    no input or pipe that treats the two differently.
+  - New template code doesn't need the wrapper.
+- **Extended diagnostics.** The migration suppresses `nullishCoalescingNotNullable` (NG8102) and
+  `optionalChainNotNullable` (NG8107) in `tsconfig.app.json` and `tsconfig.spec.json`. Only NG8114
+  still prints.
+- **TypeScript 6** no longer resolves bare imports through `baseUrl`. `tsconfig.json` therefore maps
+  the one non-relative root explicitly, `"paths": { "src/*": ["./src/*"] }`, for the 143 files that
+  import `from "src/…"`. A new top-level alias needs its own entry.
+- **NGXS 22 throws in dev mode** (so in unit tests and e2e too) when a `selectSignal` selector
+  returns a new reference for an equal value. None fires today. Memoize a selector that does
+  (`createSelector`, or return a stable reference); never turn the check off.
+- **Material 22 spaces chips further apart.** A chip in a chip set gets 8px above and below (21 gave
+  4px), so the Categories/Tags fields and the filter chip rows are 8px taller than on 21. This was
+  accepted as Material's design: there is no override, so don't add one to "fix" it.
+
 ### Testing with Zoneless
 - Add `provideZonelessChangeDetection()` to `TestBed.configureTestingModule` providers.
 - Prefer `await fixture.whenStable()` over `fixture.detectChanges()` for most realistic test behavior.
@@ -1884,8 +1977,9 @@ Things that are different from Jest and will bite:
   budgets off. The `unit-test` build configuration only empties `styles`: jsdom never loads the
   global stylesheets (the builder links them only into Vitest's browser mode), and compiling
   Bootstrap's SCSS printed 300+ Sass deprecation warnings on every run. Component styles are
-  unaffected. The NG8102/NG8107/NG8114 template warnings that still print come from app templates,
-  and `ng build` shows them too.
+  unaffected. The NG8114 template warnings that still print come from app templates, and `ng build`
+  shows them too. NG8102/NG8107 used to print as well; since Angular 22 both tsconfigs suppress them
+  (see "Angular 22: defaults the upgrade pinned").
 - **Coverage options go in `angular.json`, never in `vitest.config.ts`.** The builder adds the
   bundle patterns (`spec-*.js`, `chunk-*.js`) only to `coverageInclude`. An `include` in the Vitest
   config filters out every executed bundle and produces an empty report that fails the thresholds.
@@ -2769,7 +2863,7 @@ differ from the month stepper on purpose:
   restore focus on **every** close, pulling it off the control the user just clicked outside. So only
   Escape returns focus to the bell (`onNotificationsKeydown`); the overlay's own Escape handling
   detaches it.
-- **Tab is guarded too, because the trap has no fallback.** `cdkTrapFocus` (CDK 21.2.x) can only send
+- **Tab is guarded too, because the trap has no fallback.** `cdkTrapFocus` (CDK 21.2.x and 22.3.x) can only send
   Tab to something tabbable *inside* the panel. An empty list has nothing ("Mark all as read" is
   disabled), so Tab walked out of the open panel, and deleting a notification drops focus to
   `<body>`. `onNotificationsKeydown` therefore keeps focus on the panel when it has nothing tabbable

@@ -1,4 +1,4 @@
-import {Component, TemplateRef, computed, input, viewChild} from '@angular/core';
+import {Component, TemplateRef, computed, input, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {ReceiptProcessingSettings, SystemTask, SystemTaskType} from "../../open-api";
 import {AccordionPanel} from "../../shared-ui/accordion/accordion-panel.interface";
 import { AccordionComponent } from '../../shared-ui/accordion/accordion.component';
@@ -8,6 +8,7 @@ import { ReceiptProcessingSettingsChildSystemTaskAccordionComponent } from '../.
     selector: 'app-system-email-child-system-task',
     templateUrl: './system-email-child-system-task.component.html',
     styleUrl: './system-email-child-system-task.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AccordionComponent, ReceiptProcessingSettingsChildSystemTaskAccordionComponent]
 })
 export class SystemEmailChildSystemTaskComponent {

@@ -1,5 +1,5 @@
 import { CommonModule, CurrencyPipe } from "@angular/common";
-import { Component, OnInit, OnChanges, SimpleChanges, input, signal } from "@angular/core";
+import { Component, OnInit, OnChanges, SimpleChanges, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { ChartConfiguration, ChartData, Plugin } from "chart.js";
 import { take, tap } from "rxjs";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
@@ -16,6 +16,7 @@ import { getSlicePercentage, slicePercentageLabelsPlugin } from "./slice-percent
   styleUrls: ["./pie-chart.component.scss"],
   standalone: true,
   imports: [CommonModule, CardComponent, PieChartUiComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CurrencyPipe, CustomCurrencyPipe],
 })
 export class PieChartComponent implements OnInit, OnChanges {

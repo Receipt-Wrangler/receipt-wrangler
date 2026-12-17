@@ -1,4 +1,4 @@
-import { Component, OnInit, input, signal } from "@angular/core";
+import { Component, OnInit, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { take, tap } from "rxjs";
 import { ReceiptFilterService } from "src/services/receipt-filter.service";
 import { Receipt, ReceiptPagedRequestCommand, Widget } from "../../open-api";
@@ -16,6 +16,7 @@ import { UserPipe } from "../../pipes/user.pipe";
   selector: "/app-filtered-receipts",
   templateUrl: "./filtered-receipts.component.html",
   styleUrls: ["./filtered-receipts.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CardComponent, QueueStartMenuComponent, ExportButtonComponent, DashboardListComponent, DateBlockComponent, StatusChipComponent, AppDatePipe, CustomCurrencyPipe, UserPipe]
 })
 export class FilteredReceiptsComponent implements OnInit {

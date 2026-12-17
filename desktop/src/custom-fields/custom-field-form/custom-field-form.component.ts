@@ -1,4 +1,4 @@
-import { Component, OnInit, DestroyRef, inject, input } from "@angular/core";
+import { Component, OnInit, DestroyRef, inject, input, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
@@ -35,6 +35,7 @@ const optionValueRequiredValidator = trimmedRequiredValidator();
   selector: "app-custom-field-form",
   templateUrl: "./custom-field-form.component.html",
   styleUrl: "./custom-field-form.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DialogComponent, ReactiveFormsModule, FormSectionComponent, InputComponent, SelectComponent, DeleteButtonComponent, DialogFooterComponent, AddButtonComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class CustomFieldFormComponent implements OnInit {

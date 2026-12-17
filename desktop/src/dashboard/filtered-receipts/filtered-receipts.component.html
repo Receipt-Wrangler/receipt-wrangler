@@ -14,7 +14,7 @@
           >
           </app-queue-start-menu>
           <app-export-button
-            [groupId]="groupId()?.toString()"
+            [groupId]="$safeNavigationMigration(groupId()?.toString())"
             [filter]="$any(widget().configuration)"
           ></app-export-button>
         </div>

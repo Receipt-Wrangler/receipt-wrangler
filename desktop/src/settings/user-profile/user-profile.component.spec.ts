@@ -1,5 +1,5 @@
 import type { Mock } from "vitest";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ReactiveFormsModule } from "@angular/forms";
@@ -45,7 +45,7 @@ describe("UserProfileComponent", () => {
             useValue: { snapshot: { data: { formConfig: {} } } },
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
     ]
 }).compileComponents();
 

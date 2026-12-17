@@ -66,8 +66,8 @@
       @if ((form | formGet: 'aiType')?.value === AiType.OpenAiCustom ||
       (form | formGet: 'aiType')?.value === AiType.Ollama) {
         <app-input
-          [label]="(form | formGet: 'aiType')?.value | urlLabel"
-          [hint]="(form | formGet: 'aiType')?.value | urlHint"
+          [label]="$safeNavigationMigration((form | formGet: 'aiType')?.value) | urlLabel"
+          [hint]="$safeNavigationMigration((form | formGet: 'aiType')?.value) | urlHint"
           [readonly]="formConfig.mode | inputReadonly"
           [inputFormControl]="form | formGet: 'url'"
         ></app-input>
@@ -99,7 +99,7 @@
     >
       <app-task-table
         [associatedEntityType]="AssociatedEntityType.ReceiptProcessingSettings"
-        [associatedEntityId]="originalReceiptProcessingSettings?.id"
+        [associatedEntityId]="$safeNavigationMigration(originalReceiptProcessingSettings?.id)"
         [expandedRowTemplate]="expandedRowTemplate"
       ></app-task-table>
     </app-form-section>
@@ -119,7 +119,7 @@
     @if (formConfig.mode === FormMode.view) {
       <app-edit-button
         color="accent"
-        [buttonRouterLink]="['/system-settings/receipt-processing-settings/' + originalReceiptProcessingSettings?.id + '/edit']"
+        [buttonRouterLink]="['/system-settings/receipt-processing-settings/' + $safeNavigationMigration(originalReceiptProcessingSettings?.id) + '/edit']"
       ></app-edit-button>
     }
     <app-button

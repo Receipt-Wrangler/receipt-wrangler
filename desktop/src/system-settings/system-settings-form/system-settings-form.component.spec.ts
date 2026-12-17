@@ -15,7 +15,7 @@ import { SetTimeZone } from "../../store/system-settings.state.actions";
 import { TaskQueueFormControlPipe } from "../pipes/task-queue-form-control.pipe";
 
 import { SystemSettingsFormComponent } from "./system-settings-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { CurrencyPipe } from "@angular/common";
 import { provideNgxMask } from "ngx-mask";
 import { swallowUnhandledRxjsErrors } from "../../testing/rxjs-unhandled-errors";
@@ -57,7 +57,7 @@ describe("SystemSettingsFormComponent", () => {
             }
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

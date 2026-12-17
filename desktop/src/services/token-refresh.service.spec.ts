@@ -7,7 +7,7 @@ import { firstValueFrom, of, Subject, throwError } from "rxjs";
 import { ApiModule, AuthService, Claims } from "../open-api";
 import { AuthState, Logout, SetAuthState } from "../store";
 import { TokenRefreshService } from "./token-refresh.service";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("TokenRefreshService", () => {
   let service: TokenRefreshService;
@@ -32,7 +32,7 @@ describe("TokenRefreshService", () => {
         RouterTestingModule,
       ],
       providers: [
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
     });

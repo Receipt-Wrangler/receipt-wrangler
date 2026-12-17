@@ -1,4 +1,4 @@
-import { Component, computed, DoCheck, effect, ElementRef, inject, OnInit, signal, TemplateRef, input, viewChild } from "@angular/core";
+import { Component, computed, DoCheck, effect, ElementRef, inject, OnInit, signal, TemplateRef, input, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormControl, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatAutocomplete, MatOption } from "@angular/material/autocomplete";
 import { ErrorStateMatcher } from "@angular/material/core";
@@ -17,6 +17,7 @@ import { OptionDisplayPipe } from "./option-display.pipe";
     selector: "app-autocomlete",
     templateUrl: "./autocomlete.component.html",
     styleUrls: ["./autocomlete.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatFormField, MatLabel, MatChipGrid, MatChipRow, NgTemplateOutlet, MatChipRemove, MatIcon, MatInput, ReactiveFormsModule, MatAutocompleteTrigger, MatChipInput, ButtonComponent, MatAutocomplete, MatOption, MatError, AsyncPipe, OptionDisplayPipe]
 })
 export class AutocomleteComponent

@@ -13,6 +13,7 @@ import {
   signal,
   untracked,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { Router, RouterLinkActive, RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -35,6 +36,7 @@ import { NotificationsListComponent } from "../../notifications/notifications-li
     selector: "app-header",
     templateUrl: "./header.component.html",
     styleUrls: ["./header.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [A11yModule, MatIconButton, MatTooltip, MatIcon, HasGroupPermissionDirective, RouterLinkActive, RouterLink, HasAppPermissionDirective, SearchbarComponent, ButtonComponent, MatProgressBar, NotificationsListComponent, OverlayModule]
 })
 export class HeaderComponent {

@@ -1,4 +1,4 @@
-import { Component, OnInit, DestroyRef, inject } from "@angular/core";
+import { Component, OnInit, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -11,6 +11,7 @@ import { AuthState } from "../store";
     selector: "app-root",
     templateUrl: "./app.component.html",
     styleUrls: ["./app.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [RouterOutlet],
 })
 export class AppComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, TemplateRef, computed, inject, input, output, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, TemplateRef, computed, inject, input, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormGroup } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
@@ -28,6 +28,7 @@ import { CustomFieldFiltersComponent } from "./custom-field-filters/custom-field
   selector: "app-receipt-filter",
   templateUrl: "./receipt-filter.component.html",
   styleUrls: ["./receipt-filter.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DialogComponent,
     NgTemplateOutlet,

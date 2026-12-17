@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
 import { CustomField, CustomFieldType } from "../../open-api/index";
 import { NgTemplateOutlet } from "@angular/common";
@@ -12,6 +12,7 @@ import { CustomFieldPipe } from "../pipes/custom-field.pipe";
   selector: "app-custom-field",
   templateUrl: "./custom-field.component.html",
   styleUrl: "./custom-field.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [NgTemplateOutlet, InputComponent, DatepickerComponent, SelectComponent, CheckboxComponent, CustomFieldPipe]
 })
 export class CustomFieldComponent {

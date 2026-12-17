@@ -1,9 +1,10 @@
-import { Component, input, output } from "@angular/core";
+import { Component, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { FormMode } from "src/enums/form-mode.enum";
 
 @Component({
   selector: "app-form-button",
   templateUrl: "./form-button.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./form-button.component.scss"]
 })
 export class FormButtonComponent {

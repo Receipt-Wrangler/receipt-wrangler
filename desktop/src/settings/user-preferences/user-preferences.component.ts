@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, viewChild } from "@angular/core";
+import { Component, OnInit, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -24,6 +24,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-user-preferences",
     templateUrl: "./user-preferences.component.html",
     styleUrls: ["./user-preferences.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormComponent, FeatureDirective, FormSectionComponent, GroupAutocompleteComponent, UserAutocompleteComponent, StatusSelectComponent, CheckboxComponent, UserShortcutComponent, AddButtonComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class UserPreferencesComponent extends BaseFormComponent implements OnInit {

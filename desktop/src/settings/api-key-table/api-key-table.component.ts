@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, OnInit, signal, TemplateRef, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -37,6 +37,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
       useClass: ApiKeyTableService
     }
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableHeaderComponent, AddButtonComponent, ButtonComponent, TableComponent, EditButtonComponent, DeleteButtonComponent, AsyncPipe, AppDatePipe, UserPipe]
 })
 export class ApiKeyTableComponent extends BaseTableComponent<ApiKeyView> implements OnInit, AfterViewInit {

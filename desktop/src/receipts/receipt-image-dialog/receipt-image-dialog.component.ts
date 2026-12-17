@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from "@angular/core";
+import { Component, computed, inject, input, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog, MatDialogConfig, MatDialogRef } from "@angular/material/dialog";
 import { ButtonComponent } from "../../button/button/button.component";
 import { CarouselComponent } from "../../carousel/carousel/carousel.component";
@@ -18,6 +18,7 @@ import { DialogInputs, setDialogInputs } from "../../utils/dialog-inputs";
   templateUrl: "./receipt-image-dialog.component.html",
   styleUrl: "./receipt-image-dialog.component.scss",
   imports: [DialogComponent, CarouselComponent, ButtonComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "data-testid": "receipt-image-dialog",
   },

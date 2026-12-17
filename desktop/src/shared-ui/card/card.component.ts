@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, input } from "@angular/core";
+import { Component, ViewEncapsulation, input, ChangeDetectionStrategy } from "@angular/core";
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent } from "@angular/material/card";
 import { NgClass } from "@angular/common";
 
@@ -7,6 +7,7 @@ import { NgClass } from "@angular/common";
   templateUrl: "./card.component.html",
   styleUrls: ["./card.component.scss"],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     MatCard,
     NgClass,

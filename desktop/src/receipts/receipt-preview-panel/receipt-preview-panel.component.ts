@@ -9,6 +9,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { rxResource, takeUntilDestroyed, toObservable } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
@@ -96,6 +97,7 @@ let nextPanelId = 0;
   templateUrl: "./receipt-preview-panel.component.html",
   styleUrl: "./receipt-preview-panel.component.scss",
   hostDirectives: [SideDrawerFrameDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "data-testid": "receipt-preview-panel",
     "[attr.aria-labelledby]": "titleId",

@@ -1,4 +1,4 @@
-import { Component, OnInit, input } from "@angular/core";
+import { Component, OnInit, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { take, tap } from "rxjs";
@@ -15,6 +15,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     templateUrl: "./category-form.component.html",
     styleUrls: ["./category-form.component.scss"],
     providers: [DuplicateValidator],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, InputComponent, DialogFooterComponent, FormGetPipe]
 })
 export class CategoryForm implements OnInit {

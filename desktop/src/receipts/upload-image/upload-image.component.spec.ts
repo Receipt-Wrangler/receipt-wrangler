@@ -7,7 +7,7 @@ import { Subject } from "rxjs";
 import { ReceiptFileUploadCommand } from "../../interfaces";
 import { ApiModule, ReceiptImageService } from "../../open-api";
 import { UploadImageComponent } from "./upload-image.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { swallowUnhandledRxjsErrors } from "../../testing/rxjs-unhandled-errors";
 
 /**
@@ -56,7 +56,7 @@ describe("UploadImageComponent", () => {
     imports: [ApiModule, MatSnackBarModule, UploadImageComponent],
     providers: [
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 }).compileComponents();

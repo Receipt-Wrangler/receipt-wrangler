@@ -1,4 +1,4 @@
-import { Component, OnChanges, SimpleChanges, input } from "@angular/core";
+import { Component, OnChanges, SimpleChanges, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { RECEIPT_STATUS_OPTIONS } from "src/constants";
 import { SelectComponent } from "../../select/select/select.component";
@@ -7,6 +7,7 @@ import { SelectComponent } from "../../select/select/select.component";
     selector: "app-status-select",
     templateUrl: "./status-select.component.html",
     styleUrls: ["./status-select.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SelectComponent]
 })
 export class StatusSelectComponent implements OnChanges {

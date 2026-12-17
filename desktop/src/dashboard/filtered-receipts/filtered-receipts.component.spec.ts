@@ -8,7 +8,7 @@ import { ReceiptFilterService } from "src/services/receipt-filter.service";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
 import { GroupState } from "../../store";
 import { FilteredReceiptsComponent } from "./filtered-receipts.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("FilteredReceiptsComponent", () => {
   let component: FilteredReceiptsComponent;
@@ -20,7 +20,7 @@ describe("FilteredReceiptsComponent", () => {
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
     imports: [NgxsModule.forRoot([GroupState]),
         ScrollingModule, FilteredReceiptsComponent],
-    providers: [CustomCurrencyPipe, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [CustomCurrencyPipe, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     store = TestBed.inject(Store);
     fixture = TestBed.createComponent(FilteredReceiptsComponent);

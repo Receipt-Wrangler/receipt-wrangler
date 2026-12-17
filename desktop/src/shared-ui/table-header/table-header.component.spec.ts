@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TableHeaderComponent } from './table-header.component';
@@ -50,6 +50,7 @@ describe('TableHeaderComponent', () => {
       </p>
     </app-table-header>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableHeaderComponent],
 })
 class TableHeaderHostComponent {}

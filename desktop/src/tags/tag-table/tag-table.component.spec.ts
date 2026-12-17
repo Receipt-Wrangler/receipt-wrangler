@@ -12,7 +12,7 @@ import { TagTableState } from "src/store/tag-table.state";
 import { ApiModule, TagService } from "../../open-api";
 import { TagFormComponent } from "../tag-form/tag-form.component";
 import { TagTableComponent } from "./tag-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { mockDialogRef } from "../../testing/dialog-ref.testing";
 
 describe("TagsListComponent", () => {
@@ -39,7 +39,7 @@ describe("TagsListComponent", () => {
         MatSnackBarModule, TagTableComponent],
     providers: [
         { provide: TagService, useValue: tagServiceSpy },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 });

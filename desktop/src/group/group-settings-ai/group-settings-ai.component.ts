@@ -1,4 +1,4 @@
-import { Component, OnInit, input, output } from "@angular/core";
+import { Component, OnInit, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { FormCommand } from "../../form";
@@ -12,6 +12,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-group-settings-ai",
     templateUrl: "./group-settings-ai.component.html",
     styleUrl: "./group-settings-ai.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AutocomleteComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class GroupSettingsAiComponent implements OnInit {

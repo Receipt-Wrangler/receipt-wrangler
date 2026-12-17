@@ -1,4 +1,4 @@
-import { Component, input, output, viewChild } from "@angular/core";
+import { Component, input, output, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormGroup } from "@angular/forms";
 import { FormCommand } from "../../form/index";
 import { FormConfig } from "../../interfaces/index";
@@ -16,6 +16,7 @@ import { InputReadonlyPipe } from "../../pipes/input-readonly.pipe";
     selector: "app-user-shortcut",
     templateUrl: "./user-shortcut.component.html",
     styleUrl: "./user-shortcut.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [EditableListComponent, MatIcon, CardComponent, InputComponent, IconAutocompleteComponent, DialogFooterComponent, FormGetPipe, InputReadonlyPipe]
 })
 export class UserShortcutComponent {

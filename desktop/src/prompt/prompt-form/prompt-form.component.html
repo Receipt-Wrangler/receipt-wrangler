@@ -47,7 +47,7 @@
   @if (formConfig.mode === FormMode.view) {
     <app-edit-button
       color="accent"
-      [buttonRouterLink]="['/system-settings/prompts/' + originalPrompt?.id + '/edit']"
+      [buttonRouterLink]="['/system-settings/prompts/' + $safeNavigationMigration(originalPrompt?.id) + '/edit']"
     ></app-edit-button>
   }
 </ng-template>

@@ -1,10 +1,11 @@
-import { ApplicationRef, Component, input } from "@angular/core";
+import { ApplicationRef, Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { firstValueFrom } from "rxjs";
 import { setDialogInputs } from "./dialog-inputs";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `{{ headerText() }}: {{ count() }}`,
 })
 class DialogContentComponent {

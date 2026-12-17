@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatFormField, MatLabel, MatInput } from "@angular/material/input";
 
@@ -6,6 +6,7 @@ import { MatFormField, MatLabel, MatInput } from "@angular/material/input";
     selector: "app-color-picker",
     templateUrl: "./color-picker.component.html",
     styleUrls: ["./color-picker.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatFormField, MatLabel, MatInput, ReactiveFormsModule]
 })
 export class ColorPickerComponent {

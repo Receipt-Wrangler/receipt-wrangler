@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Signal, computed, effect, linkedSignal, signal } from "@angular/core";
+import { Component, DestroyRef, Signal, computed, effect, linkedSignal, signal, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormControl, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -73,6 +73,7 @@ export interface PaidByGrantOption {
   selector: "app-role-form",
   templateUrl: "./role-form.component.html",
   styleUrls: ["./role-form.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BreadcrumbComponent,
     ReactiveFormsModule,

@@ -98,7 +98,7 @@
   @if (comment?.updatedAt) {
     <small>
       <span> - </span>
-      {{ comment?.updatedAt | appDate : "medium" }}
+      {{ $safeNavigationMigration(comment?.updatedAt) | appDate : "medium" }}
     </small>
   }
 </ng-template>

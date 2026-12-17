@@ -5,7 +5,7 @@ import { RouterTestingModule } from "@angular/router/testing";
 import { NgxsModule } from "@ngxs/store";
 import { ApiModule } from "../open-api";
 import { AppComponent } from "./app.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("AppComponent", () => {
   beforeEach(async () => {
@@ -18,7 +18,7 @@ describe("AppComponent", () => {
     ],
     providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
     ]
 }).compileComponents();

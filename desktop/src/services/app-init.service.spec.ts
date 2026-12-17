@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { NgxsModule } from '@ngxs/store';
 import { ApiModule } from '../open-api/api.module';
 import { AppInitService } from './app-init.service';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AppInitService', () => {
   let service: AppInitService;
@@ -11,7 +11,7 @@ describe('AppInitService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
     imports: [NgxsModule.forRoot([]), ApiModule],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 });
     service = TestBed.inject(AppInitService);
   });

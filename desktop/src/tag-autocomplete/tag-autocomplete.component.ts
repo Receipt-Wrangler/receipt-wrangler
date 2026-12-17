@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { Tag } from "../open-api/index";
 import { AutocomleteComponent } from "../autocomplete/autocomlete/autocomlete.component";
@@ -10,6 +10,7 @@ import { AutocomleteComponent } from "../autocomplete/autocomlete/autocomlete.co
     AutocomleteComponent
     ],
     templateUrl: "./tag-autocomplete.component.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: "./tag-autocomplete.component.scss"
 })
 export class TagAutocompleteComponent {

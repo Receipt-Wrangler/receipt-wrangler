@@ -1,6 +1,6 @@
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef } from "@angular/core";
+import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { FormArray, FormGroup, ReactiveFormsModule } from "@angular/forms";
@@ -26,6 +26,7 @@ import { provideNgxMask } from "ngx-mask";
     <app-receipt-filter [footerTemplate]="footer"></app-receipt-filter>
     <ng-template #footer><span>widget footer</span></ng-template>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReceiptFilterComponent],
 })
 class FooterHostComponent {}
@@ -94,7 +95,7 @@ describe("ReceiptFilterComponent", () => {
             close: (value: any) => { },
           },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ]
     });

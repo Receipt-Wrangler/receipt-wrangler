@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, inject, signal, TemplateRef, viewChild } from "@angular/core";
+import { AfterViewInit, Component, DestroyRef, inject, signal, TemplateRef, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatDialog } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -40,6 +40,7 @@ import { setDialogInputs } from "src/utils/dialog-inputs";
             useClass: UserTableService
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableHeaderComponent, HasAppPermissionDirective, ButtonComponent, AddButtonComponent, TableComponent, DeleteButtonComponent, AppDatePipe, RoleNamePipe]
 })
 export class UserListComponent extends BaseTableComponent<User> implements AfterViewInit {

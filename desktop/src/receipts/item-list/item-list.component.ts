@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnChanges, OnDestroy, OnInit, Signal, SimpleChanges, ViewEncapsulation, input, output, signal, viewChild, viewChildren } from "@angular/core";
+import { Component, ElementRef, HostListener, OnChanges, OnDestroy, OnInit, Signal, SimpleChanges, ViewEncapsulation, input, output, signal, viewChild, viewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { FormArray, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { MatExpansionPanel, MatAccordion, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription } from "@angular/material/expansion";
@@ -35,6 +35,7 @@ export interface ItemData {
   templateUrl: "./item-list.component.html",
   styleUrls: ["./item-list.component.scss"],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ItemAddFormComponent, MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription, AddButtonComponent, CardComponent, ButtonComponent, DeleteButtonComponent, InputComponent, CategoryAutocompleteComponent, TagAutocompleteComponent, CustomCurrencyPipe, FormGetPipe, InputReadonlyPipe]
 })
 export class ItemListComponent implements OnInit, OnChanges, OnDestroy {

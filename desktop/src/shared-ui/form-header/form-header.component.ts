@@ -1,11 +1,12 @@
 import { Location, NgClass, NgTemplateOutlet } from "@angular/common";
-import { Component, TemplateRef, input } from "@angular/core";
+import { Component, TemplateRef, input, ChangeDetectionStrategy } from "@angular/core";
 import { BackButtonComponent } from "../back-button/back-button.component";
 
 @Component({
     selector: "app-form-header",
     templateUrl: "./form-header.component.html",
     styleUrls: ["./form-header.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [NgClass, BackButtonComponent, NgTemplateOutlet]
 })
 export class FormHeaderComponent {

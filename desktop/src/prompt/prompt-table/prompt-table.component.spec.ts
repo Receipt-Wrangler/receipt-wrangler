@@ -6,7 +6,7 @@ import { NgxsModule } from "@ngxs/store";
 import { PromptTableState } from "../../store/prompt-table.state";
 
 import { PromptTableComponent } from "./prompt-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("PromptTableComponent", () => {
   let component: PromptTableComponent;
@@ -25,7 +25,7 @@ describe("PromptTableComponent", () => {
                     }
                 }
             }
-        }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+        }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 })
       .compileComponents();
 

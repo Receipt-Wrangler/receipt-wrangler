@@ -8,6 +8,7 @@ import {
   input,
   output,
   viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
@@ -41,6 +42,7 @@ let nextDrawerId = 0;
   templateUrl: "./receipt-history-drawer.component.html",
   styleUrl: "./receipt-history-drawer.component.scss",
   hostDirectives: [SideDrawerFrameDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "data-testid": "receipt-history-drawer",
     "[attr.aria-labelledby]": "titleId",

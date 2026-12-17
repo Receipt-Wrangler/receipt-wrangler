@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input, output } from "@angular/core";
+import { Component, TemplateRef, input, output, ChangeDetectionStrategy } from "@angular/core";
 import { Store } from "@ngxs/store";
 import { LayoutState } from "src/store/layout.state";
 import { SubmitButtonComponent } from "../submit-button/submit-button.component";
@@ -9,6 +9,7 @@ import { NgTemplateOutlet } from "@angular/common";
     selector: "app-dialog-footer",
     templateUrl: "./dialog-footer.component.html",
     styleUrls: ["./dialog-footer.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SubmitButtonComponent, CancelButtonComponent, NgTemplateOutlet]
 })
 export class DialogFooterComponent {

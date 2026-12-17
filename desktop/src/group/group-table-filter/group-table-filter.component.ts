@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -15,6 +15,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-group-table-filter",
     templateUrl: "./group-table-filter.component.html",
     styleUrl: "./group-table-filter.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, SelectComponent, DialogFooterComponent, FormGetPipe]
 })
 export class GroupTableFilterComponent extends BaseFormComponent implements OnInit {

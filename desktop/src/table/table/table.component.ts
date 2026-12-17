@@ -1,6 +1,6 @@
 import { LiveAnnouncer } from "@angular/cdk/a11y";
 import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnChanges, SimpleChanges, input, output, viewChild } from "@angular/core";
+import { Component, OnChanges, SimpleChanges, input, output, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatPaginator, PageEvent } from "@angular/material/paginator";
 import { MatSort, Sort, MatSortHeader } from "@angular/material/sort";
 import { MatTableDataSource, MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from "@angular/material/table";
@@ -14,6 +14,7 @@ import { RowExpandablePipe } from "./row-expandable.pipe";
   selector: "app-table",
   templateUrl: "./table.component.html",
   styleUrls: ["./table.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatTable, MatSort, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCheckbox, MatCellDef, MatCell, MatSortHeader, NgTemplateOutlet, ButtonComponent, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, MatPaginator, RowExpandablePipe]
 })
 export class TableComponent implements OnChanges {

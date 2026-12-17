@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, } from "@angular/core";
+import { Component, ViewEncapsulation, ChangeDetectionStrategy } from "@angular/core";
 import { BaseButtonComponent } from "../base-button/base-button.component";
 import { MatButton, MatIconButton } from "@angular/material/button";
 import { MatTooltip } from "@angular/material/tooltip";
@@ -11,6 +11,7 @@ import { MatIcon } from "@angular/material/icon";
   templateUrl: "./button.component.html",
   styleUrls: ["./button.component.scss"],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatButton, MatTooltip, RouterLink, MatBadge, MatIcon, MatIconButton]
 })
 export class ButtonComponent extends BaseButtonComponent {

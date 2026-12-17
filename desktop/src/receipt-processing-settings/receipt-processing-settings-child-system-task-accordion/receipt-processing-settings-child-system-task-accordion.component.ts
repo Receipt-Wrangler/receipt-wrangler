@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, computed, input, viewChild } from "@angular/core";
+import { Component, OnInit, TemplateRef, computed, input, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { Prompt, SystemTask, SystemTaskStatus, SystemTaskType } from "../../open-api";
 import { AccordionPanel } from "../../shared-ui/accordion/accordion-panel.interface";
@@ -12,6 +12,7 @@ import { AppDatePipe } from "../../pipes/app-date.pipe";
     selector: "app-receipt-processing-settings-child-system-task-accordion",
     templateUrl: "./receipt-processing-settings-child-system-task-accordion.component.html",
     styleUrl: "./receipt-processing-settings-child-system-task-accordion.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AccordionComponent, NgTemplateOutlet, PrettyJsonComponent, StatusIconComponent, AppDatePipe]
 })
 export class ReceiptProcessingSettingsChildSystemTaskAccordionComponent implements OnInit {

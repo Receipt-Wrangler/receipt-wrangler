@@ -1,6 +1,6 @@
 import { A11yModule } from "@angular/cdk/a11y";
 import { ConnectedPosition, OverlayModule } from "@angular/cdk/overlay";
-import { Component, DestroyRef, OnInit, computed, inject, input, linkedSignal, output, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, inject, input, linkedSignal, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
@@ -48,6 +48,7 @@ interface CustomFieldFilterRowView {
   selector: "app-custom-field-filters",
   templateUrl: "./custom-field-filters.component.html",
   styleUrls: ["./custom-field-filters.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     A11yModule,
     AddButtonComponent,

@@ -1,4 +1,4 @@
-import { Component, signal, ViewEncapsulation, DestroyRef, inject } from "@angular/core";
+import { Component, signal, ViewEncapsulation, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -14,6 +14,7 @@ import { SearchResultPipe } from "../pipes/search-result.pipe";
     templateUrl: "./searchbar.component.html",
     styleUrls: ["./searchbar.component.scss"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, MatFormField, MatPrefix, MatIcon, MatInput, MatAutocompleteTrigger, MatAutocomplete, MatOption, SearchResultPipe]
 })
 export class SearchbarComponent {

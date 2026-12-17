@@ -7,7 +7,7 @@ import { NgxsModule } from "@ngxs/store";
 import { ImportType } from "../../open-api";
 
 import { ImportFormComponent } from "./import-form.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideRouter } from "@angular/router";
 
 describe("ImportFormComponent", () => {
@@ -23,7 +23,7 @@ describe("ImportFormComponent", () => {
     providers: [
         provideRouter([]),
         { provide: MatDialogRef, useValue: {} },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

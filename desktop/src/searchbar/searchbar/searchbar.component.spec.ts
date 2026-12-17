@@ -10,7 +10,7 @@ import { of } from "rxjs";
 import { ApiModule, SearchResult, SearchService } from "../../open-api";
 
 import { SearchbarComponent } from "./searchbar.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("SearchbarComponent", () => {
   let component: SearchbarComponent;
@@ -27,7 +27,7 @@ describe("SearchbarComponent", () => {
         SearchbarComponent],
     providers: [
         { provide: Router, useValue: { navigateByUrl: vi.fn().mockResolvedValue(true) } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 }).compileComponents();

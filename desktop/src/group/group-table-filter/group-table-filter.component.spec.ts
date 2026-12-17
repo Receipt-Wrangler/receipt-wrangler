@@ -8,7 +8,7 @@ import { GroupTableState } from "../../store/group-table.state";
 import { SetFilter } from "../../store/group-table.state.actions";
 
 import { GroupTableFilterComponent } from "./group-table-filter.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 
 describe("GroupTableFilterComponent", () => {
   let component: GroupTableFilterComponent;
@@ -22,7 +22,7 @@ describe("GroupTableFilterComponent", () => {
     imports: [ReactiveFormsModule, NgxsModule.forRoot([GroupTableState]), ReactiveFormsModule, GroupTableFilterComponent],
     providers: [
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
     ]
 })

@@ -124,7 +124,7 @@
             <div class="w-100 h-100 rw-images-pane__content">
               <app-upload-image
                 class="w-100"
-                [receiptId]="originalReceipt()?.id?.toString()"
+                [receiptId]="$safeNavigationMigration(originalReceipt()?.id?.toString())"
                 (fileLoaded)="imageFileLoaded($event)"
                 (processingChange)="imagesProcessing.set($event)"
               >
@@ -226,8 +226,8 @@
                  comments (and the required-comment check would count them). -->
             @for (receipt of [originalReceipt()]; track receipt?.id) {
               <app-receipt-comments
-                [receiptId]="receipt?.id"
-                [groupId]="receipt?.groupId"
+                [receiptId]="$safeNavigationMigration(receipt?.id)"
+                [groupId]="$safeNavigationMigration(receipt?.groupId)"
                 [comments]="receipt?.comments ?? []"
                 [mode]="mode()"
                 [preventDeletingLastComment]="isCommentDeletionLimited()"

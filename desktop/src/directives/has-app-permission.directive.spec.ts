@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection } from "@angular/core";
+import { Component, provideZonelessChangeDetection, ChangeDetectionStrategy } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { NgxsModule, Store } from "@ngxs/store";
 import { AuthState } from "../store/auth.state";
@@ -7,6 +7,7 @@ import { HasAppPermissionDirective } from "./has-app-permission.directive";
 
 @Component({
   template: `<span *hasAppPermission="permission" data-testid="gated">gated</span>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [HasAppPermissionDirective],
 })
 class HostComponent {

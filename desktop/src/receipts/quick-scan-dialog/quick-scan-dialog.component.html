@@ -42,7 +42,7 @@
                 class="w-100"
                 label="Paid By"
                 [inputFormControl]="form | formGet : 'paidByUserIds.' + i"
-                [groupId]="form.get('groupIds.' + i)?.value"
+                [groupId]="$safeNavigationMigration(form.get('groupIds.' + i)?.value)"
                 [selectGroupMembersOnly]="true"
               ></app-user-autocomplete>
             }

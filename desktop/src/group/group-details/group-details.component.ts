@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { Group, Permission } from "../../open-api";
@@ -9,6 +9,7 @@ import { GroupFormComponent } from "../group-form/group-form.component";
     selector: "app-group-details",
     templateUrl: "./group-details.component.html",
     styleUrl: "./group-details.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [GroupFormComponent]
 })
 export class GroupDetailsComponent implements OnInit {

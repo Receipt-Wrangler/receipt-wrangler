@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { Component, CUSTOM_ELEMENTS_SCHEMA, input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
@@ -41,7 +41,7 @@ describe("UserPreferencesComponent", () => {
           provide: Router,
           useValue: { navigate: vi.fn().mockResolvedValue(true) },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ]
     });

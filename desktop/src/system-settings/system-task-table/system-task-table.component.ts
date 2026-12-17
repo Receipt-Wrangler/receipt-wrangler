@@ -1,5 +1,5 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnInit, TemplateRef, computed, viewChild } from "@angular/core";
+import { Component, OnInit, TemplateRef, computed, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -40,6 +40,7 @@ import { getDialogDestroyRef, setDialogInputs } from "src/utils/dialog-inputs";
     },
     DatePipe,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TableHeaderComponent, ButtonComponent, MatChipSet, MatChip, MatChipRemove, MatIcon, TaskTableComponent, SystemEmailChildSystemTaskComponent, ReceiptProcessingSettingsChildSystemTaskAccordionComponent]
 })
 export class SystemTaskTableComponent implements OnInit {

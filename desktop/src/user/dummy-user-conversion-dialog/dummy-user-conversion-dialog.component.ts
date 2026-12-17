@@ -1,4 +1,4 @@
-import { Component, OnInit, input } from "@angular/core";
+import { Component, OnInit, input, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { Store } from "@ngxs/store";
@@ -15,6 +15,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-dummy-user-conversion-dialog",
     templateUrl: "./dummy-user-conversion-dialog.component.html",
     styleUrls: ["./dummy-user-conversion-dialog.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, InputComponent, DialogFooterComponent, FormGetPipe]
 })
 export class DummyUserConversionDialogComponent implements OnInit {

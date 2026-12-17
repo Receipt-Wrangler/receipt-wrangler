@@ -1,4 +1,4 @@
-import { Component, OnInit, input } from "@angular/core";
+import { Component, OnInit, input, ChangeDetectionStrategy } from "@angular/core";
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { finalize, Observable, take, tap } from "rxjs";
@@ -77,6 +77,7 @@ function openidScopeValidator(): ValidatorFn {
   selector: "app-oidc-provider-form",
   templateUrl: "./oidc-provider-form.component.html",
   styleUrl: "./oidc-provider-form.component.scss",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DialogComponent,
     ReactiveFormsModule,

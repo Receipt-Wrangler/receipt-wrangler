@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
@@ -39,6 +39,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-group-member-form",
     templateUrl: "./group-member-form.component.html",
     styleUrls: ["./group-member-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, UserAutocompleteComponent, SelectComponent, ButtonComponent, HasGroupPermissionDirective, GrantPickerComponent, DialogFooterComponent, FormGetPipe]
 })
 export class GroupMemberFormComponent implements OnInit {

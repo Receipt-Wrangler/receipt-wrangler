@@ -1,5 +1,5 @@
 import { CdkVirtualScrollViewport, CdkFixedSizeVirtualScroll, CdkVirtualForOf } from "@angular/cdk/scrolling";
-import { AfterViewInit, Component, TemplateRef, ViewEncapsulation, input, output, viewChild, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, TemplateRef, ViewEncapsulation, input, output, viewChild, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { tap } from "rxjs";
 import { MatList, MatListItem, MatListItemTitle, MatListItemLine, MatListItemAvatar, MatListItemMeta } from "@angular/material/list";
@@ -11,6 +11,7 @@ import { RouterLink } from "@angular/router";
     templateUrl: "./dashboard-list.component.html",
     styleUrl: "./dashboard-list.component.scss",
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CdkVirtualScrollViewport, CdkFixedSizeVirtualScroll, MatList, MatListItem, CdkVirtualForOf, NgClass, RouterLink, MatListItemTitle, NgTemplateOutlet, MatListItemLine, MatListItemAvatar, MatListItemMeta]
 })
 export class DashboardListComponent implements AfterViewInit {

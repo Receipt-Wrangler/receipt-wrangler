@@ -8,7 +8,7 @@ import {ConfirmationDialogComponent} from "../../shared-ui/confirmation-dialog/c
 import {SystemEmailTableState} from "../../store/system-email-table.state";
 
 import {SystemEmailTableComponent} from "./system-email-table.component";
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
 import { mockDialogRef } from "../../testing/dialog-ref.testing";
 
 describe("SystemEmailsComponent", () => {
@@ -23,7 +23,7 @@ describe("SystemEmailsComponent", () => {
     providers: [{
             provide: ActivatedRoute,
             useValue: {}
-        }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+        }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 })
       .compileComponents();
 

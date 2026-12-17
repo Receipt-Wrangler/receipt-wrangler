@@ -1,4 +1,4 @@
-import { Component, computed, input } from "@angular/core";
+import { Component, computed, input, ChangeDetectionStrategy } from "@angular/core";
 import { CustomField, CustomFieldType, CustomFieldValue, Receipt } from "../../open-api";
 import { AppDatePipe } from "../../pipes/app-date.pipe";
 import { CustomCurrencyPipe } from "../../pipes/custom-currency.pipe";
@@ -36,6 +36,7 @@ export function customFieldValueIsSet(value: CustomFieldValue, type: CustomField
 @Component({
   selector: "app-custom-field-cell",
   templateUrl: "./custom-field-cell.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [AppDatePipe, CustomCurrencyPipe],
 })
 export class CustomFieldCellComponent {

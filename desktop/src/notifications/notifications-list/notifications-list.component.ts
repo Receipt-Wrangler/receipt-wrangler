@@ -1,4 +1,4 @@
-import { Component, OnInit, output, signal } from "@angular/core";
+import { Component, OnInit, output, signal, ChangeDetectionStrategy } from "@angular/core";
 import { take, tap } from "rxjs";
 import { Notification, NotificationsService } from "../../open-api";
 import { ButtonComponent } from "../../button/button/button.component";
@@ -8,6 +8,7 @@ import { NotificationComponent } from "../notification/notification.component";
     selector: "app-notifications-list",
     templateUrl: "./notifications-list.component.html",
     styleUrls: ["./notifications-list.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ButtonComponent, NotificationComponent]
 })
 export class NotificationsListComponent implements OnInit {

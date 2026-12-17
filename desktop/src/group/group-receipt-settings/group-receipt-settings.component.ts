@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from "@angular/core";
+import { Component, DestroyRef, OnInit, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormBuilder, FormControl, FormGroup } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -33,6 +33,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-group-receipt-settings",
     templateUrl: "./group-receipt-settings.component.html",
     styleUrl: "./group-receipt-settings.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormComponent, AuditDetailSectionComponent, FormSectionComponent, CheckboxComponent, AutocomleteComponent, SelectComponent, UserAutocompleteComponent, StatusSelectComponent, FormGetPipe]
 })
 export class GroupReceiptSettingsComponent extends BaseFormComponent implements OnInit {

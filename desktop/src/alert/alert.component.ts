@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, input } from "@angular/core";
+import { Component, input, ChangeDetectionStrategy } from "@angular/core";
 import { MatIconModule } from "@angular/material/icon";
 
 @Component({
@@ -10,6 +10,7 @@ import { MatIconModule } from "@angular/material/icon";
         MatIconModule
     ],
     templateUrl: "./alert.component.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: "./alert.component.scss"
 })
 export class AlertComponent {

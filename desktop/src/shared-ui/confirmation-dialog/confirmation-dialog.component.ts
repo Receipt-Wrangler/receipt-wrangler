@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input } from '@angular/core';
+import { Component, TemplateRef, input, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { DialogComponent } from '../dialog/dialog.component';
 import { DialogFooterComponent } from '../dialog-footer/dialog-footer.component';
@@ -7,6 +7,7 @@ import { DialogFooterComponent } from '../dialog-footer/dialog-footer.component'
     selector: 'app-confirmation-dialog',
     templateUrl: './confirmation-dialog.component.html',
     styleUrls: ['./confirmation-dialog.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, DialogFooterComponent]
 })
 export class ConfirmationDialogComponent {

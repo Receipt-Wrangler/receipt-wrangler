@@ -1,4 +1,4 @@
-import { Component, OnInit, viewChild } from "@angular/core";
+import { Component, OnInit, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, Validators, ReactiveFormsModule } from "@angular/forms";
 import { MatDialogRef } from "@angular/material/dialog";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
@@ -24,6 +24,7 @@ import { FormGetPipe } from "../../pipes/form-get.pipe";
     selector: "app-import-form",
     templateUrl: "./import-form.component.html",
     styleUrl: "./import-form.component.scss",
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [DialogComponent, ReactiveFormsModule, UploadImageComponent, SelectComponent, DialogFooterComponent, ButtonComponent, DeleteButtonComponent, FormGetPipe]
 })
 export class ImportFormComponent extends BaseFormComponent implements OnInit {

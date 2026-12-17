@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, DestroyRef, inject } from "@angular/core";
+import { Component, OnInit, signal, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute } from "@angular/router";
 import { Store } from "@ngxs/store";
@@ -18,6 +18,7 @@ import { ReportWidgetComponent } from "../report-widget/report-widget.component"
     templateUrl: "./dashboard.component.html",
     styleUrls: ["./dashboard.component.scss"],
     host: DEFAULT_HOST_CLASS,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SummaryCardComponent, FilteredReceiptsComponent, ActivityComponent, PieChartComponent, ReportWidgetComponent]
 })
 export class DashboardComponent implements OnInit {
