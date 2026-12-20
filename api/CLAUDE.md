@@ -1127,9 +1127,13 @@ will be dropped in a later release.
 
 ### Permission checks (`PermissionService`)
 
-- `services/permission.go` exposes four **scope-separated** entry points:
+- `services/permission.go` exposes **scope-separated** entry points:
   `HasAppPermissions` / `HasAnyAppPermission` and `HasGroupPermissions` / `HasAnyGroupPermission`
   (each App/Group pair = AND default + OR variant).
+- **`HasGroupPermissionsInAnyGroup` is for a request that names no group**: one of the user's groups
+  has to grant everything required. Magic fill on an upload is the one caller. The synthetic "All"
+  group never counts, because every user holds a role in their own, normally an unrestricted one. A
+  request that does name a group must check that group instead.
 - Each call **resolves the user's current permissions from the database** (the user's app role for
   app checks; the group membership's group role for group checks) and matches them with the pure
   matcher. The **JWT is never trusted for authorization** — permissions are always re-read. A user
@@ -1341,6 +1345,12 @@ Because paid-by hides the **whole** receipt (not just fields), enforcement diffe
   **any** id is hidden). The `HasAccess` probe (the desktop receipt-route guard's check) does its own
   in-handler check, so it **also** calls `ReceiptPaidByVisible` after its group-permission check —
   otherwise the guard would admit the member to a hidden receipt that then 403s on fetch.
+  **Magic fill by stored image id** (`validateReceiptImageAccess`) gates in the handler too, so it makes
+  the same call; without it, a hidden receipt's contents came back through its image
+  (GHSA-wrmf-rg69-3qcv). It also requires `group.receipts.read` beside `group.receipts.magic-fill`,
+  because its response is the receipt's contents. Any new handler that reaches a receipt without
+  setting `ReceiptId` has to do this itself. Its refusals all answer alike, so it does not reveal
+  which image ids exist.
 - **Search** (`handlers/search.go`): applies the predicate in SQL **before** `Limit(100)` via the
   shared `ReceiptRepository.ApplyPaidByDisjunction(query, memberGroupIds, resolver)` (the same per-group
   disjunction the all-group paged read uses). A post-fetch filter would be wrong here: hidden receipts
@@ -1360,6 +1370,8 @@ Because paid-by hides the **whole** receipt (not just fields), enforcement diffe
   while still enforcing `group.receipts.read`. Any future accounting endpoint should set the same flag.
 - Tests: `services/paid_by_filter_test.go`, `repositories/receipts_test.go` (single + all-group
   disjunction count correctness), `handlers/receipt_paid_by_enforcement_test.go` (single-GET 403),
+  `handlers/magic_fill_visibility_test.go` (magic fill by image id: permissions, paid-by and isolation;
+  magic fill on an upload: permission),
   plus the round-trip/validation cases in `repositories/roles_grants_test.go`,
   `services/roles_test.go`, and `commands/upsert_role_command_test.go`.
 
@@ -1686,9 +1698,11 @@ guarantee. `POST /api/receipt/{id}/duplicate` and `POST /api/report/template/{id
 it — each takes nothing but an id, supplies no content of its own, and answers with the **source's**
 contents. Classified as plain writes, a `w`-only key could read any receipt or template it may
 duplicate simply by duplicating it and reading the answer, which defeats the one thing
-write-without-read exists for. Both are named in `readWritePostPatterns` and classify as
-`classReadWrite`, which only `rw` satisfies. An endpoint that both discloses and changes belongs on
-that list rather than forced into a binary that does not fit it.
+write-without-read exists for. `POST /api/receiptImage/magicFill` is the same: given a
+`receiptImageId`, it answers with what the AI read off a stored receipt. The gate sees only the path,
+so magic fill on an upload needs `rw` too. All three are named in `readWritePostPatterns` and
+classify as `classReadWrite`, which only `rw` satisfies. An endpoint that both discloses and changes
+belongs on that list rather than forced into a binary that does not fit it.
 
 **Do not derive read-vs-write from the declared permissions.** It is the obvious shortcut and it
 fails OPEN. Both `checkConnectivity` endpoints persist a `SystemTask` while carrying a `.read`

@@ -840,6 +840,26 @@ func (repository RoleRepository) GetGroupMemberRoleId(userId uint, groupId uint)
 	return member.GroupRoleID, nil
 }
 
+// GetGroupRoleIdsForUser returns the distinct group roles the user holds across
+// their groups. Memberships with no role are left out, and so is the synthetic "All"
+// group: it is a cross-group view, so a role there says nothing about a real group.
+func (repository RoleRepository) GetGroupRoleIdsForUser(userId uint) ([]uint, error) {
+	db := repository.GetDB()
+	roleIds := make([]uint, 0)
+
+	allGroupIds := db.Model(&models.Group{}).Select("id").Where("is_all_group = ?", true)
+	err := db.Model(&models.GroupMember{}).
+		Where("user_id = ? AND group_role_id IS NOT NULL", userId).
+		Where("group_id NOT IN (?)", allGroupIds).
+		Distinct().
+		Pluck("group_role_id", &roleIds).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return roleIds, nil
+}
+
 // DeleteAppRole deletes the app role and its permissions (children cascade via
 // the AppRolePermission OnDelete:CASCADE constraint).
 func (repository RoleRepository) DeleteAppRole(id uint) error {

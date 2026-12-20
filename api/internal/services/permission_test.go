@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"receipt-wrangler/api/internal/commands"
 	"receipt-wrangler/api/internal/models"
 	"receipt-wrangler/api/internal/permissions"
@@ -196,6 +197,65 @@ func TestHasAnyGroupPermission(t *testing.T) {
 	}
 	if got {
 		t.Error("expected OR check to fail when no group permission is granted")
+	}
+}
+
+func TestHasGroupPermissionsInAnyGroup(t *testing.T) {
+	const read, magicFill = permissions.GroupReceiptsRead, permissions.GroupReceiptsMagicFill
+
+	tests := map[string]struct {
+		// groups are the permissions the user's role grants in each of their groups.
+		groups   [][]string
+		required []string
+		want     bool
+	}{
+		"no groups":                                {required: []string{magicFill}},
+		"no group grants it":                       {groups: [][]string{{read}, {read}}, required: []string{magicFill}},
+		"the last group grants it":                 {groups: [][]string{{read}, {magicFill}}, required: []string{magicFill}, want: true},
+		"one group grants everything required":     {groups: [][]string{{read, magicFill}}, required: []string{read, magicFill}, want: true},
+		"required permissions split across groups": {groups: [][]string{{read}, {magicFill}}, required: []string{read, magicFill}},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			defer repositories.TruncateTestDb()
+			clearRolePermissionCacheAll()
+			db := repositories.GetDB()
+
+			user := models.User{Username: "member", Password: "password"}
+			if err := db.Create(&user).Error; err != nil {
+				t.Fatalf("seed user: %v", err)
+			}
+			for i, perms := range test.groups {
+				group := models.Group{Name: "group"}
+				if err := db.Create(&group).Error; err != nil {
+					t.Fatalf("seed group: %v", err)
+				}
+				role, err := repositories.NewRoleRepository(nil).CreateGroupRole(fmt.Sprintf("Role %d", i), "", perms, nil, nil, nil, false, false)
+				if err != nil {
+					t.Fatalf("seed role: %v", err)
+				}
+				if err := db.Create(&models.GroupMember{GroupID: group.ID, UserID: user.ID, GroupRoleID: &role.ID}).Error; err != nil {
+					t.Fatalf("seed member: %v", err)
+				}
+			}
+
+			got, err := NewPermissionService(nil).HasGroupPermissionsInAnyGroup(user.ID, test.required...)
+			if err != nil {
+				t.Fatalf("HasGroupPermissionsInAnyGroup: %v", err)
+			}
+			if got != test.want {
+				t.Errorf("got %v, want %v", got, test.want)
+			}
+		})
+	}
+
+	// A mistyped or wrongly scoped permission is a bug in the caller, not a denial.
+	service := NewPermissionService(nil)
+	for _, required := range [][]string{nil, {"group.receipts.typo"}, {permissions.AppUsersRead}} {
+		if _, err := service.HasGroupPermissionsInAnyGroup(1, required...); err == nil {
+			t.Errorf("required %v: expected an error", required)
+		}
 	}
 }
 

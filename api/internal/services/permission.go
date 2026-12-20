@@ -96,6 +96,36 @@ func (service PermissionService) HasAnyGroupPermission(userId uint, groupId uint
 	return service.checkGroup(userId, groupId, permissions.HasAny, required...)
 }
 
+// HasGroupPermissionsInAnyGroup reports whether the user's role in AT LEAST ONE of
+// their groups grants ALL of the required group-level permissions. It is for a
+// request that names no group; one that does must check that group instead.
+//
+// The synthetic "All" group does not count: every user holds a role in their own,
+// normally an unrestricted one, so counting it would grant nearly everyone.
+func (service PermissionService) HasGroupPermissionsInAnyGroup(userId uint, required ...string) (bool, error) {
+	if err := validateRequiredPermissions(permissions.ScopeGroup, required); err != nil {
+		return false, err
+	}
+
+	roleRepository := repositories.NewRoleRepository(service.TX)
+	roleIds, err := roleRepository.GetGroupRoleIdsForUser(userId)
+	if err != nil {
+		return false, err
+	}
+
+	for _, roleId := range roleIds {
+		granted, err := loadRolePermissions(roleRepository, permissions.ScopeGroup, roleId)
+		if err != nil {
+			return false, err
+		}
+		if permissions.HasAll(granted, required...) {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
 // GetAppPermissionsForUser returns the user's effective app-level permissions,
 // resolved from the database (the JWT is never trusted). A user with no app role
 // — or a missing/deleted user — resolves to an empty slice (deny).

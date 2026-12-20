@@ -127,6 +127,10 @@ func apiKeyScopePermits(scope string, class requestClass) bool {
 // reading the answer. That defeats the one thing write-without-read exists for:
 // a key that feeds data in and cannot pull data out.
 //
+// Magic fill is the same hole: given a receiptImageId it returns what the AI read
+// off a stored receipt. The pattern sees only the path, so magic fill on an upload
+// needs both as well.
+//
 // This is the assumption the method-based model hides: it takes for granted that
 // a write does not disclose. That is an assumption, not a guarantee, so an
 // endpoint that breaks it is named here rather than forced into a binary that
@@ -134,6 +138,7 @@ func apiKeyScopePermits(scope string, class requestClass) bool {
 var readWritePostPatterns = [][]string{
 	{"api", "receipt", "*", "duplicate"},
 	{"api", "report", "template", "*", "duplicate"},
+	{"api", "receiptImage", "magicFill"},
 }
 
 // readOnlyPostPaths are the endpoints that READ but answer over POST, because

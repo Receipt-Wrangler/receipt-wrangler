@@ -4,6 +4,7 @@ import (
 	"errors"
 	"receipt-wrangler/api/internal/models"
 	"receipt-wrangler/api/internal/permissions"
+	"receipt-wrangler/api/internal/testdb"
 	"receipt-wrangler/api/internal/utils"
 	"slices"
 	"sort"
@@ -624,6 +625,69 @@ func TestGroupRoleReceiptRequirementsRoundTrip(t *testing.T) {
 	if comment, image := readBack(); comment || !image {
 		t.Errorf("flags = (%v, %v), want (false, true)", comment, image)
 	}
+}
+
+func TestGetGroupRoleIdsForUser(t *testing.T) {
+	testdb.ForEachEngine(t, engineTarget, func(t *testing.T) {
+		defer TruncateTestDb()
+		db := GetDB()
+		repository := NewRoleRepository(nil)
+
+		newUser := func(name string) uint {
+			user := models.User{Username: name, Password: "password"}
+			if err := db.Create(&user).Error; err != nil {
+				t.Fatalf("seed user: %v", err)
+			}
+			return user.ID
+		}
+		newRole := func(name string) *uint {
+			role, err := repository.CreateGroupRole(name, "", []string{permissions.GroupReceiptsRead}, nil, nil, nil, false, false)
+			if err != nil {
+				t.Fatalf("seed role: %v", err)
+			}
+			return &role.ID
+		}
+		// isAllGroup is written as given because the column is nullable: a group
+		// from before it existed holds NULL, and is a real group.
+		join := func(userId uint, roleId *uint, isAllGroup any) {
+			group := models.Group{Name: "group"}
+			if err := db.Create(&group).Error; err != nil {
+				t.Fatalf("seed group: %v", err)
+			}
+			if err := db.Model(&models.Group{}).Where("id = ?", group.ID).Update("is_all_group", isAllGroup).Error; err != nil {
+				t.Fatalf("set is_all_group: %v", err)
+			}
+			if err := db.Create(&models.GroupMember{GroupID: group.ID, UserID: userId, GroupRoleID: roleId}).Error; err != nil {
+				t.Fatalf("seed member: %v", err)
+			}
+		}
+
+		memberId, otherId, loneId := newUser("member"), newUser("other"), newUser("lone")
+		shared, beforeColumn, allOnly, others := newRole("Shared"), newRole("Before Column"), newRole("All Only"), newRole("Others")
+		join(memberId, shared, false)
+		join(memberId, shared, false)
+		join(memberId, beforeColumn, nil)
+		join(memberId, nil, false)
+		join(memberId, allOnly, true)
+		join(otherId, others, false)
+		join(loneId, allOnly, true)
+
+		for userId, want := range map[uint][]uint{
+			memberId: {*shared, *beforeColumn},
+			otherId:  {*others},
+			loneId:   {},
+			999:      {},
+		} {
+			got, err := repository.GetGroupRoleIdsForUser(userId)
+			if err != nil {
+				t.Fatalf("GetGroupRoleIdsForUser: %v", err)
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, want) {
+				t.Errorf("user %d: got roles %v, want %v", userId, got, want)
+			}
+		}
+	})
 }
 
 // GetMemberReceiptRequirementFlags reports only memberships whose role sets a

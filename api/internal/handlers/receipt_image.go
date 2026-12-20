@@ -278,7 +278,14 @@ func MagicFillFromImage(w http.ResponseWriter, r *http.Request) {
 			var endTimer time.Time
 
 			if len(receiptImageId) > 0 {
-				errCode, err := validateReceiptImageAccess(r, permissions.GroupReceiptsMagicFill, receiptImageId)
+				// The response is what the AI read off the receipt, so the caller has to
+				// be allowed to read receipts as well as to run magic fill.
+				errCode, err := validateReceiptImageAccess(
+					r,
+					receiptImageId,
+					permissions.GroupReceiptsRead,
+					permissions.GroupReceiptsMagicFill,
+				)
 				if err != nil {
 					return errCode, stacktrace.WithStack(err)
 				}
@@ -307,7 +314,17 @@ func MagicFillFromImage(w http.ResponseWriter, r *http.Request) {
 
 				receiptCommand = command
 			} else {
-				err := r.ParseMultipartForm(constants.MultipartFormMaxSize)
+				// An upload belongs to no group yet, so any group of the caller's may
+				// grant magic fill.
+				hasPermission, err := services.NewPermissionService(nil).HasGroupPermissionsInAnyGroup(token.UserId, permissions.GroupReceiptsMagicFill)
+				if err != nil {
+					return http.StatusInternalServerError, stacktrace.WithStack(err)
+				}
+				if !hasPermission {
+					return http.StatusForbidden, stacktrace.WithStack(errors.New("user is unauthorized to perform magic fill"))
+				}
+
+				err = r.ParseMultipartForm(constants.MultipartFormMaxSize)
 				if err != nil {
 					return http.StatusInternalServerError, stacktrace.WithStack(err)
 				}
@@ -423,7 +440,7 @@ func ConvertToJpg(w http.ResponseWriter, r *http.Request) {
 	HandleRequest(handler)
 }
 
-func validateReceiptImageAccess(r *http.Request, requiredPermission string, receiptImageId string) (int, error) {
+func validateReceiptImageAccess(r *http.Request, receiptImageId string, requiredPermissions ...string) (int, error) {
 	token := structs.GetClaims(r)
 	permissionService := services.NewPermissionService(nil)
 
@@ -438,11 +455,22 @@ func validateReceiptImageAccess(r *http.Request, requiredPermission string, rece
 		return http.StatusInternalServerError, stacktrace.WithStack(err)
 	}
 
-	hasPermission, err := permissionService.HasGroupPermissions(token.UserId, receiptImage.Receipt.GroupId, requiredPermission)
+	hasPermission, err := permissionService.HasGroupPermissions(token.UserId, receiptImage.Receipt.GroupId, requiredPermissions...)
 	if err != nil {
 		return http.StatusInternalServerError, stacktrace.WithStack(err)
 	}
 	if !hasPermission {
+		return http.StatusForbidden, stacktrace.WithStack(errors.New("user is unauthorized to access entity"))
+	}
+
+	// This gate runs in the handler rather than through HandleRequest's ReceiptId,
+	// so it has to apply the paid-by visibility (and member isolation) check itself.
+	// Otherwise a receipt hidden from the caller can be read through its image.
+	paidByVisible, err := permissionService.ReceiptPaidByVisible(token.UserId, receiptImage.Receipt.GroupId, receiptImage.Receipt.PaidByUserID)
+	if err != nil {
+		return http.StatusInternalServerError, stacktrace.WithStack(err)
+	}
+	if !paidByVisible {
 		return http.StatusForbidden, stacktrace.WithStack(errors.New("user is unauthorized to access entity"))
 	}
 

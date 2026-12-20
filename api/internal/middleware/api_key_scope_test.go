@@ -121,10 +121,11 @@ var everyRoute = []routeCase{
 	{http.MethodPost, "/api/import/importConfigJson", classWrite},
 	{http.MethodPost, "/api/systemSettings/restartTaskServer", classWrite},
 
-	// Writes that DISCLOSE. Both take nothing but an id and answer with the
-	// source's contents, so a write-only key could read through them.
+	// Writes that DISCLOSE. Each can be given nothing but an id and answers with
+	// the source's contents, so a write-only key could read through them.
 	{http.MethodPost, "/api/receipt/1/duplicate", classReadWrite},
 	{http.MethodPost, "/api/report/template/1/duplicate", classReadWrite},
+	{http.MethodPost, "/api/receiptImage/magicFill", classReadWrite},
 
 	// Writes that LOOK like reads. Each persists a row or enqueues a task while
 	// carrying a read-ish name, and two of them carry a ".read" permission.
@@ -375,6 +376,9 @@ func TestClassifyRequest(t *testing.T) {
 		{http.MethodPost, "/api/receipt/1/duplicate", classReadWrite},
 		{http.MethodPost, "/api/receipt/1/duplicate/", classReadWrite},
 		{http.MethodPost, "/api/report/template/7/duplicate", classReadWrite},
+		{http.MethodPost, "/api/receiptImage/magicFill", classReadWrite},
+		{http.MethodPost, "/api/receiptImage/magicFill/", classReadWrite},
+		{http.MethodPost, "/api/receiptImage/magicFill?receiptImageId=5", classReadWrite},
 
 		// Near misses, which must stay plain writes rather than widen the rule.
 		{http.MethodPost, "/api/receipt/duplicate", classWrite},
@@ -382,6 +386,9 @@ func TestClassifyRequest(t *testing.T) {
 		{http.MethodPost, "/api/receipt/1/duplicatex", classWrite},
 		{http.MethodPost, "/api/receipt/1/duplicate/extra", classWrite},
 		{http.MethodPost, "/api/report/template/duplicate", classWrite},
+		{http.MethodPost, "/api/receiptImage/", classWrite},
+		{http.MethodPost, "/api/receiptImage/magicFillx", classWrite},
+		{http.MethodPost, "/api/receiptImage/1/magicFill", classWrite},
 
 		// The method still decides: only POST consults the pattern lists.
 		{http.MethodPut, "/api/receipt/1/duplicate", classWrite},
