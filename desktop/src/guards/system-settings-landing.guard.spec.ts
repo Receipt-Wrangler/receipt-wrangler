@@ -61,6 +61,12 @@ describe("systemSettingsLandingGuard", () => {
     expect(run().toString()).toBe("/system-settings/system-tasks");
   });
 
+  it("lands on OIDC Providers for a user who can read only that tab", () => {
+    store.dispatch(new SetPermissions([Permission.AppOidcProvidersRead], {}));
+
+    expect(run().toString()).toBe("/system-settings/oidc-providers");
+  });
+
   it("prefers an earlier-rendered tab over system-emails", () => {
     store.dispatch(
       new SetPermissions(

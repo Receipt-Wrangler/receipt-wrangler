@@ -120,6 +120,7 @@ export class SidebarComponent {
       Permission.AppPromptsRead,
       Permission.AppReceiptProcessingSettingsRead,
       Permission.AppSystemEmailsRead,
+      Permission.AppOidcProvidersRead,
       Permission.AppSystemTasksRead,
     ])
   );
