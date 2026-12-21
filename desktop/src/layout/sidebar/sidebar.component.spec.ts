@@ -136,6 +136,31 @@ describe("SidebarComponent", () => {
     expect(menuText()).toContain("User Settings");
   });
 
+  it("hides System Settings without any System Settings tab read permission", async () => {
+    login();
+    store.dispatch(new SetPermissions([], {}));
+    await openMenu();
+
+    expect(menuText()).not.toContain("System Settings");
+  });
+
+  // One case per System Settings tab: holding just that tab's read key must
+  // surface the entry, or the tab is only reachable by typing its URL.
+  it.each([
+    Permission.AppSystemSettingsRead,
+    Permission.AppReceiptProcessingSettingsRead,
+    Permission.AppPromptsRead,
+    Permission.AppSystemEmailsRead,
+    Permission.AppOidcProvidersRead,
+    Permission.AppSystemTasksRead,
+  ])("shows System Settings with only %s", async (permission) => {
+    login();
+    store.dispatch(new SetPermissions([permission], {}));
+    await openMenu();
+
+    expect(menuText()).toContain("System Settings");
+  });
+
   describe("Appearance", () => {
     const modes = ["system", "light", "dark"];
 

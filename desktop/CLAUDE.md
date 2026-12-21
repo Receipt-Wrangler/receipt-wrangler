@@ -1442,7 +1442,11 @@ redirect, and administer the provider rows.
   `custom-fields` shape: a paged table plus one dialog serving add/view/edit). As with every
   system-settings tab, the entry must be added to **both** `system-settings.component.ts`'s `allTabs`
   **and** `guards/system-settings-landing.guard.ts` **at the same index** — the guard's contract is
-  that it redirects in the order the tab bar renders.
+  that it redirects in the order the tab bar renders. The tab's read permission must also join the
+  two ANY-of lists that let a user reach the shell at all: the `system-settings` route's
+  `appPermissions` in `app/app.routes.ts` and the sidebar's `canViewSystemSettings`. This tab first
+  shipped without the sidebar entry, so a role holding only `app.oidc-providers.read` had no menu
+  link; `sidebar.component.spec.ts` now checks each tab's read key on its own.
   - The dialog shows the **exact redirect URI** to register with the provider (read-only, with a copy
     button). Providers match it exactly, so a near miss fails at their end where this app never sees it.
   - **The name is disabled outside add mode** — it is part of that redirect URI, so a rename would
