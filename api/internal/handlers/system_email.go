@@ -195,10 +195,14 @@ func DeleteSystemEmail(w http.ResponseWriter, r *http.Request) {
 		Request:        r,
 		AppPermissions: []string{permissions.AppSystemEmailsDelete},
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
-			id := chi.URLParam(r, "id")
+			id, err := utils.StringToUint(chi.URLParam(r, "id"))
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+
 			systemEmailRepository := repositories.NewSystemEmailRepository(nil)
 
-			err := systemEmailRepository.DeleteSystemEmail(id)
+			err = systemEmailRepository.DeleteSystemEmail(id)
 			if err != nil {
 				return http.StatusInternalServerError, stacktrace.WithStack(err)
 			}

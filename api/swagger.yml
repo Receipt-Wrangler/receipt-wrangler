@@ -2351,6 +2351,8 @@ paths:
           $ref: "#/components/responses/Ok"
         500:
           $ref: "#/components/responses/Internal"
+        400:
+          $ref: "#/components/responses/BadRequest"
       security:
         - bearerAuth: [ ]
         - apiKeyAuth: [ ]

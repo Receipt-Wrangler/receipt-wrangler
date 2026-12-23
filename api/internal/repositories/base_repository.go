@@ -52,6 +52,9 @@ func (repository BaseRepository) Paginate(page int, pageSize int) func(db *gorm.
 	}
 }
 
+// Sort orders db by one column. orderBy must already be checked against a list of
+// columns: GORM quotes the name, but its quoting does not contain an arbitrary
+// string (a leading "." or doubled quote leaves text outside the quotes).
 func (repository BaseRepository) Sort(db *gorm.DB, orderBy string, sortDirection commands.SortDirection) *gorm.DB {
 	desc := false
 	if sortDirection == commands.DESCENDING {

@@ -90,7 +90,7 @@ func (repository ReceiptProcessingSettingsRepository) GetReceiptProcessingSettin
 	db := repository.GetDB()
 	var settings models.ReceiptProcessingSettings
 
-	err := db.First(&settings, id).Error
+	err := db.Where("id = ?", id).First(&settings).Error
 	if err != nil {
 		return models.ReceiptProcessingSettings{}, err
 	}
@@ -138,9 +138,9 @@ func (repository ReceiptProcessingSettingsRepository) UpdateReceiptProcessingSet
 	return settings, nil
 }
 
-func (repository ReceiptProcessingSettingsRepository) DeleteReceiptProcessingSettingsById(id string) error {
+func (repository ReceiptProcessingSettingsRepository) DeleteReceiptProcessingSettingsById(id uint) error {
 	db := repository.GetDB()
-	err := db.Delete(&models.ReceiptProcessingSettings{}, id).Error
+	err := db.Where("id = ?", id).Delete(&models.ReceiptProcessingSettings{}).Error
 	if err != nil {
 		return err
 	}

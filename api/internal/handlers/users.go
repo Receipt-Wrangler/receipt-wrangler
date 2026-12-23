@@ -485,13 +485,21 @@ func DeleteUser(w http.ResponseWriter, r *http.Request) {
 		Request:        r,
 		AppPermissions: []string{permissions.AppUsersDelete},
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
-			id := chi.URLParam(r, "id")
+			id, err := utils.StringToUint(chi.URLParam(r, "id"))
+			if err != nil {
+				structs.WriteValidatorErrorResponse(w, structs.ValidatorError{
+					Errors: map[string]string{"id": "Invalid user id"},
+				}, http.StatusBadRequest)
+				return 0, nil
+			}
+
+			// Compared as numbers: "01" and " 1" name user 1 too.
 			token := structs.GetClaims(r)
-			if utils.UintToString(token.UserId) == id {
+			if token.UserId == id {
 				return 500, stacktrace.WithStack(errors.New("user cannot delete itself"))
 			}
 
-			err := services.DeleteUser(id)
+			err = services.DeleteUser(utils.UintToString(id))
 			if err != nil {
 				return 500, stacktrace.WithStack(err)
 			}
@@ -603,11 +611,18 @@ func BulkDeleteUsers(w http.ResponseWriter, r *http.Request) {
 			}
 
 			token := structs.GetClaims(r)
-			currentUserId := utils.UintToString(token.UserId)
 
-			// Check if the current user is trying to delete themselves
+			// Check every id before deleting anyone, and compare as numbers so that no
+			// other spelling of the current user's id gets past.
 			for _, userId := range command.UserIds {
-				if userId == currentUserId {
+				id, err := utils.StringToUint(userId)
+				if err != nil {
+					structs.WriteValidatorErrorResponse(w, structs.ValidatorError{
+						Errors: map[string]string{"userIds": "Invalid user id"},
+					}, http.StatusBadRequest)
+					return 0, nil
+				}
+				if id == token.UserId {
 					return http.StatusBadRequest, stacktrace.WithStack(errors.New("user cannot delete itself"))
 				}
 			}

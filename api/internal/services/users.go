@@ -297,7 +297,7 @@ func DeleteUser(userId string) error {
 		}
 
 		// Remove user
-		txErr = tx.Model(models.User{}).Delete("id = ?", userId).Error
+		txErr = tx.Where("id = ?", uintUserId).Delete(&models.User{}).Error
 		if txErr != nil {
 			return txErr
 		}

@@ -97,9 +97,9 @@ func (repository PromptRepository) CreatePrompt(command commands.UpsertPromptCom
 	return prompt, nil
 }
 
-func (repository PromptRepository) DeletePromptById(id string) error {
+func (repository PromptRepository) DeletePromptById(id uint) error {
 	db := repository.GetDB()
-	err := db.Delete(&models.Prompt{}, id).Error
+	err := db.Where("id = ?", id).Delete(&models.Prompt{}).Error
 	if err != nil {
 		return err
 	}

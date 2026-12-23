@@ -183,9 +183,13 @@ func DeletePromptById(w http.ResponseWriter, r *http.Request) {
 		AppPermissions: []string{permissions.AppPromptsDelete},
 		ResponseType:   constants.ApplicationJson,
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
-			id := chi.URLParam(r, "id")
+			id, err := utils.StringToUint(chi.URLParam(r, "id"))
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
+
 			promptRepository := repositories.NewPromptRepository(nil)
-			err := promptRepository.DeletePromptById(id)
+			err = promptRepository.DeletePromptById(id)
 			if err != nil {
 				return http.StatusInternalServerError, stacktrace.WithStack(err)
 			}

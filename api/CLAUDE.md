@@ -199,6 +199,28 @@ pre-installed binary works.
 - Migrations are handled automatically on startup via `repositories.MakeMigrations()`
 - Test databases are set up in `repositories/main_test.go`
 
+### Never pass a string id to GORM as an inline condition
+
+GORM treats a string inline condition (`db.First(&row, id)`, `db.Delete(&Row{}, id)`) as a primary key
+only when it is numeric. **Any other string becomes SQL**, so an unchecked URL parameter there is an
+injection. Upgrading GORM does not change this; it is documented behaviour.
+
+- **Bind the id**: `db.Where("id = ?", id).Delete(&models.Prompt{})`.
+- **Take the id as `uint` in the repository**, so the compiler refuses an unchecked string.
+- **Parse it in the handler** with `utils.StringToUint`, and answer 400 when that fails.
+- **Compare ids as numbers, after parsing.** `StringToUint` reads `"01"` and `" 1"` as 1, so a text
+  comparison misses them.
+
+`handlers/user_delete_id_test.go` covers user deletion, single and bulk. On the emulated MySQL only
+the refusals run, since deleting a user nests transactions.
+
+### Check a sort column against a list
+
+`BaseRepository.Sort` quotes the column name, but **GORM's quoting is not a security boundary**: a leading
+`.` or a doubled quote leaves the rest of the string outside the quotes, as SQL. Every caller that sorts
+by a requested `orderBy` must first refuse anything not on its own list of columns.
+`repositories/catalog_sort_test.go` covers the category and tag tables, which once had no list.
+
 ### Background Processing
 - Uses Hibiken's Asynq library for background job processing
 - Email processing, OCR, and cleanup tasks run as background jobs
@@ -357,7 +379,7 @@ func TestSomething(t *testing.T) {
     and caches it.
   - MySQL is `go-mysql-server`, an in-memory engine that **emulates MySQL 8**. It is not MariaDB.
     Its transactions are no-ops, so a rollback undoes nothing: a test that depends on rollback stays
-    SQLite-only.
+    SQLite-only. It has no savepoints either, so code that nests a transaction fails there.
   - Both are reached through `repositories.OpenTestDb`, which uses the same connection strings as
     `Connect()`, so the production drivers are what get tested.
 - **They are behind the `dbengines` build tag.** A plain `go test ./...` downloads nothing, and the
@@ -381,7 +403,9 @@ func TestSomething(t *testing.T) {
     the next insert collides.
   - **`TruncateTestDb` must stay engine-aware.** It switches on `Dialector.Name()` and restarts ids
     at 1 everywhere, which the fixtures rely on.
-- **Opted in so far:** `repositories/receipt_custom_field_filter_test.go`.
+- **Opted in so far:** `repositories/receipt_custom_field_filter_test.go`,
+  `repositories/roles_test.go`, `repositories/catalog_sort_test.go` and
+  `handlers/user_delete_id_test.go`.
 
 ## Testing Guidelines for Claude
 

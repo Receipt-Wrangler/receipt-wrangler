@@ -115,19 +115,19 @@ func (repository SystemEmailRepository) UpdateSystemEmail(id string, command com
 	return systemEmailToUpdate, nil
 }
 
-func (repository SystemEmailRepository) DeleteSystemEmail(id string) error {
+func (repository SystemEmailRepository) DeleteSystemEmail(id uint) error {
 	db := repository.GetDB()
 
 	txErr := db.Transaction(func(tx *gorm.DB) error {
 		taskRepository := NewSystemTaskRepository(tx)
 		repository.SetTransaction(tx)
 
-		err := taskRepository.DeleteSystemTaskByAssociatedEntityId(id, models.SYSTEM_EMAIL)
+		err := taskRepository.DeleteSystemTaskByAssociatedEntityId(utils.UintToString(id), models.SYSTEM_EMAIL)
 		if err != nil {
 			return err
 		}
 
-		err = tx.Delete(&models.SystemEmail{}, id).Error
+		err = tx.Where("id = ?", id).Delete(&models.SystemEmail{}).Error
 		if err != nil {
 			return err
 		}

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"errors"
 	"fmt"
 	"receipt-wrangler/api/internal/commands"
 	"receipt-wrangler/api/internal/models"
@@ -84,15 +85,19 @@ func (repository TagsRepository) CreateTag(command commands.UpsertTagCommand) (m
 func (repository TagsRepository) GetAllPagedTags(pagedRequestCommand commands.PagedRequestCommand) ([]models.TagView, error) {
 	db := repository.GetDB()
 	var tags []models.TagView
-	quotedAlias := "\"NumberOfReceipts\""
+	countAlias := "NumberOfReceipts"
 
-	if pagedRequestCommand.OrderBy == "numberOfReceipts" {
-		pagedRequestCommand.OrderBy = quotedAlias
+	switch pagedRequestCommand.OrderBy {
+	case "id", "name", "description":
+	case "numberOfReceipts":
+		pagedRequestCommand.OrderBy = countAlias
+	default:
+		return nil, errors.New("invalid column: " + pagedRequestCommand.OrderBy)
 	}
 
 	query := repository.Sort(db, pagedRequestCommand.OrderBy, pagedRequestCommand.SortDirection)
 	query = query.Scopes(repository.Paginate(pagedRequestCommand.Page, pagedRequestCommand.PageSize))
-	selectString := fmt.Sprintf("tags.id, tags.name, tags.description, COUNT(DISTINCT receipt_tags.receipt_id) as %s", quotedAlias)
+	selectString := fmt.Sprintf("tags.id, tags.name, tags.description, COUNT(DISTINCT receipt_tags.receipt_id) as \"%s\"", countAlias)
 	query = query.Table("tags").
 		Select(selectString).
 		Joins("LEFT JOIN receipt_tags ON tags.id = receipt_tags.tag_id").

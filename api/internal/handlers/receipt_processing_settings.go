@@ -114,10 +114,13 @@ func GetReceiptProcessingSettingsById(w http.ResponseWriter, r *http.Request) {
 		AppPermissions: []string{permissions.AppReceiptProcessingSettingsRead},
 		ResponseType:   constants.ApplicationJson,
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
-			id := chi.URLParam(r, "id")
+			id, err := utils.StringToUint(chi.URLParam(r, "id"))
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
 
 			receiptProcessingSettingsRepository := repositories.NewReceiptProcessingSettings(nil)
-			settings, err := receiptProcessingSettingsRepository.GetReceiptProcessingSettingsById(id)
+			settings, err := receiptProcessingSettingsRepository.GetReceiptProcessingSettingsById(utils.UintToString(id))
 			if err != nil {
 				return http.StatusInternalServerError, stacktrace.WithStack(err)
 			}
@@ -190,10 +193,13 @@ func DeleteReceiptProcessingSettingsById(w http.ResponseWriter, r *http.Request)
 		AppPermissions: []string{permissions.AppReceiptProcessingSettingsDelete},
 		ResponseType:   constants.ApplicationJson,
 		HandlerFunction: func(w http.ResponseWriter, r *http.Request) (int, error) {
-			id := chi.URLParam(r, "id")
+			id, err := utils.StringToUint(chi.URLParam(r, "id"))
+			if err != nil {
+				return http.StatusInternalServerError, stacktrace.WithStack(err)
+			}
 
 			receiptProcessingSettingsRepository := repositories.NewReceiptProcessingSettings(nil)
-			err := receiptProcessingSettingsRepository.DeleteReceiptProcessingSettingsById(id)
+			err = receiptProcessingSettingsRepository.DeleteReceiptProcessingSettingsById(id)
 			if err != nil {
 				return http.StatusInternalServerError, stacktrace.WithStack(err)
 			}

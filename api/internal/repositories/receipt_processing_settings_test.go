@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"receipt-wrangler/api/internal/commands"
 	"receipt-wrangler/api/internal/models"
+	"receipt-wrangler/api/internal/testdb"
 	"receipt-wrangler/api/internal/utils"
 	"strconv"
 	"testing"
@@ -106,4 +107,31 @@ func TestCreateReceiptProcessingSettingsLeavesVisionEngineEmpty(t *testing.T) {
 	if stored := storedOcrEngine(t, settings.ID); stored.Valid && stored.String != "" {
 		utils.PrintTestError(t, stored.String, "no engine")
 	}
+}
+
+// The id is a string, and GORM reads a string that is not a number as a SQL
+// condition unless it is bound.
+func TestGetReceiptProcessingSettingsByIdBindsTheId(t *testing.T) {
+	testdb.ForEachEngine(t, engineTarget, func(t *testing.T) {
+		defer TruncateTestDb()
+		prompt := createOcrEngineTestPrompt(t)
+		created := models.ReceiptProcessingSettings{Name: "settings", PromptId: prompt.ID}
+		if err := GetDB().Create(&created).Error; err != nil {
+			t.Fatalf("creating settings: %v", err)
+		}
+		repository := NewReceiptProcessingSettings(nil)
+
+		found, err := repository.GetReceiptProcessingSettingsById(utils.UintToString(created.ID))
+		if err != nil {
+			t.Fatalf("GetReceiptProcessingSettingsById returned an error: %v", err)
+		}
+		if found.ID != created.ID {
+			utils.PrintTestError(t, found.ID, created.ID)
+		}
+
+		found, err = repository.GetReceiptProcessingSettingsById("id > 0")
+		if err == nil {
+			t.Errorf("a condition passed as the id returned settings %d, expected an error", found.ID)
+		}
+	})
 }
